@@ -437,7 +437,10 @@
     <div class="cc-bottom-pane">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
             <h3 style="margin:0;">The Bullpen (Staged Techs)</h3>
-            <button class="btn btn-primary" onclick="openStageShiftModal()">➕ Stage Upcoming Shift</button>
+            <div style="display:flex; gap:12px;">
+                <button class="btn btn-outline" style="color:var(--danger); border-color:var(--danger);" onclick="clearBullpen()">🗑️ Clear Bullpen</button>
+                <button class="btn btn-primary" onclick="openStageShiftModal()">➕ Stage Upcoming Shift</button>
+            </div>
         </div>
         <div class="bullpen-track" id="bullpen-track">
             <!-- Tech cards go here -->
@@ -918,21 +921,62 @@
   </dialog>
 
   <!-- EDIT DISPATCH MODAL -->
-  <dialog id="edit-dispatch-modal" style="max-width: 500px; z-index: 1005;">
+  <dialog id="edit-dispatch-modal" style="max-width: 600px; z-index: 1005;">
     <div class="modal-head">✏️ Edit Active Shift</div>
     <div style="padding: 24px;">
       <input type="hidden" id="ed-dep-id">
       <input type="hidden" id="ed-rental-id">
-      <input type="hidden" id="ed-selected-tech">
       
-      <label style="font-size:12px; font-weight:700;">Driver (Search to Change)</label>
-      <input type="text" id="ed-driver-search" class="form-control" placeholder="Search tech roster..." onkeyup="searchDriverEdit()">
-      <div id="ed-driver-result-card" style="margin-bottom:12px; max-height:150px; overflow-y:auto;"></div>
+      <div class="row" style="margin-bottom:12px;">
+        <div class="col form-group" style="position:relative;">
+          <label style="font-size:12px; font-weight:700;">Primary Driver *</label>
+          <input type="hidden" id="ed-selected-tech">
+          <input type="text" id="ed-live-driver-search" class="form-control" placeholder="Search primary..." autocomplete="off" 
+                 onkeyup="searchDriverEdit('primary')" onfocus="searchDriverEdit('primary')" onblur="handleDriverBlurEdit('primary')">
+          <div id="ed-driver-result-card" style="position:absolute; top:65px; left:0; right:0; z-index:1000; max-height:200px; overflow-y:auto; background:var(--bg-panel); border-radius:6px; box-shadow:0 8px 24px rgba(0,0,0,0.15); display:none; border:1px solid var(--border-color); padding:4px;"></div>
+        </div>
+        
+        <div class="col form-group" style="position:relative;">
+          <label style="font-size:12px; font-weight:700;">Co-Driver / Trainee</label>
+          <input type="hidden" id="ed-selected-codriver">
+          <input type="text" id="ed-live-codriver-search" class="form-control" placeholder="Search co-driver..." autocomplete="off"
+                 onkeyup="searchDriverEdit('codriver')" onfocus="searchDriverEdit('codriver')" onblur="handleDriverBlurEdit('codriver')">
+          <div id="ed-codriver-result-card" style="position:absolute; top:65px; left:0; right:0; z-index:1000; max-height:200px; overflow-y:auto; background:var(--bg-panel); border-radius:6px; box-shadow:0 8px 24px rgba(0,0,0,0.15); display:none; border:1px solid var(--border-color); padding:4px;"></div>
+        </div>
+      </div>
 
-      <div class="row">
+      <div class="row" style="align-items:flex-end;">
+        <div class="col form-group">
+          <label style="font-size:12px; font-weight:700;">Shift</label>
+          <select id="ed-shift" class="form-control" style="margin-bottom:0;">
+            <option value="First Shift">First Shift</option>
+            <option value="Second Shift">Second Shift</option>
+            <option value="Third Shift">Third Shift</option>
+          </select>
+        </div>
+        <div class="col form-group">
+          <label style="font-size:12px; font-weight:700;">E-Key Number</label>
+          <input type="text" id="ed-ekey" class="form-control" placeholder="e.g. 1234" style="margin-bottom:0;">
+        </div>
+        <div class="col form-group" style="padding-bottom:12px;">
+          <label style="display:flex; align-items:center; gap:6px; font-size:13px; font-weight:700; cursor:pointer;">
+            <input type="checkbox" id="ed-training" style="transform:scale(1.2);"> Training Shift
+          </label>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:12px;">
         <div class="col form-group">
           <label style="font-size:12px; font-weight:700;">Zone(s)</label>
-          <select id="ed-zone" class="form-control" multiple style="height:90px;"></select>
+          <div class="multi-select-container" style="position:relative;">
+            <div class="form-control" style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; user-select:none;" onclick="toggleZoneDropdownEdit()">
+              <span id="ed-zone-display-text" style="color:var(--text-muted);">-- Select Zones --</span>
+              <span style="font-size:10px;">▼</span>
+            </div>
+            <div id="ed-zone-dropdown" style="position:absolute; top:100%; left:0; right:0; background:var(--bg-panel); border:1px solid var(--border-color); border-radius:6px; max-height:150px; overflow-y:auto; z-index:1000; display:none; padding:8px; box-shadow:0 8px 24px rgba(0,0,0,0.15);">
+              <!-- Checkboxes populated dynamically -->
+            </div>
+          </div>
         </div>
         <div class="col form-group">
           <label style="font-size:12px; font-weight:700;">Shift Focus</label>
@@ -944,11 +988,27 @@
             <option value="Standard Route">Standard Route</option>
           </select>
         </div>
+        <div class="col form-group">
+          <label style="font-size:12px; font-weight:700;">Battery Target</label>
+          <input type="number" id="ed-battery" class="form-control" placeholder="e.g. 30">
+        </div>
+      </div>
+
+      <label style="font-size:12px; font-weight:700; margin-top:4px; display:block;">Action Targets (Hover for details)</label>
+      <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:8px; margin-bottom:12px;">
+         <div title="Damaged"><label style="font-size:10px; font-weight:700;">DM</label><input type="number" id="ed-tgt-dm" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+         <div title="Error"><label style="font-size:10px; font-weight:700;">ER</label><input type="number" id="ed-tgt-er" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+         <div title="IOT Battery"><label style="font-size:10px; font-weight:700;">IB</label><input type="number" id="ed-tgt-ib" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+         <div title="Idle"><label style="font-size:10px; font-weight:700;">ID</label><input type="number" id="ed-tgt-id" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+         <div title="Low Battery"><label style="font-size:10px; font-weight:700;">LB</label><input type="number" id="ed-tgt-lb" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+         <div title="Offline"><label style="font-size:10px; font-weight:700;">OF</label><input type="number" id="ed-tgt-of" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+         <div title="Retrieval"><label style="font-size:10px; font-weight:700;">RT</label><input type="number" id="ed-tgt-rt" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+         <div title="Ticket"><label style="font-size:10px; font-weight:700;">TK</label><input type="number" id="ed-tgt-tk" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
       </div>
       
       <div class="form-group">
-        <label style="font-size:12px; font-weight:700;">Battery Count</label>
-        <input type="number" id="ed_target" class="form-control" placeholder="e.g. 30">
+        <label style="font-size:12px; font-weight:700;">Dispatch Notes</label>
+        <textarea id="ed-notes" class="form-control" rows="2" placeholder="e.g. Special instructions, access codes..."></textarea>
       </div>
 
       <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
@@ -1151,17 +1211,10 @@
     }
     
     function closeCurrentModal() {
-      if(modalStack.length > 0) {
-          const topDlg = modalStack.pop();
-          topDlg.dataset.dirty = 'false';
-          topDlg.close();
-      } else {
-          // Failsafe: If the array gets wiped but a window is visibly stuck open, force kill it
-          document.querySelectorAll('dialog[open]').forEach(dlg => {
-              dlg.dataset.dirty = 'false';
-              dlg.close();
-          });
-      }
+      if(modalStack.length === 0) return;
+      const topDlg = modalStack.pop();
+      topDlg.dataset.dirty = 'false';
+      topDlg.close();
     }
 
     function renderGrid() {
@@ -1562,31 +1615,6 @@
           return `${hours}:${minutes}${ampm}`;
       }
       return timeStr;
-    }
-
-    function getTechBadgesHTML(t) {
-        let html = '<div style="display:grid; grid-template-columns: 1fr 1fr; gap:4px; font-size:11px; margin-top:8px; color:var(--text-muted);">';
-        
-        // Always Show (Blue Circle)
-        html += `<div>${t.passedTest ? '✅' : '❌'} Drive test</div>`;
-        html += `<div>${t.coastEnrolled ? '💳' : '❌'} Coast</div>`;
-        html += `<div>${t.evgo ? '🔋' : '❌'} EvGo</div>`;
-        
-        // Show Only if True (Red Circle)
-        if (t.goFast) html += `<div>⚡ Go-Fast</div>`;
-        if (t.trainer) html += `<div>🎓 Trainer</div>`;
-        if (t.needsTraining) html += `<div style="color:var(--warning); font-weight:700;">⚠️ Need Training</div>`;
-        html += '</div>';
-
-        // Alerts & Restrictions
-        if (t.restricted || t.samsaraViolation || t.flagged) {
-            html += `<div style="margin-top:6px; display:flex; flex-direction:column; gap:2px; font-size:11px;">`;
-            if (t.restricted) html += `<div style="color:var(--oos); font-weight:700;">🛑 RESTRICTED (Co-Driver Only)</div>`;
-            if (t.samsaraViolation) html += `<div style="color:var(--oos); font-weight:700;">🚨 Samsara Violation on Record</div>`;
-            if (t.flagged) html += `<div style="color:var(--warning); font-weight:700;">⚠️ ${t.flagged}</div>`;
-            html += `</div>`;
-        }
-        return html;
     }
 
     function formatTimeForInput(timeStr) {
@@ -2189,76 +2217,158 @@
       google.script.run.withFailureHandler(err => alert("Error saving restriction lift: " + err.message)).processEditTech(payload);
     }
 
-    function searchDriverEdit() {
-      const q = document.getElementById('ed-driver-search').value.toLowerCase();
-      const rawValue = document.getElementById('ed-driver-search').value;
-      const container = document.getElementById('ed-driver-result-card');
+    function toggleZoneDropdownEdit() {
+      const dd = document.getElementById('ed-zone-dropdown');
+      dd.style.display = (dd.style.display === 'none' || !dd.style.display) ? 'block' : 'none';
+    }
+    
+    function updateZoneDisplayEdit() {
+      const dd = document.getElementById('ed-zone-dropdown');
+      if(!dd) return;
+      const checkboxes = dd.querySelectorAll('input[type="checkbox"]:checked');
+      const vals = Array.from(checkboxes).map(cb => cb.value);
+      const display = document.getElementById('ed-zone-display-text');
       
-      if(q.length < 1) { 
-          container.innerHTML = ''; 
-          document.getElementById('ed-selected-tech').value = ''; 
-          return; 
+      if(vals.length === 0) {
+          display.innerText = '-- Select Zones --';
+          display.style.color = 'var(--text-muted)';
+      } else if (vals.length <= 2) {
+          display.innerText = vals.join(', ');
+          display.style.color = 'var(--text-main)';
+      } else {
+          display.innerText = `${vals.length} Zones Selected`;
+          display.style.color = 'var(--text-main)';
       }
+    }
+
+    function searchDriverEdit(type) {
+      const inputId = type === 'primary' ? 'ed-live-driver-search' : 'ed-live-codriver-search';
+      const resultId = type === 'primary' ? 'ed-driver-result-card' : 'ed-codriver-result-card';
       
+      const q = document.getElementById(inputId).value.toLowerCase();
+      const rawValue = document.getElementById(inputId).value;
+      const container = document.getElementById(resultId);
+      container.style.display = 'block';
+
       const matches = (globalState.techs || []).filter(t => t.name.toLowerCase().includes(q));
       
-      let html = '';
+      let h = '';
       if(matches.length > 0) {
-        html += matches.map(match => `<div class="driver-card" id="edcard-${match.name.replace(/\s+/g, '')}" onclick="selectDriverEdit('${match.name}')"><strong>${match.name}</strong></div>`).join('');
-      } else {
-        html += `<div style="padding:12px; font-size:13px; color:var(--text-muted); text-align:center; border: 1px dashed var(--border-color); border-radius: 8px; margin-bottom: 8px;">No matching drivers found.</div>`;
+        h += matches.map(match => {
+          const badgeHTML = getTechBadgesHTML(match);
+          return `
+            <div class="driver-card" onmousedown="selectDriverEdit('${match.name}', '${type}')" style="margin:0 0 6px 0; border:1px solid var(--border-color); box-shadow:none;">
+              <div style="display:flex; justify-content:space-between;">
+                <strong style="font-size:14px;">${match.name}</strong>
+              </div>
+              ${badgeHTML}
+            </div>
+          `;
+        }).join('');
+      } else if (q.length > 0) {
+        h += `<div style="padding:12px; font-size:13px; color:var(--text-muted); text-align:center;">No matching drivers found.</div>`;
       }
 
-      const walkInName = rawValue + ' (Walk-In)';
-      html += `
-        <div class="driver-card" id="edcard-${walkInName.replace(/\s+/g, '')}" onclick="selectDriverEdit('${walkInName}')" style="border:1px dashed var(--warning); background:rgba(255, 204, 0, 0.1);">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong>➕ Assign "${rawValue}"</strong>
-            <span class="d-badge" style="background:var(--warning); color:#000; font-weight:900;">WALK-IN</span>
-          </div>
-        </div>
-      `;
-      container.innerHTML = html;
+      if (q.length > 0) {
+        const walkInName = rawValue + ' (Walk-In)';
+        h += `
+            <div class="driver-card" onmousedown="selectDriverEdit('${walkInName}', '${type}')" style="margin:6px 0 6px 0; border:1px dashed var(--warning); background:rgba(255, 204, 0, 0.1); box-shadow:none;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <strong>➕ Assign "${rawValue}"</strong>
+                <span class="d-badge" style="background:var(--warning); color:#000; font-weight:900;">WALK-IN</span>
+              </div>
+            </div>
+        `;
+      }
+
+      if (type === 'codriver') {
+           h = `<div class="driver-card" onmousedown="selectDriverEdit('', 'codriver')" style="margin:0 0 6px 0; text-align:center; font-style:italic;">-- Clear Co-Driver --</div>` + h;
+      }
+      container.innerHTML = h;
     }
 
-    function selectDriverEdit(name) {
-      document.getElementById('ed-selected-tech').value = name;
-      document.getElementById('ed-driver-search').value = name;
+    function selectDriverEdit(name, type) {
+      const tech = (globalState.techs || []).find(t => t.name === name);
+      
+      if (type === 'primary' && tech && tech.restricted) {
+          document.getElementById('rd-tech-name').value = tech.name;
+          document.getElementById('rd-msg').innerText = `${tech.name} is restricted from operating a vehicle.`;
+          document.getElementById('rd-reason').innerText = tech.notes || "Administrative hold or Co-Driver only.";
+          document.getElementById('rd-lift-note').value = '';
+          openStackModal('restricted-driver-modal');
+          return; 
+      }
+
+      const inputId = type === 'primary' ? 'ed-live-driver-search' : 'ed-live-codriver-search';
+      const hiddenId = type === 'primary' ? 'ed-selected-tech' : 'ed-selected-codriver';
+      const resultId = type === 'primary' ? 'ed-driver-result-card' : 'ed-codriver-result-card';
+      
+      document.getElementById(hiddenId).value = name;
+      document.getElementById(inputId).value = name;
+      document.getElementById(resultId).style.display = 'none';
       document.getElementById('edit-dispatch-modal').dataset.dirty = 'true';
-      
-      document.querySelectorAll('#ed-driver-result-card .driver-card').forEach(c => { 
-          c.style.borderColor = 'var(--border-color)'; 
-          c.style.backgroundColor = 'var(--bg-modal-head)'; 
-      });
-      
-      const sel = document.getElementById('edcard-' + name.replace(/\s+/g, ''));
-      if(sel) { 
-          sel.style.borderColor = 'var(--veo-cyan-dark)'; 
-          sel.style.backgroundColor = 'rgba(0, 229, 255, 0.05)'; 
-      }
     }
 
-    function openEditDispatchModal(depId) {
+    function handleDriverBlurEdit(type) {
+      setTimeout(() => {
+          const inputId = type === 'primary' ? 'ed-live-driver-search' : 'ed-live-codriver-search';
+          const hiddenId = type === 'primary' ? 'ed-selected-tech' : 'ed-selected-codriver';
+          const resultId = type === 'primary' ? 'ed-driver-result-card' : 'ed-codriver-result-card';
+          document.getElementById(inputId).value = document.getElementById(hiddenId).value;
+          document.getElementById(resultId).style.display = 'none';
+      }, 150);
+    }
+
+    function openEditDispatchModal(depId, draggedCoDriverName = null) {
       if(!depId) return;
       const dep = (globalState.deployments || []).find(d => d.id === depId);
       if (!dep) return;
       
       document.getElementById('ed-dep-id').value = dep.id; 
       document.getElementById('ed-rental-id').value = dep.rentalId;
+      
       document.getElementById('ed-selected-tech').value = dep.tech; 
-      document.getElementById('ed-driver-search').value = dep.tech;
+      document.getElementById('ed-live-driver-search').value = dep.tech;
+      
+      // Auto-fill dragged driver to co-driver if provided
+      let currentCo = draggedCoDriverName ? draggedCoDriverName : (dep.coDriver || '');
+      document.getElementById('ed-selected-codriver').value = currentCo;
+      document.getElementById('ed-live-codriver-search').value = currentCo;
+
       document.getElementById('ed-driver-result-card').innerHTML = ''; 
+      document.getElementById('ed-codriver-result-card').innerHTML = ''; 
       
-      const zoneSel = document.getElementById('ed-zone');
-      zoneSel.innerHTML = (globalState.zones || []).map(z=>`<option value="${z}">${z}</option>`).join('');
+      const zoneSel = document.getElementById('ed-zone-dropdown');
+      if (zoneSel) {
+          zoneSel.innerHTML = (globalState.zones || []).map(z => 
+              `<label class="multi-select-option"><input type="checkbox" value="${z}" onchange="updateZoneDisplayEdit()" style="margin-right:8px; transform:scale(1.2);"> ${z}</label>`
+          ).join('');
+          
+          const activeZones = (dep.zone || '').split(',').map(z => z.trim());
+          const cbs = zoneSel.querySelectorAll('input[type="checkbox"]');
+          cbs.forEach(cb => { 
+              if(activeZones.includes(cb.value)) cb.checked = true; 
+          });
+          updateZoneDisplayEdit();
+      }
       
-      const activeZones = (dep.zone || '').split(',').map(z => z.trim());
-      Array.from(zoneSel.options).forEach(opt => { 
-          if(activeZones.includes(opt.value)) opt.selected = true; 
-      });
-      
+      document.getElementById('ed-shift').value = dep.shift || 'First Shift';
       document.getElementById('ed-focus').value = dep.goals || '';
-      
+      document.getElementById('ed-battery').value = dep.battery || '';
+      document.getElementById('ed-training').checked = dep.isTraining || false;
+      document.getElementById('ed-ekey').value = dep.eKey || '';
+      document.getElementById('ed-notes').value = dep.dispatchNotes || '';
+
+      // Populate dummy targets (if they exist in deploy payload, assume 0 for now as we don't save them locally in memory yet, but backend accepts them)
+      document.getElementById('ed-tgt-dm').value = '';
+      document.getElementById('ed-tgt-er').value = '';
+      document.getElementById('ed-tgt-ib').value = '';
+      document.getElementById('ed-tgt-id').value = '';
+      document.getElementById('ed-tgt-lb').value = '';
+      document.getElementById('ed-tgt-of').value = '';
+      document.getElementById('ed-tgt-rt').value = '';
+      document.getElementById('ed-tgt-tk').value = '';
+
       const edm = document.getElementById('edit-dispatch-modal');
       edm.dataset.dirty = 'false'; 
       openStackModal('edit-dispatch-modal');
@@ -2266,15 +2376,32 @@
 
     function submitEditDispatch() {
       const tech = document.getElementById('ed-selected-tech').value;
-      if (!tech) { alert('Please select a valid driver.'); return; }
+      if (!tech) { alert('Please select a valid primary driver.'); return; }
+      
+      const zoneCheckboxes = document.getElementById('ed-zone-dropdown').querySelectorAll('input[type="checkbox"]:checked');
+      const workZone = Array.from(zoneCheckboxes).map(cb => cb.value).join(', ');
       
       const payload = {
         id: document.getElementById('ed-dep-id').value, 
         rentalId: document.getElementById('ed-rental-id').value,
         assignedTech: tech, 
-                workZone: Array.from(document.getElementById('ed-zone').selectedOptions).map(o => o.value).join(', '),
+        coDriver: document.getElementById('ed-selected-codriver').value,
+        shift: document.getElementById('ed-shift').value,
+        isTraining: document.getElementById('ed-training').checked,
+        eKey: document.getElementById('ed-ekey').value,
+        workZone: workZone,
         goals: document.getElementById('ed-focus').value,
-        batteryTarget: document.getElementById('ed_target').value
+        batteryTarget: document.getElementById('ed-battery').value,
+        dispatchNotes: document.getElementById('ed-notes').value,
+        
+        tgtDM: document.getElementById('ed-tgt-dm').value,
+        tgtER: document.getElementById('ed-tgt-er').value,
+        tgtIB: document.getElementById('ed-tgt-ib').value,
+        tgtID: document.getElementById('ed-tgt-id').value,
+        tgtLB: document.getElementById('ed-tgt-lb').value,
+        tgtOF: document.getElementById('ed-tgt-of').value,
+        tgtRT: document.getElementById('ed-tgt-rt').value,
+        tgtTK: document.getElementById('ed-tgt-tk').value
       };
       
       closeCurrentModal();
@@ -2282,16 +2409,40 @@
       const d = globalState.deployments.find(x => x.id === payload.id);
       if (d) { 
           d.tech = payload.assignedTech; 
+          d.coDriver = payload.coDriver;
           d.zone = payload.workZone; 
           d.goals = payload.goals; 
+          d.battery = payload.batteryTarget;
+          d.shift = payload.shift;
+          d.isTraining = payload.isTraining;
+          d.eKey = payload.eKey;
+          d.dispatchNotes = payload.dispatchNotes;
       }
       
       const v = globalState.vehicles.find(x => x.rentalId === payload.rentalId);
       if (v) { 
-          v.driver = payload.assignedTech; 
+          v.driver = payload.coDriver ? `${payload.assignedTech} & ${payload.coDriver}` : payload.assignedTech; 
           v.zone = payload.workZone; 
       }
       
+      // If the codriver was dragged from bullpen, remove them
+      if (payload.coDriver) {
+          const idx = stagedTechs.indexOf(payload.coDriver);
+          if (idx > -1) {
+              stagedTechs.splice(idx, 1);
+              renderBullpen();
+          }
+      }
+      
+      // Also remove primary if somehow dragged
+      if (payload.assignedTech) {
+          const idx = stagedTechs.indexOf(payload.assignedTech);
+          if (idx > -1) {
+              stagedTechs.splice(idx, 1);
+              renderBullpen();
+          }
+      }
+
       renderGrid();
       
       document.getElementById('global-loader').style.display = 'block';
@@ -2303,6 +2454,7 @@
         })
         .updateDeploymentRecord(payload);
     }
+
 
     function submitDispatch() {
       const tech = document.getElementById('vm-selected-tech').value;
@@ -2533,6 +2685,14 @@
     let stagedTechs = []; // Array of tech names currently in the bullpen
     let isCommandCenter = false;
 
+    
+    function clearBullpen() {
+        if (!confirm("Are you sure you want to clear all staged techs from the bullpen?")) return;
+        stagedTechs = [];
+        google.script.run.withFailureHandler(err => console.error(err)).clearStagedTechs();
+        renderBullpen();
+    }
+
     function toggleCommandCenter() {
         isCommandCenter = !isCommandCenter;
         const btn = document.getElementById('cc-toggle-btn');
@@ -2605,6 +2765,15 @@
     }
 
     function initiateDispatchFromBullpen(techName, rentalId) {
+        const v = globalState.vehicles.find(x => x.rentalId === rentalId);
+        if (v && v.status === 'Dispatched') {
+            const dep = (globalState.deployments || []).find(d => d.rentalId === rentalId && d.status === 'Dispatched');
+            if (dep) {
+                openEditDispatchModal(dep.id, techName); // Open edit and pre-fill co-driver
+                return;
+            }
+        }
+        
         openVanModal(rentalId);
         
         setTimeout(() => {
@@ -2995,21 +3164,12 @@
     let pendingCloseDialog = null;
 
     document.querySelectorAll('dialog').forEach(dlg => {
-      // Added stage-shift and shift-report to the safe hub list
-      const isHubModal = ['van-modal', 'tech-roster-modal', 'manage-fleet-modal', 'unsaved-modal', 'stage-shift-modal', 'shift-report-modal'].includes(dlg.id);
+      const isHubModal = ['van-modal', 'tech-roster-modal', 'manage-fleet-modal', 'unsaved-modal'].includes(dlg.id);
       
       if (!isHubModal) {
         dlg.addEventListener('input', () => dlg.dataset.dirty = 'true');
         dlg.addEventListener('change', () => dlg.dataset.dirty = 'true');
       }
-
-      // ** ESC KEY & NATIVE CLOSE SYNC **
-      dlg.addEventListener('close', () => {
-         const idx = modalStack.indexOf(dlg);
-         if (idx > -1) {
-             modalStack.splice(idx, 1);
-         }
-      });
       
       dlg.addEventListener('click', (e) => {
         if (e.target === dlg) {
@@ -3022,12 +3182,9 @@
               document.getElementById('unsaved-modal').showModal(); 
           } else { 
               if (isHubModal && dlg.id !== 'unsaved-modal') {
-                  modalStack = []; // Safely reset the array memory
-                  dlg.dataset.dirty = 'false';
-                  dlg.close(); // <-- THIS IS THE CRITICAL LINE THAT WAS MISSING
-              } else {
-                  closeCurrentModal(); 
+                  modalStack = []; // Reset stack if user explicitly clicks off a base hub
               }
+              closeCurrentModal(); 
           }
         }
       });

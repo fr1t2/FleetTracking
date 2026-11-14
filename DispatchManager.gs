@@ -177,43 +177,50 @@ function updateDeploymentRecord(data) {
     }
     if (dRow === -1) throw new Error("Deployment record not found.");
 
-    // CALCULATE DELTA
-    let changes = [];
-    const checkChange = (newVal, oldVal, label) => {
-      let cleanNew = newVal !== undefined && newVal !== null ? String(newVal).trim() : '';
-      let cleanOld = oldVal !== undefined && oldVal !== null ? String(oldVal).trim() : '';
-      if (cleanNew !== cleanOld) {
-        changes.push(`${label}: '${cleanOld || 'empty'}' -> '${cleanNew || 'empty'}'`);
-      }
-    };
-    checkChange(data.assignedTech, oldData[5], 'Driver');
-    checkChange(data.workZone, oldData[6], 'Zone');
-    checkChange(data.goals, oldData[7], 'Focus');
-    checkChange(data.batteryTarget, oldData[8], 'Batt Target');
-
-    // APPLY CHANGES
+    // APPLY CHANGES TO DEPLOYMENTS SHEET
+    if (data.shift !== undefined) deploySheet.getRange(dRow, 3).setValue(data.shift);
     if (data.assignedTech !== undefined) deploySheet.getRange(dRow, 6).setValue(data.assignedTech);
     if (data.workZone !== undefined) deploySheet.getRange(dRow, 7).setValue(data.workZone);
     if (data.goals !== undefined) deploySheet.getRange(dRow, 8).setValue(data.goals);
     if (data.batteryTarget !== undefined) deploySheet.getRange(dRow, 9).setValue(data.batteryTarget);
-    deploySheet.getRange(dRow, 13).setValue(user); 
-    deploySheet.getRange(dRow, 14).setValue(now);  
+    
+    deploySheet.getRange(dRow, 13).setValue(user); // Col M
+    deploySheet.getRange(dRow, 14).setValue(now);  // Col N
+    
+    if (data.coDriver !== undefined) deploySheet.getRange(dRow, 15).setValue(data.coDriver);
+    if (data.isTraining !== undefined) deploySheet.getRange(dRow, 16).setValue(data.isTraining ? 'Yes' : 'No');
+    if (data.eKey !== undefined) deploySheet.getRange(dRow, 17).setValue(data.eKey);
+    if (data.dispatchNotes !== undefined) deploySheet.getRange(dRow, 20).setValue(data.dispatchNotes);
+    
+    if (data.tgtDM !== undefined) deploySheet.getRange(dRow, 22).setValue(data.tgtDM);
+    if (data.tgtER !== undefined) deploySheet.getRange(dRow, 23).setValue(data.tgtER);
+    if (data.tgtIB !== undefined) deploySheet.getRange(dRow, 24).setValue(data.tgtIB);
+    if (data.tgtID !== undefined) deploySheet.getRange(dRow, 25).setValue(data.tgtID);
+    if (data.tgtLB !== undefined) deploySheet.getRange(dRow, 26).setValue(data.tgtLB);
+    if (data.tgtOF !== undefined) deploySheet.getRange(dRow, 27).setValue(data.tgtOF);
+    if (data.tgtRT !== undefined) deploySheet.getRange(dRow, 28).setValue(data.tgtRT);
+    if (data.tgtTK !== undefined) deploySheet.getRange(dRow, 29).setValue(data.tgtTK);
 
+    // UPDATE VEHICLE SHEET
     const vData = vehicleSheet.getDataRange().getValues();
     for (let i = 1; i < vData.length; i++) {
       if (String(vData[i][1]).trim().toLowerCase() === String(data.rentalId).trim().toLowerCase()) {
         const row = i + 1;
         if (data.workZone !== undefined) vehicleSheet.getRange(row, 13).setValue(data.workZone);
-        if (data.assignedTech !== undefined) vehicleSheet.getRange(row, 14).setValue(data.assignedTech);
+        
+        let driverStr = data.assignedTech;
+        if (data.coDriver && data.coDriver.trim() !== '') {
+            driverStr = `${data.assignedTech} & ${data.coDriver}`;
+        }
+        vehicleSheet.getRange(row, 14).setValue(driverStr);
+        
         vehicleSheet.getRange(row, 17).setValue(user);
         vehicleSheet.getRange(row, 18).setValue(now);
         break;
       }
     }
     
-    const detailString = changes.length > 0 ? changes.join(' | ') : 'No fields changed';
-    logAudit('EDIT_SHIFT', 'Deployment', data.id, detailString);
-    
+    logAudit('EDIT_SHIFT', 'Deployment', data.id, 'Shift details comprehensively updated via Command Center');
     return { success: true };
   } catch (err) {
     throw new Error('Update failed: ' + err.toString());

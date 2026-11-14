@@ -501,3 +501,22 @@ function saveStagedTechs(payload) {
     throw new Error('Failed to stage shift: ' + err.message);
   }
 }
+
+function clearStagedTechs() {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('Tech_Profiles');
+    const tData = sheet.getDataRange().getValues();
+    
+    for(let i = 1; i < tData.length; i++) {
+        if (String(tData[i][18]).trim() === 'Staged') {
+            sheet.getRange(i + 1, 19).clearContent();
+        }
+    }
+    
+    logAudit('CLEAR_BULLPEN', 'Tech Profile', 'Multiple', 'Cleared all staged techs for new shift');
+    return { success: true };
+  } catch (err) {
+    throw new Error('Failed to clear bullpen: ' + err.message);
+  }
+}
