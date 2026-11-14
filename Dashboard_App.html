@@ -416,7 +416,7 @@
 
       <button class="btn btn-outline" onclick="openTechRoster()">👥 Tech Roster</button>
       <button class="btn btn-outline" onclick="openStackModal('manage-fleet-modal')">⚙️ Manage Fleet</button>
-      <button class="btn-primary" onclick="toggleCommandCenter()" id="cc-toggle-btn">🚀 Command Center</button>
+      <button class="btn btn-primary" onclick="toggleCommandCenter()" id="cc-toggle-btn">🚀 Command Center</button>
       <button class="theme-btn" onclick="toggleTheme()" id="theme-toggle">🌙</button>
     </div>
   </div>
@@ -1065,58 +1065,6 @@
     </div>
   </dialog>
 
-  <!-- RESTRICTION MANAGER MODAL -->
-  <dialog id="restriction-manager-modal" style="max-width: 450px; z-index: 1020;">
-    <div class="modal-head" style="color:var(--oos);">🛑 Manage Restriction</div>
-    <div style="padding: 24px;">
-      <p style="font-size:14px; margin-top:0;" id="rm_prompt_text">Is this tech restricted to Co-Driver duties only?</p>
-      
-      <div style="display:flex; gap:16px; margin-bottom:16px;">
-         <label style="font-size:14px; font-weight:700;"><input type="radio" name="rm_status" id="rm_status_yes" value="yes"> Yes, Restricted</label>
-         <label style="font-size:14px; font-weight:700;"><input type="radio" name="rm_status" id="rm_status_no" value="no"> No, Unrestricted</label>
-      </div>
-
-      <div class="form-group">
-        <label style="font-size:12px; font-weight:700;">Admin Notes / Restriction Reason *</label>
-        <textarea id="rm_notes" class="form-control" rows="3" placeholder="Reason for placing or lifting restriction..."></textarea>
-      </div>
-      
-      <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none; justify-content:space-between;">
-        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
-        <div style="display:flex; gap:12px;">
-            <button id="rm_lift_btn" class="btn btn-success" type="button" style="display:none;" onclick="liftRestrictionManager()">✅ Lift Restriction</button>
-            <button class="btn btn-primary" type="button" onclick="saveRestrictionManager()">Save State</button>
-        </div>
-      </div>
-    </div>
-  </dialog>
-
-  <!-- SAMSARA MANAGER MODAL -->
-  <dialog id="samsara-manager-modal" style="max-width: 450px; z-index: 1020;">
-    <div class="modal-head" style="color:var(--warning);">🚨 Manage Samsara Violations</div>
-    <div style="padding: 24px;">
-      <p style="font-size:14px; margin-top:0;" id="sm_prompt_text">Does this tech have an active Samsara violation on record?</p>
-      
-      <div id="sm_input_area">
-          <div style="display:flex; gap:16px; margin-bottom:16px;">
-             <label style="font-size:14px; font-weight:700;"><input type="radio" name="sm_status" id="sm_status_yes" value="yes" onchange="toggleSmFlag()"> Yes, Active Violation</label>
-             <label style="font-size:14px; font-weight:700;"><input type="radio" name="sm_status" id="sm_status_no" value="no" onchange="toggleSmFlag()"> No Violations</label>
-          </div>
-          <div class="form-group">
-            <label style="font-size:12px; font-weight:700;">Flagged Issue Summary *</label>
-            <input type="text" id="sm_flag" class="form-control" placeholder="e.g. Speeding 10/12">
-          </div>
-      </div>
-      
-      <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none; justify-content:space-between;">
-        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
-        <div style="display:flex; gap:12px;">
-            <button id="sm_coached_btn" class="btn btn-success" type="button" style="display:none;" onclick="coachSamsaraViolation()">✅ Coached (Clear)</button>
-            <button class="btn btn-primary" type="button" onclick="saveSamsaraManager()">Save Samsara Record</button>
-        </div>
-      </div>
-    </div>
-  </dialog>
 
   <!-- END SHIFT MODAL -->
   <dialog id="end-shift-modal" style="max-width: 400px; z-index: 1015;">
@@ -2371,18 +2319,13 @@
       let html = '';
       if(matches.length > 0) {
         html += matches.map(match => {
-          let flagAlert = match.flagged ? `<div style="color:var(--oos); font-size:11px; margin-top:4px;">🚨 ${match.flagged}</div>` : '';
-          let vioAlert = match.samsaraViolation ? `<span class="d-badge b-fail">SAMSARA VIO</span>` : '';
+          const badgeHTML = getTechBadgesHTML(match);
           return `
             <div class="driver-card" onmousedown="selectDriver('${match.name}', '${type}')" style="margin:0 0 6px 0; border:1px solid var(--border-color); box-shadow:none;">
               <div style="display:flex; justify-content:space-between;">
-                <strong>${match.name}</strong>
-                <div>
-                  <span class="d-badge ${match.passedTest ? 'b-pass' : 'b-fail'}">Test: ${match.passedTest ? 'PASS' : 'FAIL'}</span>
-                  ${vioAlert}
-                </div>
+                <strong style="font-size:14px;">${match.name}</strong>
               </div>
-              ${flagAlert}
+              ${badgeHTML}
             </div>
           `;
         }).join('');
@@ -2510,7 +2453,15 @@
       
       let html = '';
       if(matches.length > 0) {
-        html += matches.map(match => `<div class="driver-card" id="edcard-${match.name.replace(/\s+/g, '')}" onclick="selectDriverEdit('${match.name}')"><strong>${match.name}</strong></div>`).join('');
+        html += matches.map(match => {
+          const badgeHTML = getTechBadgesHTML(match);
+          return `
+            <div class="driver-card" id="edcard-${match.name.replace(/\s+/g, '')}" onclick="selectDriverEdit('${match.name}')" style="margin:0 0 6px 0;">
+                <strong style="font-size:14px;">${match.name}</strong>
+                ${badgeHTML}
+            </div>
+          `;
+        }).join('');
       } else {
         html += `<div style="padding:12px; font-size:13px; color:var(--text-muted); text-align:center; border: 1px dashed var(--border-color); border-radius: 8px; margin-bottom: 8px;">No matching drivers found.</div>`;
       }
