@@ -56,7 +56,7 @@ function getDashboardState() {
       cfg.zones = normalZones.concat(ozGroups); 
     }
 
-    // 2. Fetch Vehicles (24 Columns)
+    // 2. Fetch Vehicles
     const vehicles = [];
     if (vSheet && vSheet.getLastRow() > 1) {
       const vData = vSheet.getDataRange().getValues();
@@ -93,10 +93,10 @@ function getDashboardState() {
       }
     }
 
-    // 3. Fetch Tech Profiles (18 Columns for Training Flag)
+    // 3. Fetch Tech Profiles (19 Columns)
     const techs = [];
     if (tSheet && tSheet.getLastRow() > 1) {
-      const tRows = tSheet.getRange(2, 1, tSheet.getLastRow() - 1, 18).getValues();
+      const tRows = tSheet.getRange(2, 1, tSheet.getLastRow() - 1, 19).getValues();
       tRows.forEach(r => {
         if (!r[0]) return;
         
@@ -123,7 +123,8 @@ function getDashboardState() {
           trainer: (String(r[14] || '').trim().toLowerCase() === 'yes'),
           samsaraViolation: (String(r[15] || '').trim().toLowerCase() === 'yes'),
           flagged: String(r[16] || '').trim(),
-          needsTraining: (String(r[17] || '').trim().toLowerCase() === 'yes')
+          needsTraining: (String(r[17] || '').trim().toLowerCase() === 'yes'),
+          stagedShift: String(r[18] || '').trim() // NEW BULLPEN TAG
         });
       });
     }
@@ -188,7 +189,6 @@ function getDashboardState() {
       }
     }
 
-    // Attach "safeToDrive" flag to vehicles based on incidents
     vehicles.forEach(v => {
       if (v.status === 'Out of Service') {
         v.safeToDrive = 'false';

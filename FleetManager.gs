@@ -23,8 +23,8 @@ function processCheckInVehicle(data) {
         vSheet.getRange(i + 1, 13).clearContent(); 
         vSheet.getRange(i + 1, 14).clearContent(); 
         vSheet.getRange(i + 1, 16).clearContent(); 
-        vSheet.getRange(i + 1, 17).setValue(user); // Last Updated By
-        vSheet.getRange(i + 1, 18).setValue(now);  // Last Updated At
+        vSheet.getRange(i + 1, 17).setValue(user); 
+        vSheet.getRange(i + 1, 18).setValue(now);  
         found = true;
         break;
       }
@@ -88,12 +88,12 @@ function logNewServiceNeed(data) {
       for (let i = 1; i < vData.length; i++) {
         if (String(vData[i][1]).trim().toLowerCase() === String(data.rentalId).trim().toLowerCase()) {
           const row = i + 1;
-          vSheet.getRange(row, 10).setValue('Out of Service'); // Status
-          vSheet.getRange(row, 13).clearContent(); // Clear Zone
-          vSheet.getRange(row, 14).clearContent(); // Clear Tech
-          vSheet.getRange(row, 16).setValue(data.description); // Set Notes
-          vSheet.getRange(row, 17).setValue(user); // Updated By
-          vSheet.getRange(row, 18).setValue(now);  // Updated At
+          vSheet.getRange(row, 10).setValue('Out of Service'); 
+          vSheet.getRange(row, 13).clearContent(); 
+          vSheet.getRange(row, 14).clearContent(); 
+          vSheet.getRange(row, 16).setValue(data.description); 
+          vSheet.getRange(row, 17).setValue(user); 
+          vSheet.getRange(row, 18).setValue(now);  
           break;
         }
       }
@@ -128,7 +128,7 @@ function closeServiceIssue(data) {
       }
     }
 
-    // 2. Check for any OTHER open tickets, specifically looking for critical OOS ones
+    // 2. Check for any OTHER open tickets
     let hasOtherOos = false;
     for (let i = 1; i < iData.length; i++) {
       const rowRentalId = String(iData[i][3]).trim().toLowerCase();
@@ -141,7 +141,6 @@ function closeServiceIssue(data) {
           dateResolved === "" && 
           incId !== String(data.incidentId).trim()) {
         
-        // If we find even one other ticket that triggers OOS, flag it
         if (isOosTriggered || severity === 'OOS') {
           hasOtherOos = true;
           break; 
@@ -162,11 +161,11 @@ function closeServiceIssue(data) {
             vSheet.getRange(row, 10).setValue('Warehouse (Ready)');
             statusChanged = true;
           }
-          vSheet.getRange(row, 16).clearContent(); // Clear the red OOS notes
+          vSheet.getRange(row, 16).clearContent(); 
         }
         
-        vSheet.getRange(row, 17).setValue(user); // Updated By
-        vSheet.getRange(row, 18).setValue(now);  // Updated At
+        vSheet.getRange(row, 17).setValue(user); 
+        vSheet.getRange(row, 18).setValue(now);  
         break;
       }
     }
@@ -234,8 +233,8 @@ function logRoutineMaintenance(data) {
       sheet.getRange(rowIndex, 24).setValue(data.date);
     }
 
-    sheet.getRange(rowIndex, 17).setValue(user); // Updated By
-    sheet.getRange(rowIndex, 18).setValue(now);  // Updated At
+    sheet.getRange(rowIndex, 17).setValue(user); 
+    sheet.getRange(rowIndex, 18).setValue(now);  
 
     logAudit('MAINTENANCE', 'Vehicle', data.rentalId, `Logged [${data.type.toUpperCase()}] Maintenance | Date: ${data.date}`);
     return { success: true };
@@ -477,4 +476,28 @@ function processEditTech(data) {
     
     return { success: true };
   } catch (err) { throw new Error('Tech update failed: ' + err.message); }
+}
+
+function saveStagedTechs(payload) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('Tech_Profiles');
+    const tData = sheet.getDataRange().getValues();
+    
+    for(let i = 1; i < tData.length; i++) {
+        const name = String(tData[i][0]).trim();
+        if (!name) continue;
+        
+        if (payload.techs.includes(name)) {
+            sheet.getRange(i + 1, 19).setValue('Staged');
+        } else {
+            sheet.getRange(i + 1, 19).clearContent();
+        }
+    }
+    
+    logAudit('STAGE_SHIFT', 'Tech Profile', 'Multiple', `Staged ${payload.techs.length} techs for bullpen`);
+    return { success: true };
+  } catch (err) {
+    throw new Error('Failed to stage shift: ' + err.message);
+  }
 }
