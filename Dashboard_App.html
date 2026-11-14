@@ -1151,10 +1151,17 @@
     }
     
     function closeCurrentModal() {
-      if(modalStack.length === 0) return;
-      const topDlg = modalStack.pop();
-      topDlg.dataset.dirty = 'false';
-      topDlg.close();
+      if(modalStack.length > 0) {
+          const topDlg = modalStack.pop();
+          topDlg.dataset.dirty = 'false';
+          topDlg.close();
+      } else {
+          // Failsafe: If the array gets wiped but a window is visibly stuck open, force kill it
+          document.querySelectorAll('dialog[open]').forEach(dlg => {
+              dlg.dataset.dirty = 'false';
+              dlg.close();
+          });
+      }
     }
 
     function renderGrid() {
@@ -2988,12 +2995,21 @@
     let pendingCloseDialog = null;
 
     document.querySelectorAll('dialog').forEach(dlg => {
-      const isHubModal = ['van-modal', 'tech-roster-modal', 'manage-fleet-modal', 'unsaved-modal'].includes(dlg.id);
+      // Added stage-shift and shift-report to the safe hub list
+      const isHubModal = ['van-modal', 'tech-roster-modal', 'manage-fleet-modal', 'unsaved-modal', 'stage-shift-modal', 'shift-report-modal'].includes(dlg.id);
       
       if (!isHubModal) {
         dlg.addEventListener('input', () => dlg.dataset.dirty = 'true');
         dlg.addEventListener('change', () => dlg.dataset.dirty = 'true');
       }
+
+      // ** ESC KEY & NATIVE CLOSE SYNC **
+      dlg.addEventListener('close', () => {
+         const idx = modalStack.indexOf(dlg);
+         if (idx > -1) {
+             modalStack.splice(idx, 1);
+         }
+      });
       
       dlg.addEventListener('click', (e) => {
         if (e.target === dlg) {
@@ -3006,9 +3022,12 @@
               document.getElementById('unsaved-modal').showModal(); 
           } else { 
               if (isHubModal && dlg.id !== 'unsaved-modal') {
-                  modalStack = []; // Reset stack if user explicitly clicks off a base hub
+                  modalStack = []; // Safely reset the array memory
+                  dlg.dataset.dirty = 'false';
+                  dlg.close(); // <-- THIS IS THE CRITICAL LINE THAT WAS MISSING
+              } else {
+                  closeCurrentModal(); 
               }
-              closeCurrentModal(); 
           }
         }
       });
