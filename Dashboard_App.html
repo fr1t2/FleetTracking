@@ -487,6 +487,16 @@
     <div class="modal-head">➕ Stage Upcoming Shift</div>
     <div style="padding: 24px;">
       <p style="margin-top:0; font-size:14px; color:var(--text-muted);">Select all available technicians to add them to the Bullpen for dispatch.</p>
+      
+      <div style="margin-bottom: 16px;">
+        <label style="font-size:12px; font-weight:700;">Select Shift *</label>
+        <select id="stage-shift-selector" class="form-control">
+            <option value="First Shift">First Shift</option>
+            <option value="Second Shift">Second Shift</option>
+            <option value="Third Shift">Third Shift</option>
+        </select>
+      </div>
+
       <input type="text" id="stage-search" class="form-control" placeholder="Search available techs..." onkeyup="renderStageRoster()">
       
       <div id="stage-roster-list" style="max-height: 300px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 6px; padding: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
@@ -500,6 +510,45 @@
     </div>
   </dialog>
   
+
+  <!-- TECH ACTION MODAL (BULLPEN OPTIONS) -->
+  <dialog id="tech-action-modal" style="max-width: 400px; z-index: 1025;">
+    <div class="modal-head">🛠️ Tech Options</div>
+    <div style="padding: 24px;">
+      <input type="hidden" id="ta-tech-name">
+      <h3 id="ta-tech-display" style="margin-top:0; font-size:18px;">Driver Name</h3>
+      
+      <div id="ta-active-options">
+          <div class="form-group">
+              <label style="font-size:12px; font-weight:700;">Pre-Assign Zone</label>
+              <select id="ta-zone" class="form-control">
+                  <!-- populated from globalState.zones -->
+              </select>
+              <button class="btn btn-outline" style="width:100%; margin-bottom:16px;" onclick="saveTechZone()">📍 Save Zone Assignment</button>
+          </div>
+          
+          <button class="btn btn-primary" style="width:100%; margin-bottom:12px;" onclick="prepareTechForDispatch()">🚀 Assign to Van</button>
+          
+          <div style="display:flex; gap:12px; margin-bottom:12px;">
+              <button class="btn btn-danger" style="flex:1;" onclick="markTechAbsent('Sick')">🤢 Mark Sick</button>
+              <button class="btn btn-danger" style="flex:1;" onclick="markTechAbsent('NCNS')">🚨 Mark NCNS</button>
+          </div>
+          <button class="btn btn-outline" style="width:100%; color:var(--text-muted);" onclick="removeTechFromStage()">❌ Remove from Shift</button>
+      </div>
+      
+      <div id="ta-absent-options" style="display:none;">
+          <div style="background:var(--oos); color:#fff; padding:12px; border-radius:6px; margin-bottom:16px; text-align:center; font-weight:bold;">
+              Currently Marked Absent
+          </div>
+          <button class="btn btn-success" style="width:100%; margin-bottom:12px;" onclick="revertTechCalloff()">↩️ Revert Call-off (Arrived)</button>
+      </div>
+      
+      <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none; margin-top:20px;">
+        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- SHIFT REPORT MODAL -->
   <dialog id="shift-report-modal" style="max-width: 800px; z-index: 1001;">
     <div class="modal-head">
@@ -1191,7 +1240,7 @@
       google.script.run
         .withSuccessHandler(state => { 
             globalState = JSON.parse(state); 
-            stagedTechs = (globalState.techs || []).filter(t => t.stagedShift === 'Staged').map(t => t.name);
+            stagedTechs = (globalState.techs || []).filter(t => t.stagedInfo && (t.stagedInfo.shift || t.stagedInfo === 'Staged')).map(t => t.name);
             renderGrid(); 
             document.getElementById('global-loader').style.display = 'none'; 
         })
@@ -2685,31 +2734,6 @@
     let stagedTechs = []; // Array of tech names currently in the bullpen
     let isCommandCenter = false;
 
-    function getTechBadgesHTML(t) {
-        let html = '<div style="display:grid; grid-template-columns: 1fr 1fr; gap:4px; font-size:11px; margin-top:8px; color:var(--text-muted);">';
-        
-        // Always Show
-        html += `<div>${t.passedTest ? '✅' : '❌'} Drive test</div>`;
-        html += `<div>${t.coastEnrolled ? '💳' : '❌'} Coast</div>`;
-        html += `<div>${t.evgo ? '🔋' : '❌'} EvGo</div>`;
-        
-        // Show Only if True
-        if (t.goFast) html += `<div>⚡ Go-Fast</div>`;
-        if (t.trainer) html += `<div>🎓 Trainer</div>`;
-        if (t.needsTraining) html += `<div style="color:var(--warning); font-weight:700;">⚠️ Need Training</div>`;
-        html += '</div>';
-
-        // Alerts & Restrictions
-        if (t.restricted || t.samsaraViolation || t.flagged) {
-            html += `<div style="margin-top:6px; display:flex; flex-direction:column; gap:2px; font-size:11px;">`;
-            if (t.restricted) html += `<div style="color:var(--oos); font-weight:700;">🛑 RESTRICTED (Co-Driver Only)</div>`;
-            if (t.samsaraViolation) html += `<div style="color:var(--oos); font-weight:700;">🚨 Samsara Violation on Record</div>`;
-            if (t.flagged) html += `<div style="color:var(--warning); font-weight:700;">⚠️ ${t.flagged}</div>`;
-            html += `</div>`;
-        }
-        return html;
-    }    
-
     
     function clearBullpen() {
         if (!confirm("Are you sure you want to clear all staged techs from the bullpen?")) return;
@@ -2771,10 +2795,33 @@
     }
     
     function clickTechInBullpen(techName) {
-        alert(`You selected ${techName}. Now click on a 'Ready' Van in the Active Fleet to assign them.`);
-        window.pendingBullpenTech = techName;
-        document.querySelectorAll('.bullpen-card').forEach(c => c.style.borderColor = 'var(--border-color)');
-        event.currentTarget.style.borderColor = 'var(--veo-cyan-dark)';
+        const t = (globalState.techs || []).find(x => x.name === techName);
+        if (!t) return;
+        
+        document.getElementById('ta-tech-name').value = techName;
+        document.getElementById('ta-tech-display').innerText = techName;
+        
+        const zSel = document.getElementById('ta-zone');
+        zSel.innerHTML = '<option value="">-- No Zone Set --</option>' + (globalState.zones || []).map(z => `<option value="${z}">${z}</option>`).join('');
+        
+        if (t.stagedInfo && t.stagedInfo.zone) {
+            // Attempt to match the first assigned zone
+            const z1 = t.stagedInfo.zone.split(',')[0].trim();
+            if (Array.from(zSel.options).some(o => o.value === z1)) zSel.value = z1;
+        }
+        
+        let isOOS = t.stagedInfo && t.stagedInfo.status && t.stagedInfo.status !== 'Active';
+        if (isOOS) {
+            document.getElementById('ta-active-options').style.display = 'none';
+            document.getElementById('ta-absent-options').style.display = 'block';
+        } else {
+            document.getElementById('ta-active-options').style.display = 'block';
+            document.getElementById('ta-absent-options').style.display = 'none';
+        }
+        
+        const tam = document.getElementById('tech-action-modal');
+        tam.dataset.dirty = 'false';
+        openStackModal('tech-action-modal');
     }
 
     function clickVanInCommandCenter(rentalId) {
@@ -2787,6 +2834,65 @@
             }
         }
         openVanModal(rentalId);
+    }
+
+
+    function updateLocalTechStagedInfo(tName, updates, reRender = true) {
+        const t = globalState.techs.find(x => x.name === tName);
+        if (t) {
+            if (updates === null) {
+                t.stagedInfo = null;
+            } else {
+                t.stagedInfo = { ...(t.stagedInfo || {status:'Active', shift:'', zone:''}), ...updates };
+            }
+        }
+        if(reRender) renderBullpen();
+    }
+
+    function saveTechZone() {
+        const tName = document.getElementById('ta-tech-name').value;
+        const z = document.getElementById('ta-zone').value;
+        
+        updateLocalTechStagedInfo(tName, { zone: z });
+        google.script.run.withFailureHandler(err=>console.error(err)).updateTechStageAction({ techName: tName, action: 'zone', zone: z });
+        closeCurrentModal();
+    }
+
+    function prepareTechForDispatch() {
+        const tName = document.getElementById('ta-tech-name').value;
+        window.pendingBullpenTech = tName;
+        closeCurrentModal();
+        
+        // Find and highlight their card visually
+        document.querySelectorAll('.bullpen-card').forEach(c => {
+            if(c.innerText.includes(tName)) c.style.borderColor = 'var(--veo-cyan-dark)';
+            else c.style.borderColor = 'var(--border-color)';
+        });
+    }
+
+    function markTechAbsent(status) {
+        const tName = document.getElementById('ta-tech-name').value;
+        const note = prompt(`Enter notes for marking ${tName} as ${status}:`);
+        if (note === null) return;
+        
+        updateLocalTechStagedInfo(tName, { status: status });
+        google.script.run.withFailureHandler(err=>console.error(err)).updateTechStageAction({ techName: tName, action: 'absent', status: status, notes: note });
+        closeCurrentModal();
+    }
+
+    function revertTechCalloff() {
+        const tName = document.getElementById('ta-tech-name').value;
+        updateLocalTechStagedInfo(tName, { status: 'Active' });
+        google.script.run.withFailureHandler(err=>console.error(err)).updateTechStageAction({ techName: tName, action: 'revert' });
+        closeCurrentModal();
+    }
+
+    function removeTechFromStage() {
+        const tName = document.getElementById('ta-tech-name').value;
+        stagedTechs = stagedTechs.filter(name => name !== tName);
+        updateLocalTechStagedInfo(tName, null);
+        google.script.run.withFailureHandler(err=>console.error(err)).updateTechStageAction({ techName: tName, action: 'remove' });
+        closeCurrentModal();
     }
 
     function initiateDispatchFromBullpen(techName, rentalId) {
@@ -2803,6 +2909,20 @@
         
         setTimeout(() => {
             const t = (globalState.techs || []).find(x => x.name === techName);
+            
+            // Auto-fill pre-assigned zone if available
+            if (t && t.stagedInfo && t.stagedInfo.zone) {
+                const zArray = t.stagedInfo.zone.split(',').map(z=>z.trim());
+                const zDropdown = document.getElementById('zone-dropdown'); // Initial dispatch modal
+                if (zDropdown) {
+                   const cbs = zDropdown.querySelectorAll('input[type="checkbox"]');
+                   cbs.forEach(cb => {
+                      if (zArray.includes(cb.value)) cb.checked = true;
+                   });
+                   updateZoneDisplay();
+                }
+            }
+
             if (t && t.restricted) {
                 document.getElementById('rd-tech-name').value = techName;
                 document.getElementById('rd-msg').innerText = `${techName} is restricted from operating a vehicle.`;
@@ -2879,12 +2999,21 @@
     
     function saveStagedShift() {
         const checkboxes = document.querySelectorAll('.stage-cb');
+        const shiftName = document.getElementById('stage-shift-selector').value || 'Upcoming Shift';
+        
         stagedTechs = [];
         checkboxes.forEach(cb => {
-            if (cb.checked) stagedTechs.push(cb.value);
+            if (cb.checked) {
+                stagedTechs.push(cb.value);
+                // Update local memory so we don't have to fully reload from server
+                updateLocalTechStagedInfo(cb.value, { shift: shiftName, status: 'Active' }, false);
+            }
         });
         
-        google.script.run.withFailureHandler(err => console.error(err)).saveStagedTechs({techs: stagedTechs});
+        // Update Title
+        document.querySelector('.cc-bottom-pane h3').innerText = `The Bullpen (${shiftName})`;
+        
+        google.script.run.withFailureHandler(err => console.error(err)).saveStagedTechs({techs: stagedTechs, shift: shiftName});
         
         renderBullpen();
         closeCurrentModal();
@@ -2897,18 +3026,38 @@
             return;
         }
         
+        // Sort: Active drivers on the left, Sick/NCNS on the far right.
+        let sortedTechs = stagedTechs.map(name => (globalState.techs || []).find(x => x.name === name)).filter(Boolean);
+        sortedTechs.sort((a,b) => {
+            let aStatus = (a.stagedInfo && a.stagedInfo.status && a.stagedInfo.status !== 'Active') ? 1 : -1;
+            let bStatus = (b.stagedInfo && b.stagedInfo.status && b.stagedInfo.status !== 'Active') ? 1 : -1;
+            return aStatus - bStatus;
+        });
+        
         let html = '';
-        stagedTechs.forEach(name => {
-            const t = (globalState.techs || []).find(x => x.name === name);
-            if (!t) return;
+        sortedTechs.forEach(t => {
+            let isOOS = t.stagedInfo && t.stagedInfo.status && t.stagedInfo.status !== 'Active';
+            let opacity = isOOS ? '0.6' : '1';
+            let filter = isOOS ? 'grayscale(100%)' : 'none';
             
-            const badgeHTML = getTechBadgesHTML(t);
+            let headerBadge = isOOS 
+                ? `<span style="color:var(--oos); font-weight:900; font-size:12px;">🚨 ${t.stagedInfo.status}</span>`
+                : `<span style="font-size:10px; background:var(--bg-main); padding:2px 6px; border-radius:4px; color:var(--text-muted);">☰ Drag or Click</span>`;
+                
+            let zoneBadge = (!isOOS && t.stagedInfo && t.stagedInfo.zone) 
+                ? `<div style="color:var(--veo-cyan-dark); font-weight:800; font-size:11px; margin-bottom:6px;">📍 Zone: ${t.stagedInfo.zone}</div>` 
+                : '';
+
+            const badgeHTML = isOOS ? '' : getTechBadgesHTML(t);
+            const dragAttr = !isOOS ? `draggable="true" ondragstart="drag(event, '${t.name}')" ondragend="dragEnd(event)"` : '';
+            
             html += `
-                <div class="bullpen-card" draggable="true" ondragstart="drag(event, '${t.name}')" ondragend="dragEnd(event)" onclick="clickTechInBullpen('${t.name}')">
+                <div class="bullpen-card" style="opacity:${opacity}; filter:${filter};" ${dragAttr} onclick="clickTechInBullpen('${t.name}')">
                     <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
                         <strong style="font-size:14px;">${t.name}</strong>
-                        <span style="font-size:10px; background:var(--bg-main); padding:2px 6px; border-radius:4px; color:var(--text-muted);">☰ Drag</span>
+                        ${headerBadge}
                     </div>
+                    ${zoneBadge}
                     ${badgeHTML}
                 </div>
             `;
@@ -3278,8 +3427,6 @@
         .withFailureHandler(err => { document.getElementById('global-loader').style.display = 'none'; alert("Error saving maintenance: " + err.message); loadData(); })
         .logRoutineMaintenance(payload);
     }
-
-
 
   </script>
 </body>

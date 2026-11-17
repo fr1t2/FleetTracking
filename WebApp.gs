@@ -93,7 +93,7 @@ function getDashboardState() {
       }
     }
 
-    // 3. Fetch Tech Profiles (19 Columns)
+    // 3. Fetch Tech Profiles (19 Columns for JSON Staging)
     const techs = [];
     if (tSheet && tSheet.getLastRow() > 1) {
       const tRows = tSheet.getRange(2, 1, tSheet.getLastRow() - 1, 19).getValues();
@@ -104,6 +104,22 @@ function getDashboardState() {
         let rawEnd = r[4];
         if (rawStart instanceof Date) rawStart = Utilities.formatDate(rawStart, tz, 'HH:mm');
         if (rawEnd instanceof Date) rawEnd = Utilities.formatDate(rawEnd, tz, 'HH:mm');
+
+        // Parse the new Staged Shift JSON Payload safely
+        let stagedInfo = null;
+        let rawStaged = String(r[18] || '').trim();
+        if (rawStaged) {
+            if (rawStaged.startsWith('{')) {
+                try {
+                    stagedInfo = JSON.parse(rawStaged);
+                } catch(e) {
+                    stagedInfo = { status: 'Active', shift: '', zone: '' }; 
+                }
+            } else {
+                // Backwards compatibility for the old 'Staged' string tag
+                stagedInfo = { status: 'Active', shift: '', zone: '' };
+            }
+        }
 
         techs.push({
           name: String(r[0]).trim(),
@@ -124,7 +140,7 @@ function getDashboardState() {
           samsaraViolation: (String(r[15] || '').trim().toLowerCase() === 'yes'),
           flagged: String(r[16] || '').trim(),
           needsTraining: (String(r[17] || '').trim().toLowerCase() === 'yes'),
-          stagedShift: String(r[18] || '').trim() // NEW BULLPEN TAG
+          stagedInfo: stagedInfo
         });
       });
     }

@@ -117,10 +117,9 @@ function closeServiceIssue(data) {
     const iData = iSheet.getDataRange().getValues();
     let issueDesc = 'Unknown Issue';
     
-    // 1. Mark the specific ticket as resolved
     for (let i = 1; i < iData.length; i++) {
       if (String(iData[i][0]).trim() === data.incidentId) {
-        issueDesc = String(iData[i][5]).trim(); // Column F is Description
+        issueDesc = String(iData[i][5]).trim(); 
         iSheet.getRange(i + 1, 9).setValue(data.resolutionNotes);
         iSheet.getRange(i + 1, 10).setValue(now);
         iSheet.getRange(i + 1, 11).setValue(user);
@@ -128,7 +127,6 @@ function closeServiceIssue(data) {
       }
     }
 
-    // 2. Check for any OTHER open tickets
     let hasOtherOos = false;
     for (let i = 1; i < iData.length; i++) {
       const rowRentalId = String(iData[i][3]).trim().toLowerCase();
@@ -148,7 +146,6 @@ function closeServiceIssue(data) {
       }
     }
 
-    // 3. Update the Vehicle status if there are no more OOS tickets holding it back
     const vData = vSheet.getDataRange().getValues();
     let statusChanged = false;
     for (let i = 1; i < vData.length; i++) {
@@ -170,7 +167,6 @@ function closeServiceIssue(data) {
       }
     }
 
-    // 4. Log the resolution to the Audit Trail
     let auditDetails = `Issue Resolved: ${issueDesc} | Notes: ${data.resolutionNotes}`;
     if (statusChanged) {
         auditDetails += ` | Van returned to Warehouse (Ready)`;
@@ -301,7 +297,6 @@ function updateVehicleDetails(formData) {
     const now = new Date();
     const user = Session.getActiveUser().getEmail() || 'local-user';
 
-    // CALCULATE DELTA
     let changes = [];
     const checkChange = (newVal, oldVal, label) => {
       let cleanNew = newVal !== undefined && newVal !== null ? String(newVal).trim() : '';
@@ -326,7 +321,6 @@ function updateVehicleDetails(formData) {
     checkChange(formData.coast, oldData[19], 'Coast');
     checkChange(formData.type, oldData[20], 'Type');
 
-    // APPLY CHANGES
     if (formData.vanName !== undefined) sheet.getRange(rowIndex, 1).setValue(formData.vanName);
     if (formData.owner !== undefined) sheet.getRange(rowIndex, 3).setValue(formData.owner);
     if (formData.makeModel !== undefined) sheet.getRange(rowIndex, 4).setValue(formData.makeModel);
@@ -483,23 +477,120 @@ function saveStagedTechs(payload) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = ss.getSheetByName('Tech_Profiles');
     const tData = sheet.getDataRange().getValues();
+    const shiftName = payload.shift || 'Upcoming Shift';
     
     for(let i = 1; i < tData.length; i++) {
         const name = String(tData[i][0]).trim();
         if (!name) continue;
         
         if (payload.techs.includes(name)) {
-            sheet.getRange(i + 1, 19).setValue('Staged');
+            const stageData = {
+                shift: shiftName,
+                status: 'Active',
+                zone: ''
+            };
+            sheet.getRange(i + 1, 19).setValue(JSON.stringify(stageData));
         } else {
-            sheet.getRange(i + 1, 19).clearContent();
+            // Keep existing stage data intact unless they are specifically overwritten?
+            // Usually, staging clears anyone NOT selected if they aren't marked sick.
+            // For now, if we are saving the main roster, we clear the others to reset the bullpen.
+            const raw = String(tData[i][18]).trim();
+            if (raw) {
+                 sheet.getRange(i + 1, 19).clearContent();
+            }
         }
     }
     
-    logAudit('STAGE_SHIFT', 'Tech Profile', 'Multiple', `Staged ${payload.techs.length} techs for bullpen`);
+    logAudit('STAGE_SHIFT', 'Tech Profile', 'Multiple', `Staged ${payload.techs.length} techs for ${shiftName}`);
     return { success: true };
   } catch (err) {
     throw new Error('Failed to stage shift: ' + err.message);
   }
+}
+
+function updateTechStageAction(payload) {
+  try {
+     const ss = SpreadsheetApp.getActiveSpreadsheet();
+     const sheet = ss.getSheetByName('Tech_Profiles');
+     const tData = sheet.getDataRange().getValues();
+     let row = -1;
+     let currentJson = {};
+     
+     for(let i = 1; i < tData.length; i++) {
+         if (String(tData[i][0]).trim().toLowerCase() === String(payload.techName).trim().toLowerCase()) {
+             row = i + 1;
+             let raw = String(tData[i][18]).trim();
+             if (raw) {
+                 try { currentJson = JSON.parse(raw); } catch(e) { currentJson = { status: 'Active' }; }
+             }
+             break;
+         }
+     }
+     
+     if (row === -1) throw new Error("Tech not found");
+     
+     if (payload.action === 'remove') {
+         sheet.getRange(row, 19).clearContent();
+     } else if (payload.action === 'zone') {
+         currentJson.zone = payload.zone || '';
+         sheet.getRange(row, 19).setValue(JSON.stringify(currentJson));
+     } else if (payload.action === 'absent') {
+         currentJson.status = payload.status; 
+         sheet.getRange(row, 19).setValue(JSON.stringify(currentJson));
+         
+         logTechAttendance({
+             techName: payload.techName,
+             shift: currentJson.shift || 'Unknown Shift',
+             status: payload.status,
+             notes: payload.notes || ''
+         });
+         
+         sheet.getRange(row, 10).setValue(payload.status === 'NCNS' ? '🚨 NCNS (OOS)' : '🤢 Sick (OOS)');
+         
+     } else if (payload.action === 'revert') {
+         currentJson.status = 'Active';
+         sheet.getRange(row, 19).setValue(JSON.stringify(currentJson));
+         sheet.getRange(row, 10).setValue('Available');
+         
+         logTechAttendance({
+             techName: payload.techName,
+             shift: currentJson.shift || 'Unknown Shift',
+             status: 'Reverted / Present',
+             notes: 'Call-off reverted in bullpen'
+         });
+     }
+     
+     return { success: true };
+  } catch(err) {
+     throw new Error("Update action failed: " + err.message);
+  }
+}
+
+function logTechAttendance(payload) {
+     const ss = SpreadsheetApp.getActiveSpreadsheet();
+     let aSheet = ss.getSheetByName('Attendance_Log');
+     
+     if (!aSheet) {
+         aSheet = ss.insertSheet('Attendance_Log');
+         aSheet.appendRow(['Date', 'Time', 'Tech Name', 'Shift', 'Status', 'Notes', 'Logged By']);
+         aSheet.getRange('A1:G1').setFontWeight('bold');
+     }
+     
+     const now = new Date();
+     const tz = Session.getScriptTimeZone();
+     const dateStr = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
+     const timeStr = Utilities.formatDate(now, tz, 'HH:mm:ss');
+     const user = Session.getActiveUser().getEmail() || 'local-user';
+     
+     aSheet.appendRow([
+         dateStr,
+         timeStr,
+         payload.techName,
+         payload.shift,
+         payload.status,
+         payload.notes,
+         user
+     ]);
 }
 
 function clearStagedTechs() {
@@ -509,7 +600,8 @@ function clearStagedTechs() {
     const tData = sheet.getDataRange().getValues();
     
     for(let i = 1; i < tData.length; i++) {
-        if (String(tData[i][18]).trim() === 'Staged') {
+        const raw = String(tData[i][18]).trim();
+        if (raw) {
             sheet.getRange(i + 1, 19).clearContent();
         }
     }
