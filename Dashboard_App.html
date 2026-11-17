@@ -2685,6 +2685,31 @@
     let stagedTechs = []; // Array of tech names currently in the bullpen
     let isCommandCenter = false;
 
+    function getTechBadgesHTML(t) {
+        let html = '<div style="display:grid; grid-template-columns: 1fr 1fr; gap:4px; font-size:11px; margin-top:8px; color:var(--text-muted);">';
+        
+        // Always Show
+        html += `<div>${t.passedTest ? '✅' : '❌'} Drive test</div>`;
+        html += `<div>${t.coastEnrolled ? '💳' : '❌'} Coast</div>`;
+        html += `<div>${t.evgo ? '🔋' : '❌'} EvGo</div>`;
+        
+        // Show Only if True
+        if (t.goFast) html += `<div>⚡ Go-Fast</div>`;
+        if (t.trainer) html += `<div>🎓 Trainer</div>`;
+        if (t.needsTraining) html += `<div style="color:var(--warning); font-weight:700;">⚠️ Need Training</div>`;
+        html += '</div>';
+
+        // Alerts & Restrictions
+        if (t.restricted || t.samsaraViolation || t.flagged) {
+            html += `<div style="margin-top:6px; display:flex; flex-direction:column; gap:2px; font-size:11px;">`;
+            if (t.restricted) html += `<div style="color:var(--oos); font-weight:700;">🛑 RESTRICTED (Co-Driver Only)</div>`;
+            if (t.samsaraViolation) html += `<div style="color:var(--oos); font-weight:700;">🚨 Samsara Violation on Record</div>`;
+            if (t.flagged) html += `<div style="color:var(--warning); font-weight:700;">⚠️ ${t.flagged}</div>`;
+            html += `</div>`;
+        }
+        return html;
+    }    
+
     
     function clearBullpen() {
         if (!confirm("Are you sure you want to clear all staged techs from the bullpen?")) return;
@@ -3253,6 +3278,8 @@
         .withFailureHandler(err => { document.getElementById('global-loader').style.display = 'none'; alert("Error saving maintenance: " + err.message); loadData(); })
         .logRoutineMaintenance(payload);
     }
+
+
 
   </script>
 </body>
