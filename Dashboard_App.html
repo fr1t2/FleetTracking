@@ -1188,6 +1188,59 @@
     </div>
   </dialog>
 
+<!-- RESTRICTION MANAGER MODAL -->
+  <dialog id="restriction-manager-modal" style="max-width: 450px; z-index: 1020;">
+    <div class="modal-head" style="color:var(--oos);">🛑 Manage Restriction</div>
+    <div style="padding: 24px;">
+      <p style="font-size:14px; margin-top:0;" id="rm_prompt_text">Is this tech restricted to Co-Driver duties only?</p>
+      
+      <div style="display:flex; gap:16px; margin-bottom:16px;">
+         <label style="font-size:14px; font-weight:700;"><input type="radio" name="rm_status" id="rm_status_yes" value="yes"> Yes, Restricted</label>
+         <label style="font-size:14px; font-weight:700;"><input type="radio" name="rm_status" id="rm_status_no" value="no"> No, Unrestricted</label>
+      </div>
+
+      <div class="form-group">
+        <label style="font-size:12px; font-weight:700;">Admin Notes / Restriction Reason *</label>
+        <textarea id="rm_notes" class="form-control" rows="3" placeholder="Reason for placing or lifting restriction..."></textarea>
+      </div>
+      
+      <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none; justify-content:space-between;">
+        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+        <div style="display:flex; gap:12px;">
+            <button id="rm_lift_btn" class="btn btn-success" type="button" style="display:none;" onclick="liftRestrictionManager()">✅ Lift Restriction</button>
+            <button class="btn btn-primary" type="button" onclick="saveRestrictionManager()">Save State</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- SAMSARA MANAGER MODAL -->
+  <dialog id="samsara-manager-modal" style="max-width: 450px; z-index: 1020;">
+    <div class="modal-head" style="color:var(--warning);">🚨 Manage Samsara Violations</div>
+    <div style="padding: 24px;">
+      <p style="font-size:14px; margin-top:0;" id="sm_prompt_text">Does this tech have an active Samsara violation on record?</p>
+      
+      <div id="sm_input_area">
+          <div style="display:flex; gap:16px; margin-bottom:16px;">
+             <label style="font-size:14px; font-weight:700;"><input type="radio" name="sm_status" id="sm_status_yes" value="yes" onchange="toggleSmFlag()"> Yes, Active Violation</label>
+             <label style="font-size:14px; font-weight:700;"><input type="radio" name="sm_status" id="sm_status_no" value="no" onchange="toggleSmFlag()"> No Violations</label>
+          </div>
+          <div class="form-group">
+            <label style="font-size:12px; font-weight:700;">Flagged Issue Summary *</label>
+            <input type="text" id="sm_flag" class="form-control" placeholder="e.g. Speeding 10/12">
+          </div>
+      </div>
+      
+      <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none; justify-content:space-between;">
+        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+        <div style="display:flex; gap:12px;">
+            <button id="sm_coached_btn" class="btn btn-success" type="button" style="display:none;" onclick="coachSamsaraViolation()">✅ Coached (Clear)</button>
+            <button class="btn btn-primary" type="button" onclick="saveSamsaraManager()">Save Samsara Record</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
 
   <!-- END SHIFT MODAL -->
   <dialog id="end-shift-modal" style="max-width: 400px; z-index: 1015;">
@@ -1774,6 +1827,135 @@
       if (grid) grid.innerHTML = html || `<p>No techs found.</p>`;
     }
 
+function updateManagerDisplays() {
+      const isRestr = document.getElementById('et_restricted').value === 'true';
+      const isSam = document.getElementById('et_samsara').value === 'true';
+      const notes = document.getElementById('et_notes').value;
+      const flag = document.getElementById('et_flag').value;
+      
+      const rDisp = document.getElementById('et_restricted_display');
+      if (isRestr) {
+        rDisp.innerText = `🛑 RESTRICTED (Notes: ${notes ? 'Yes' : 'No'})`;
+        rDisp.style.color = 'var(--oos)';
+      } else {
+        rDisp.innerText = '🟢 Unrestricted';
+        rDisp.style.color = 'var(--ready)';
+      }
+      
+      const sDisp = document.getElementById('et_samsara_display');
+      if (isSam) {
+        sDisp.innerText = `🚨 SAMSARA VIOLATION (${flag || 'No Details'})`;
+        sDisp.style.color = 'var(--warning)';
+      } else {
+        sDisp.innerText = '🟢 No Samsara Violations';
+        sDisp.style.color = 'var(--ready)';
+      }
+    }
+
+    function openRestrictionManager() {
+      const isRestr = document.getElementById('et_restricted').value === 'true';
+      document.getElementById('rm_status_yes').checked = isRestr;
+      document.getElementById('rm_status_no').checked = !isRestr;
+      document.getElementById('rm_notes').value = document.getElementById('et_notes').value;
+      
+      if (isRestr) {
+        document.getElementById('rm_lift_btn').style.display = 'block';
+        document.getElementById('rm_prompt_text').innerHTML = '⚠️ <strong>Tech is currently restricted from driving.</strong>';
+      } else {
+        document.getElementById('rm_lift_btn').style.display = 'none';
+        document.getElementById('rm_prompt_text').innerHTML = 'Is this tech restricted to Co-Driver duties only?';
+      }
+      
+      const rm = document.getElementById('restriction-manager-modal');
+      rm.dataset.dirty = 'false';
+      openStackModal('restriction-manager-modal');
+    }
+
+    function liftRestrictionManager() {
+      const liftNote = prompt("Enter a resolution note for lifting this restriction (e.g. 'Cleared by HR', 'Retraining completed'):");
+      if (liftNote === null) return;
+      if (liftNote.trim() === '') {
+        alert("A note is required to lift a restriction.");
+        return;
+      }
+      
+      const oldNotes = document.getElementById('et_notes').value;
+      const d = new Date().toLocaleDateString();
+      document.getElementById('et_notes').value = oldNotes ? oldNotes + ` | Lifted ${d}: ${liftNote}` : `Lifted ${d}: ${liftNote}`;
+      document.getElementById('et_restricted').value = 'false';
+      updateManagerDisplays();
+      closeCurrentModal();
+    }
+
+    function saveRestrictionManager() {
+      const isRestr = document.getElementById('rm_status_yes').checked;
+      const notes = document.getElementById('rm_notes').value;
+      
+      if (isRestr && !notes.trim()) {
+        alert('You must provide Admin Notes when restricting a driver.');
+        return;
+      }
+      
+      document.getElementById('et_restricted').value = isRestr ? 'true' : 'false';
+      document.getElementById('et_notes').value = notes;
+      updateManagerDisplays();
+      closeCurrentModal();
+    }
+
+    function openSamsaraManager() {
+      const isSam = document.getElementById('et_samsara').value === 'true';
+      document.getElementById('sm_status_yes').checked = isSam;
+      document.getElementById('sm_status_no').checked = !isSam;
+      document.getElementById('sm_flag').value = document.getElementById('et_flag').value;
+      toggleSmFlag();
+      
+      if (isSam) {
+        document.getElementById('sm_coached_btn').style.display = 'block';
+        document.getElementById('sm_prompt_text').innerHTML = '⚠️ <strong>Tech currently has an active Samsara Violation.</strong>';
+      } else {
+        document.getElementById('sm_coached_btn').style.display = 'none';
+        document.getElementById('sm_prompt_text').innerHTML = 'Does this tech have a new Samsara violation?';
+      }
+      
+      const sm = document.getElementById('samsara-manager-modal');
+      sm.dataset.dirty = 'false';
+      openStackModal('samsara-manager-modal');
+    }
+
+    function toggleSmFlag() {
+      const isSam = document.getElementById('sm_status_yes').checked;
+      document.getElementById('sm_flag').disabled = !isSam;
+      if (!isSam) document.getElementById('sm_flag').value = '';
+    }
+
+    function coachSamsaraViolation() {
+      const confirmCoach = confirm("Are you sure you want to clear this violation? This indicates the driver has been coached.");
+      if (!confirmCoach) return;
+      
+      const oldNotes = document.getElementById('et_notes').value;
+      const d = new Date().toLocaleDateString();
+      document.getElementById('et_notes').value = oldNotes ? oldNotes + ` | Samsara Coached on ${d}` : `Samsara Coached on ${d}`;
+      document.getElementById('et_samsara').value = 'false';
+      document.getElementById('et_flag').value = '';
+      updateManagerDisplays();
+      closeCurrentModal();
+    }
+
+    function saveSamsaraManager() {
+      const isSam = document.getElementById('sm_status_yes').checked;
+      const flag = document.getElementById('sm_flag').value;
+      
+      if (isSam && !flag.trim()) {
+        alert('Please provide a Flagged Issue summary for the violation.');
+        return;
+      }
+      
+      document.getElementById('et_samsara').value = isSam ? 'true' : 'false';
+      document.getElementById('et_flag').value = isSam ? flag : '';
+      updateManagerDisplays();
+      closeCurrentModal();
+    }
+
     function openEditTechModal(techName) {
       const t = (globalState.techs || []).find(x => x.name === techName);
       
@@ -1794,12 +1976,15 @@
       document.getElementById('et_coast').checked = t ? t.coastEnrolled : false;
       document.getElementById('et_evgo').checked = t ? t.evgo : false;
       document.getElementById('et_trainer').checked = t ? t.trainer : false;
-      document.getElementById('et_restricted').checked = t ? t.restricted : false;
-      document.getElementById('et_samsara').checked = t ? t.samsaraViolation : false;
+
+      document.getElementById('et_restricted').value = (t && t.restricted) ? 'true' : 'false';
+      document.getElementById('et_samsara').value = (t && t.samsaraViolation) ? 'true' : 'false';
       
       document.getElementById('et_notes').value = t ? t.notes : '';
       document.getElementById('et_flag').value = t ? t.flagged : '';
-
+      
+      updateManagerDisplays();
+      
       const etm = document.getElementById('edit-tech-modal');
       etm.dataset.dirty = 'false';
 
@@ -1863,7 +2048,7 @@
     function submitEditTech(e) {
       e.preventDefault();
       
-      const isRestricted = document.getElementById('et_restricted').checked;
+      const isRestricted = document.getElementById('et_restricted').value === 'true';
       const notes = document.getElementById('et_notes').value;
       
       if (isRestricted && notes.trim() === '') {
@@ -1887,7 +2072,7 @@
         evgo: document.getElementById('et_evgo').checked,
         trainer: document.getElementById('et_trainer').checked,
         restricted: isRestricted,
-        samsaraViolation: document.getElementById('et_samsara').checked,
+        samsaraViolation: document.getElementById('et_samsara').value === 'true',
         notes: notes,
         flagged: document.getElementById('et_flag').value
       };
