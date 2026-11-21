@@ -479,26 +479,27 @@ function saveStagedTechs(payload) {
     const tData = sheet.getDataRange().getValues();
     const shiftName = payload.shift || 'Upcoming Shift';
     
-    for(let i = 1; i < tData.length; i++) {
-        const name = String(tData[i][0]).trim();
-        if (!name) continue;
-        
-        if (payload.techs.includes(name)) {
-            const stageData = {
-                shift: shiftName,
-                status: 'Active',
-                zone: ''
-            };
-            sheet.getRange(i + 1, 19).setValue(JSON.stringify(stageData));
-        } else {
-            // Keep existing stage data intact unless they are specifically overwritten?
-            // Usually, staging clears anyone NOT selected if they aren't marked sick.
-            // For now, if we are saving the main roster, we clear the others to reset the bullpen.
-            const raw = String(tData[i][18]).trim();
-            if (raw) {
-                 sheet.getRange(i + 1, 19).clearContent();
-            }
-        }
+    for (let i = 1; i < tData.length; i++) {
+      const name = String(tData[i][0]).trim();
+      if (!name) continue;
+      
+      const raw = String(tData[i][18] || '').trim();
+      let existing = null;
+      if (raw && raw.startsWith('{')) {
+        try { existing = JSON.parse(raw); } catch (e) {}
+      }
+
+      if (payload.techs.includes(name)) {
+        // Preserve existing Sick/NCNS status and pre-assigned zone if already staged
+        const stageData = {
+          shift: shiftName,
+          status: (existing && existing.status) ? existing.status : 'Active',
+          zone: (existing && existing.zone) ? existing.zone : ''
+        };
+        sheet.getRange(i + 1, 19).setValue(JSON.stringify(stageData));
+      } else if (raw) {
+        sheet.getRange(i + 1, 19).clearContent();
+      }
     }
     
     logAudit('STAGE_SHIFT', 'Tech Profile', 'Multiple', `Staged ${payload.techs.length} techs for ${shiftName}`);
@@ -510,59 +511,60 @@ function saveStagedTechs(payload) {
 
 function updateTechStageAction(payload) {
   try {
-     const ss = SpreadsheetApp.getActiveSpreadsheet();
-     const sheet = ss.getSheetByName('Tech_Profiles');
-     const tData = sheet.getDataRange().getValues();
-     let row = -1;
-     let currentJson = {};
-     
-     for(let i = 1; i < tData.length; i++) {
-         if (String(tData[i][0]).trim().toLowerCase() === String(payload.techName).trim().toLowerCase()) {
-             row = i + 1;
-             let raw = String(tData[i][18]).trim();
-             if (raw) {
-                 try { currentJson = JSON.parse(raw); } catch(e) { currentJson = { status: 'Active' }; }
-             }
-             break;
-         }
-     }
-     
-     if (row === -1) throw new Error("Tech not found");
-     
-     if (payload.action === 'remove') {
-         sheet.getRange(row, 19).clearContent();
-     } else if (payload.action === 'zone') {
-         currentJson.zone = payload.zone || '';
-         sheet.getRange(row, 19).setValue(JSON.stringify(currentJson));
-     } else if (payload.action === 'absent') {
-         currentJson.status = payload.status; 
-         sheet.getRange(row, 19).setValue(JSON.stringify(currentJson));
-         
-         logTechAttendance({
-             techName: payload.techName,
-             shift: currentJson.shift || 'Unknown Shift',
-             status: payload.status,
-             notes: payload.notes || ''
-         });
-         
-         sheet.getRange(row, 10).setValue(payload.status === 'NCNS' ? '🚨 NCNS (OOS)' : '🤢 Sick (OOS)');
-         
-     } else if (payload.action === 'revert') {
-         currentJson.status = 'Active';
-         sheet.getRange(row, 19).setValue(JSON.stringify(currentJson));
-         sheet.getRange(row, 10).setValue('Available');
-         
-         logTechAttendance({
-             techName: payload.techName,
-             shift: currentJson.shift || 'Unknown Shift',
-             status: 'Reverted / Present',
-             notes: 'Call-off reverted in bullpen'
-         });
-     }
-     
-     return { success: true };
-  } catch(err) {
-     throw new Error("Update action failed: " + err.message);
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('Tech_Profiles');
+    const tData = sheet.getDataRange().getValues();
+    let row = -1;
+    let currentJson = null;
+    
+    for (let i = 1; i < tData.length; i++) {
+      if (String(tData[i][0]).trim().toLowerCase() === String(payload.techName).trim().toLowerCase()) {
+        row = i + 1;
+        let raw = String(tData[i][18] || '').trim();
+        if (raw && raw.startsWith('{')) {
+          try { currentJson = JSON.parse(raw); } catch (e) { currentJson = { status: 'Active', shift: '', zone: '' }; }
+        }
+        break;
+      }
+    }
+    
+    if (row === -1) throw new Error("Tech not found");
+    
+    if (payload.action === 'remove') {
+      sheet.getRange(row, 19).clearContent();
+    } else if (payload.action === 'zone') {
+      currentJson = currentJson || { status: 'Active', shift: '', zone: '' };
+      currentJson.zone = payload.zone || '';
+      sheet.getRange(row, 19).setValue(JSON.stringify(currentJson));
+    } else if (payload.action === 'absent') {
+      // Only update Column 19 if they are currently staged in the bullpen
+      if (currentJson) {
+        currentJson.status = payload.status;
+        sheet.getRange(row, 19).setValue(JSON.stringify(currentJson));
+      }
+      // Log to Attendance_Log for today ONLY (does NOT overwrite permanent Col 10 status)
+      logTechAttendance({
+        techName: payload.techName,
+        shift: payload.shift || (currentJson && currentJson.shift) || String(tData[row - 1][2] || 'Daily Shift'),
+        status: payload.status,
+        notes: payload.notes || ''
+      });
+    } else if (payload.action === 'revert') {
+      if (currentJson) {
+        currentJson.status = 'Active';
+        sheet.getRange(row, 19).setValue(JSON.stringify(currentJson));
+      }
+      logTechAttendance({
+        techName: payload.techName,
+        shift: payload.shift || (currentJson && currentJson.shift) || String(tData[row - 1][2] || 'Daily Shift'),
+        status: 'Reverted / Present',
+        notes: 'Call-off reverted'
+      });
+    }
+    
+    return { success: true };
+  } catch (err) {
+    throw new Error("Update action failed: " + err.message);
   }
 }
 

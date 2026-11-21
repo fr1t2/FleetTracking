@@ -93,7 +93,33 @@ function getDashboardState() {
       }
     }
 
-    // 3. Fetch Tech Profiles (19 Columns for JSON Staging)
+    // 3. Fetch Today's Attendance Log (Auto-resets tomorrow)
+    const todayStr = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+    const todayAttendanceMap = {};
+    const aSheet = ss.getSheetByName('Attendance_Log');
+    if (aSheet && aSheet.getLastRow() > 1) {
+      const aData = aSheet.getDataRange().getValues();
+      for (let i = 1; i < aData.length; i++) {
+        const r = aData[i];
+        if (!r[0] || !r[2]) continue;
+        const rDate = (r[0] instanceof Date) ? Utilities.formatDate(r[0], tz, 'yyyy-MM-dd') : String(r[0]).split(' ')[0];
+        if (rDate === todayStr) {
+          const tName = String(r[2]).trim().toLowerCase();
+          const st = String(r[4] || '').trim();
+          if (st === 'Reverted / Present') {
+            delete todayAttendanceMap[tName];
+          } else {
+            todayAttendanceMap[tName] = {
+              status: st,
+              shift: String(r[3] || '').trim(),
+              notes: String(r[5] || '').trim()
+            };
+          }
+        }
+      }
+    }
+
+    // 3b. Fetch Tech Profiles (19 Columns for JSON Staging)
     const techs = [];
     if (tSheet && tSheet.getLastRow() > 1) {
       const tRows = tSheet.getRange(2, 1, tSheet.getLastRow() - 1, 19).getValues();
@@ -105,24 +131,29 @@ function getDashboardState() {
         if (rawStart instanceof Date) rawStart = Utilities.formatDate(rawStart, tz, 'HH:mm');
         if (rawEnd instanceof Date) rawEnd = Utilities.formatDate(rawEnd, tz, 'HH:mm');
 
-        // Parse the new Staged Shift JSON Payload safely
+        const nameClean = String(r[0]).trim();
+        const attToday = todayAttendanceMap[nameClean.toLowerCase()] || null;
+
         let stagedInfo = null;
         let rawStaged = String(r[18] || '').trim();
         if (rawStaged) {
             if (rawStaged.startsWith('{')) {
                 try {
                     stagedInfo = JSON.parse(rawStaged);
+                    // Sync with today's attendance if they were marked absent outside the bullpen
+                    if (attToday && stagedInfo.status === 'Active') {
+                        stagedInfo.status = attToday.status;
+                    }
                 } catch(e) {
-                    stagedInfo = { status: 'Active', shift: '', zone: '' }; 
+                    stagedInfo = { status: attToday ? attToday.status : 'Active', shift: '', zone: '' }; 
                 }
             } else {
-                // Backwards compatibility for the old 'Staged' string tag
-                stagedInfo = { status: 'Active', shift: '', zone: '' };
+                stagedInfo = { status: attToday ? attToday.status : 'Active', shift: '', zone: '' };
             }
         }
 
         techs.push({
-          name: String(r[0]).trim(),
+          name: nameClean,
           phone: String(r[1] || '').trim(),
           shift: String(r[2] || '').trim(),
           start: String(rawStart || '').trim(),
@@ -140,7 +171,8 @@ function getDashboardState() {
           samsaraViolation: (String(r[15] || '').trim().toLowerCase() === 'yes'),
           flagged: String(r[16] || '').trim(),
           needsTraining: (String(r[17] || '').trim().toLowerCase() === 'yes'),
-          stagedInfo: stagedInfo
+          stagedInfo: stagedInfo,
+          todayAttendance: attToday
         });
       });
     }

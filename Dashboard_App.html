@@ -520,10 +520,16 @@
       
       <div id="ta-active-options">
           <div class="form-group">
-              <label style="font-size:12px; font-weight:700;">Pre-Assign Zone</label>
-              <select id="ta-zone" class="form-control">
-                  <!-- populated from globalState.zones -->
-              </select>
+              <label style="font-size:12px; font-weight:700;">Pre-Assign Zone(s)</label>
+              <div class="multi-select-container" id="ta-zone-container" style="position:relative; margin-bottom:12px;">
+                <div class="form-control" style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; user-select:none; margin-bottom:0;" onclick="toggleZoneDropdownTechAction()">
+                  <span id="ta-zone-display-text" style="color:var(--text-muted);">-- Select Zones --</span>
+                  <span style="font-size:10px;">▼</span>
+                </div>
+                <div id="ta-zone-dropdown" style="position:absolute; top:100%; left:0; right:0; background:var(--bg-panel); border:1px solid var(--border-color); border-radius:6px; max-height:180px; overflow-y:auto; z-index:1000; display:none; padding:8px; box-shadow:0 8px 24px rgba(0,0,0,0.15);">
+                  <!-- Checkboxes populated dynamically -->
+                </div>
+              </div>
               <button class="btn btn-outline" style="width:100%; margin-bottom:16px;" onclick="saveTechZone()">📍 Save Zone Assignment</button>
           </div>
           
@@ -601,6 +607,14 @@
   <dialog id="edit-tech-modal" style="max-width: 600px; z-index: 1002;">
     <div class="modal-head">⚙️ Edit Tech Profile</div>
     <div style="padding: 24px;">
+    <div id="et-daily-attendance-bar" style="background:var(--bg-modal-head); border:1px solid var(--border-color); border-radius:8px; padding:12px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <span id="et-attendance-label" style="font-size:12px; font-weight:700; color:var(--text-muted);">Today's Attendance: Active</span>
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="et-btn-sick" class="btn btn-danger" style="padding:6px 10px; font-size:11px;" onclick="markTechAbsentFromProfile('Sick')">🤢 Sick Today</button>
+          <button type="button" id="et-btn-ncns" class="btn btn-danger" style="padding:6px 10px; font-size:11px;" onclick="markTechAbsentFromProfile('NCNS')">🚨 NCNS Today</button>
+          <button type="button" id="et-btn-revert" class="btn btn-success" style="padding:6px 10px; font-size:11px; display:none;" onclick="revertTechAbsentFromProfile()">↩️ Revert Call-Off</button>
+        </div>
+      </div>
       <form onsubmit="submitEditTech(event)">
         <input type="hidden" id="et_orig_name">
         <div class="row">
@@ -1682,6 +1696,9 @@
         html += '</div>';
 
         // Alerts & Restrictions
+        if (t.todayAttendance) {
+            html += `<div style="background:var(--oos); color:#fff; font-weight:800; font-size:10px; padding:2px 6px; border-radius:4px; margin-top:6px; display:inline-block;">${t.todayAttendance.status === 'Sick' ? '🤢 SICK TODAY' : '🚨 ' + t.todayAttendance.status.toUpperCase() + ' TODAY'}</div>`;
+        }
         if (t.restricted || t.samsaraViolation || t.flagged) {
             html += `<div style="margin-top:6px; display:flex; flex-direction:column; gap:2px; font-size:11px;">`;
             if (t.restricted) html += `<div style="color:var(--oos); font-weight:700;">🛑 RESTRICTED (Co-Driver Only)</div>`;
@@ -1785,7 +1802,62 @@
 
       const etm = document.getElementById('edit-tech-modal');
       etm.dataset.dirty = 'false';
+
+      const attBar = document.getElementById('et-daily-attendance-bar');
+      if (t) {
+        attBar.style.display = 'flex';
+        const att = t.todayAttendance;
+        document.getElementById('et-attendance-label').innerHTML = att
+          ? `<span style="color:var(--oos);">Today: ${att.status}</span>`
+          : `Today's Attendance: <span style="color:var(--ready);">Present / Active</span>`;
+        document.getElementById('et-btn-sick').style.display = att ? 'none' : 'inline-block';
+        document.getElementById('et-btn-ncns').style.display = att ? 'none' : 'inline-block';
+        document.getElementById('et-btn-revert').style.display = att ? 'inline-block' : 'none';
+      } else {
+        attBar.style.display = 'none';
+      }
+
       openStackModal('edit-tech-modal'); 
+    }
+
+    function markTechAbsentFromProfile(status) {
+      const tName = document.getElementById('et_orig_name').value;
+      if (!tName) return;
+      const note = prompt(`Enter notes for marking ${tName} as ${status} for today:`);
+      if (note === null) return;
+
+      const t = (globalState.techs || []).find(x => x.name === tName);
+      if (t) {
+        t.todayAttendance = { status: status, shift: t.shift || '', notes: note };
+        if (t.stagedInfo) t.stagedInfo.status = status;
+      }
+
+      google.script.run.withFailureHandler(err => alert(err.message)).updateTechStageAction({
+        techName: tName, action: 'absent', status: status, notes: note
+      });
+
+      closeCurrentModal();
+      renderTechRoster();
+      if (isCommandCenter) renderBullpen();
+    }
+
+    function revertTechAbsentFromProfile() {
+      const tName = document.getElementById('et_orig_name').value;
+      if (!tName) return;
+
+      const t = (globalState.techs || []).find(x => x.name === tName);
+      if (t) {
+        t.todayAttendance = null;
+        if (t.stagedInfo) t.stagedInfo.status = 'Active';
+      }
+
+      google.script.run.withFailureHandler(err => alert(err.message)).updateTechStageAction({
+        techName: tName, action: 'revert'
+      });
+
+      closeCurrentModal();
+      renderTechRoster();
+      if (isCommandCenter) renderBullpen();
     }
 
     function submitEditTech(e) {
@@ -2761,13 +2833,14 @@
           display.style.color = 'var(--text-main)';
       }
     }
-    
+     
     document.addEventListener('click', function(e) {
-      const container = document.querySelector('.multi-select-container');
-      if (container && !container.contains(e.target)) {
-          const dd = document.getElementById('zone-dropdown');
+      document.querySelectorAll('.multi-select-container').forEach(container => {
+        if (!container.contains(e.target)) {
+          const dd = container.querySelector('[id$="zone-dropdown"]');
           if (dd) dd.style.display = 'none';
-      }
+        }
+      });
     });
 
 
@@ -2833,7 +2906,7 @@
             initiateDispatchFromBullpen(techName, rentalId);
         }
     }
-    
+
     function clickTechInBullpen(techName) {
         const t = (globalState.techs || []).find(x => x.name === techName);
         if (!t) return;
@@ -2841,13 +2914,21 @@
         document.getElementById('ta-tech-name').value = techName;
         document.getElementById('ta-tech-display').innerText = techName;
         
-        const zSel = document.getElementById('ta-zone');
-        zSel.innerHTML = '<option value="">-- No Zone Set --</option>' + (globalState.zones || []).map(z => `<option value="${z}">${z}</option>`).join('');
-        
-        if (t.stagedInfo && t.stagedInfo.zone) {
-            // Attempt to match the first assigned zone
-            const z1 = t.stagedInfo.zone.split(',')[0].trim();
-            if (Array.from(zSel.options).some(o => o.value === z1)) zSel.value = z1;
+        const zDropdown = document.getElementById('ta-zone-dropdown');
+        if (zDropdown) {
+            zDropdown.style.display = 'none';
+            zDropdown.innerHTML = (globalState.zones || []).map(z => 
+                `<label class="multi-select-option"><input type="checkbox" value="${z}" onchange="updateZoneDisplayTechAction()" style="margin-right:8px; transform:scale(1.2);"> ${z}</label>`
+            ).join('');
+            
+            const activeZones = (t.stagedInfo && t.stagedInfo.zone)
+                ? t.stagedInfo.zone.split(',').map(z => z.trim()).filter(Boolean)
+                : [];
+            
+            zDropdown.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                if (activeZones.includes(cb.value)) cb.checked = true;
+            });
+            updateZoneDisplayTechAction();
         }
         
         let isOOS = t.stagedInfo && t.stagedInfo.status && t.stagedInfo.status !== 'Active';
@@ -2889,12 +2970,38 @@
         if(reRender) renderBullpen();
     }
 
+    function toggleZoneDropdownTechAction() {
+        const dd = document.getElementById('ta-zone-dropdown');
+        dd.style.display = (dd.style.display === 'none' || !dd.style.display) ? 'block' : 'none';
+    }
+
+    function updateZoneDisplayTechAction() {
+        const dd = document.getElementById('ta-zone-dropdown');
+        if (!dd) return;
+        const vals = Array.from(dd.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value);
+        const display = document.getElementById('ta-zone-display-text');
+        
+        if (vals.length === 0) {
+            display.innerText = '-- Select Zones --';
+            display.style.color = 'var(--text-muted)';
+        } else if (vals.length <= 2) {
+            display.innerText = vals.join(', ');
+            display.style.color = 'var(--text-main)';
+        } else {
+            display.innerText = `${vals.length} Zones Selected`;
+            display.style.color = 'var(--text-main)';
+        }
+    }
+
     function saveTechZone() {
         const tName = document.getElementById('ta-tech-name').value;
-        const z = document.getElementById('ta-zone').value;
+        const dd = document.getElementById('ta-zone-dropdown');
+        const z = dd
+            ? Array.from(dd.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value).join(', ')
+            : '';
         
         updateLocalTechStagedInfo(tName, { zone: z });
-        google.script.run.withFailureHandler(err=>console.error(err)).updateTechStageAction({ techName: tName, action: 'zone', zone: z });
+        google.script.run.withFailureHandler(err => console.error(err)).updateTechStageAction({ techName: tName, action: 'zone', zone: z });
         closeCurrentModal();
     }
 
@@ -3045,14 +3152,16 @@
         checkboxes.forEach(cb => {
             if (cb.checked) {
                 stagedTechs.push(cb.value);
-                // Update local memory so we don't have to fully reload from server
-                updateLocalTechStagedInfo(cb.value, { shift: shiftName, status: 'Active' }, false);
+                const t = (globalState.techs || []).find(x => x.name === cb.value);
+                const existingStatus = (t && t.stagedInfo && t.stagedInfo.status)
+                    ? t.stagedInfo.status
+                    : (t && t.todayAttendance ? t.todayAttendance.status : 'Active');
+                const existingZone = (t && t.stagedInfo && t.stagedInfo.zone) ? t.stagedInfo.zone : '';
+                updateLocalTechStagedInfo(cb.value, { shift: shiftName, status: existingStatus, zone: existingZone }, false);
             }
         });
         
-        // Update Title
         document.querySelector('.cc-bottom-pane h3').innerText = `The Bullpen (${shiftName})`;
-        
         google.script.run.withFailureHandler(err => console.error(err)).saveStagedTechs({techs: stagedTechs, shift: shiftName});
         
         renderBullpen();
@@ -3066,37 +3175,42 @@
             return;
         }
         
-        // Sort: Active drivers on the left, Sick/NCNS on the far right.
         let sortedTechs = stagedTechs.map(name => (globalState.techs || []).find(x => x.name === name)).filter(Boolean);
-        sortedTechs.sort((a,b) => {
-            let aStatus = (a.stagedInfo && a.stagedInfo.status && a.stagedInfo.status !== 'Active') ? 1 : -1;
-            let bStatus = (b.stagedInfo && b.stagedInfo.status && b.stagedInfo.status !== 'Active') ? 1 : -1;
-            return aStatus - bStatus;
+        sortedTechs.sort((a, b) => {
+            let aOOS = (a.stagedInfo && a.stagedInfo.status && a.stagedInfo.status !== 'Active') || !!a.todayAttendance ? 1 : -1;
+            let bOOS = (b.stagedInfo && b.stagedInfo.status && b.stagedInfo.status !== 'Active') || !!b.todayAttendance ? 1 : -1;
+            return aOOS - bOOS;
         });
         
         let html = '';
         sortedTechs.forEach(t => {
-            let isOOS = t.stagedInfo && t.stagedInfo.status && t.stagedInfo.status !== 'Active';
-            let opacity = isOOS ? '0.6' : '1';
-            let filter = isOOS ? 'grayscale(100%)' : 'none';
+            const absentStatus = (t.stagedInfo && t.stagedInfo.status && t.stagedInfo.status !== 'Active')
+                ? t.stagedInfo.status
+                : (t.todayAttendance ? t.todayAttendance.status : null);
+            const isOOS = !!absentStatus;
             
-            let headerBadge = isOOS 
-                ? `<span style="color:var(--oos); font-weight:900; font-size:12px;">🚨 ${t.stagedInfo.status}</span>`
-                : `<span style="font-size:10px; background:var(--bg-main); padding:2px 6px; border-radius:4px; color:var(--text-muted);">☰ Drag or Click</span>`;
-                
-            let zoneBadge = (!isOOS && t.stagedInfo && t.stagedInfo.zone) 
-                ? `<div style="color:var(--veo-cyan-dark); font-weight:800; font-size:11px; margin-bottom:6px;">📍 Zone: ${t.stagedInfo.zone}</div>` 
+            const cardStyle = isOOS
+                ? 'background: var(--bg-main); border: 1px dashed var(--oos); opacity: 0.8;'
                 : '';
-
+            const statusBanner = isOOS
+                ? `<div style="background: var(--oos); color: #fff; font-weight: 800; font-size: 11px; padding: 4px 8px; border-radius: 4px; text-align: center; margin-top: 6px;">${absentStatus === 'Sick' ? '🤢 CALLED OFF - SICK' : '🚨 ' + absentStatus.toUpperCase()}</div>`
+                : '';
+            const headerBadge = isOOS
+                ? `<span style="font-size:10px; color:var(--text-muted);">Click to Revert</span>`
+                : `<span style="font-size:10px; background:var(--bg-main); padding:2px 6px; border-radius:4px; color:var(--text-muted);">☰ Drag or Click</span>`;
+            const zoneBadge = (!isOOS && t.stagedInfo && t.stagedInfo.zone)
+                ? `<div style="color:var(--veo-cyan-dark); font-weight:800; font-size:11px; margin-bottom:6px;">📍 Zone: ${t.stagedInfo.zone}</div>`
+                : '';
             const badgeHTML = isOOS ? '' : getTechBadgesHTML(t);
             const dragAttr = !isOOS ? `draggable="true" ondragstart="drag(event, '${t.name}')" ondragend="dragEnd(event)"` : '';
             
             html += `
-                <div class="bullpen-card" style="opacity:${opacity}; filter:${filter};" ${dragAttr} onclick="clickTechInBullpen('${t.name}')">
-                    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
-                        <strong style="font-size:14px;">${t.name}</strong>
+                <div class="bullpen-card" style="${cardStyle}" ${dragAttr} onclick="clickTechInBullpen('${t.name}')">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
+                        <strong style="font-size:14px; color:${isOOS ? 'var(--text-muted)' : 'var(--text-main)'};">${t.name}</strong>
                         ${headerBadge}
                     </div>
+                    ${statusBanner}
                     ${zoneBadge}
                     ${badgeHTML}
                 </div>
