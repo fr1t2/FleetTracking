@@ -1260,10 +1260,24 @@
     }
     
     function closeCurrentModal() {
-      if(modalStack.length === 0) return;
-      const topDlg = modalStack.pop();
-      topDlg.dataset.dirty = 'false';
-      topDlg.close();
+      // Purge any dialogs that were already closed natively (e.g. via Esc)
+      while (modalStack.length > 0 && !modalStack[modalStack.length - 1].open) {
+        modalStack.pop();
+      }
+
+      if (modalStack.length > 0) {
+        const topDlg = modalStack.pop();
+        topDlg.dataset.dirty = 'false';
+        topDlg.close();
+      } else {
+        // Failsafe: if the stack is empty, close the topmost open dialog on screen
+        const openDialogs = document.querySelectorAll('dialog[open]');
+        if (openDialogs.length > 0) {
+          const lastOpen = openDialogs[openDialogs.length - 1];
+          lastOpen.dataset.dirty = 'false';
+          lastOpen.close();
+        }
+      }
     }
 
     function renderGrid() {
@@ -3364,27 +3378,41 @@
     let pendingCloseDialog = null;
 
     document.querySelectorAll('dialog').forEach(dlg => {
-      const isHubModal = ['van-modal', 'tech-roster-modal', 'manage-fleet-modal', 'unsaved-modal'].includes(dlg.id);
-      
+      const isHubModal = [
+        'van-modal',
+        'tech-roster-modal',
+        'manage-fleet-modal',
+        'unsaved-modal',
+        'stage-shift-modal',
+        'shift-report-modal',
+        'tech-action-modal'
+      ].includes(dlg.id);
+
       if (!isHubModal) {
         dlg.addEventListener('input', () => dlg.dataset.dirty = 'true');
         dlg.addEventListener('change', () => dlg.dataset.dirty = 'true');
       }
-      
+
+      // Sync modalStack whenever a dialog closes by any method (Esc, X, Cancel, or backdrop)
+      dlg.addEventListener('close', () => {
+        const idx = modalStack.indexOf(dlg);
+        if (idx > -1) {
+          modalStack.splice(idx, 1);
+        }
+      });
+
       dlg.addEventListener('click', (e) => {
         if (e.target === dlg) {
-          if (dlg.id === 'unsaved-modal') { 
-              dlg.close(); 
-              return; 
+          if (dlg.id === 'unsaved-modal') {
+            dlg.close();
+            return;
           }
-          if (!isHubModal && dlg.dataset.dirty === 'true') { 
-              pendingCloseDialog = dlg;
-              document.getElementById('unsaved-modal').showModal(); 
-          } else { 
-              if (isHubModal && dlg.id !== 'unsaved-modal') {
-                  modalStack = []; // Reset stack if user explicitly clicks off a base hub
-              }
-              closeCurrentModal(); 
+          if (!isHubModal && dlg.dataset.dirty === 'true') {
+            pendingCloseDialog = dlg;
+            document.getElementById('unsaved-modal').showModal();
+          } else {
+            dlg.dataset.dirty = 'false';
+            dlg.close();
           }
         }
       });
