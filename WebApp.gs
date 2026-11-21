@@ -237,6 +237,30 @@ function getDashboardState() {
       }
     }
 
+  // 6. Fetch Restriction History
+    const restrictions = [];
+    const rSheet = ss.getSheetByName('Restriction_Log');
+    if (rSheet && rSheet.getLastRow() > 1) {
+      const rData = rSheet.getDataRange().getValues();
+      for (let i = 1; i < rData.length; i++) {
+        const r = rData[i];
+        while (r.length < 9) r.push('');
+        if (!r[0]) continue;
+
+        restrictions.push({
+          id: String(r[0] || '').trim(),
+          techName: String(r[1] || '').trim(),
+          status: String(r[2] || 'Active').trim(),
+          dateRestricted: (r[3] instanceof Date) ? Utilities.formatDate(r[3], tz, 'yyyy-MM-dd hh:mm a') : String(r[3] || ''),
+          reason: String(r[4] || '').trim(),
+          restrictedBy: String(r[5] || '').trim(),
+          dateLifted: (r[6] instanceof Date) ? Utilities.formatDate(r[6], tz, 'yyyy-MM-dd hh:mm a') : String(r[6] || ''),
+          liftNote: String(r[7] || '').trim(),
+          liftedBy: String(r[8] || '').trim()
+        });
+      }
+    }
+
     vehicles.forEach(v => {
       if (v.status === 'Out of Service') {
         v.safeToDrive = 'false';
@@ -247,7 +271,7 @@ function getDashboardState() {
     });
 
     return JSON.stringify({ 
-        vehicles, techs, incidents, deployments, zones, 
+        vehicles, techs, incidents, deployments, restrictions, zones, 
         issueCategories, rentalAgencies, vehicleTypes 
     });
   } catch (err) {

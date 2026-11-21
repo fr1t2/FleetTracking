@@ -1189,27 +1189,47 @@
   </dialog>
 
 <!-- RESTRICTION MANAGER MODAL -->
-  <dialog id="restriction-manager-modal" style="max-width: 450px; z-index: 1020;">
-    <div class="modal-head" style="color:var(--oos);">🛑 Manage Restriction</div>
+  <dialog id="restriction-manager-modal" style="max-width: 520px; z-index: 1020;">
+    <div class="modal-head" style="color:var(--oos);">
+      <span>🛑 Driving Restrictions</span>
+      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+    </div>
     <div style="padding: 24px;">
-      <p style="font-size:14px; margin-top:0;" id="rm_prompt_text">Is this tech restricted to Co-Driver duties only?</p>
-      
-      <div style="display:flex; gap:16px; margin-bottom:16px;">
-         <label style="font-size:14px; font-weight:700;"><input type="radio" name="rm_status" id="rm_status_yes" value="yes"> Yes, Restricted</label>
-         <label style="font-size:14px; font-weight:700;"><input type="radio" name="rm_status" id="rm_status_no" value="no"> No, Unrestricted</label>
+      <input type="hidden" id="rm_tech_name">
+
+      <!-- ACTIVE RESTRICTION VIEW (Shown when currently restricted) -->
+      <div id="rm_active_section" style="display:none; margin-bottom:20px;">
+        <div style="background:rgba(255,59,48,0.08); border:1px solid var(--oos); border-radius:8px; padding:14px; margin-bottom:14px;">
+          <div style="font-size:11px; font-weight:800; color:var(--oos); text-transform:uppercase; margin-bottom:4px;">Active Restriction</div>
+          <div id="rm_active_reason" style="font-size:14px; font-weight:700; margin-bottom:6px;"></div>
+          <div id="rm_active_meta" style="font-size:11px; color:var(--text-muted);"></div>
+        </div>
+
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700;">Resolution / Lift Note *</label>
+          <textarea id="rm_lift_note" class="form-control" rows="2" placeholder="e.g. Cleared by HR, retraining completed..."></textarea>
+        </div>
+        <button class="btn btn-success" type="button" style="width:100%;" onclick="submitLiftRestrictionFromManager()">✅ Lift Restriction</button>
       </div>
 
-      <div class="form-group">
-        <label style="font-size:12px; font-weight:700;">Admin Notes / Restriction Reason *</label>
-        <textarea id="rm_notes" class="form-control" rows="3" placeholder="Reason for placing or lifting restriction..."></textarea>
-      </div>
-      
-      <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none; justify-content:space-between;">
-        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
-        <div style="display:flex; gap:12px;">
-            <button id="rm_lift_btn" class="btn btn-success" type="button" style="display:none;" onclick="liftRestrictionManager()">✅ Lift Restriction</button>
-            <button class="btn btn-primary" type="button" onclick="saveRestrictionManager()">Save State</button>
+      <!-- NEW RESTRICTION VIEW (Shown when currently unrestricted) -->
+      <div id="rm_new_section" style="display:none; margin-bottom:20px;">
+        <p style="font-size:13px; color:var(--text-muted); margin-top:0;">Place this driver on a Co-Driver Only driving hold. A reason is required and will be saved to their permanent history.</p>
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700;">Reason for Restriction *</label>
+          <textarea id="rm_new_reason" class="form-control" rows="3" placeholder="Enter reason for placing this driver on restriction..."></textarea>
         </div>
+        <button class="btn btn-danger" type="button" style="width:100%;" onclick="submitPlaceRestriction()">🛑 Place on Driving Restriction</button>
+      </div>
+
+      <!-- HISTORICAL LEDGER -->
+      <div style="border-top:1px solid var(--border-color); padding-top:14px;">
+        <strong style="font-size:13px; display:block; margin-bottom:10px;">📜 Restriction History</strong>
+        <div id="rm_history_list" style="max-height:180px; overflow-y:auto; font-size:12px;"></div>
+      </div>
+
+      <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
+        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Close</button>
       </div>
     </div>
   </dialog>
@@ -1827,15 +1847,27 @@
       if (grid) grid.innerHTML = html || `<p>No techs found.</p>`;
     }
 
-function updateManagerDisplays() {
+    function getActiveRestriction(techName) {
+      if (!techName || !globalState || !globalState.restrictions) return null;
+      const target = techName.trim().toLowerCase();
+      for (let i = globalState.restrictions.length - 1; i >= 0; i--) {
+        const r = globalState.restrictions[i];
+        if (r.techName.toLowerCase() === target && r.status === 'Active') return r;
+      }
+      return null;
+    }
+
+    function updateManagerDisplays() {
+      const tName = document.getElementById('et_orig_name').value || document.getElementById('et_name').value;
       const isRestr = document.getElementById('et_restricted').value === 'true';
       const isSam = document.getElementById('et_samsara').value === 'true';
-      const notes = document.getElementById('et_notes').value;
       const flag = document.getElementById('et_flag').value;
+      const activeR = getActiveRestriction(tName);
       
       const rDisp = document.getElementById('et_restricted_display');
       if (isRestr) {
-        rDisp.innerText = `🛑 RESTRICTED (Notes: ${notes ? 'Yes' : 'No'})`;
+        const summary = activeR && activeR.reason ? activeR.reason : 'Active Hold';
+        rDisp.innerText = `🛑 RESTRICTED (${summary.length > 35 ? summary.substring(0, 35) + '...' : summary})`;
         rDisp.style.color = 'var(--oos)';
       } else {
         rDisp.innerText = '🟢 Unrestricted';
@@ -1853,53 +1885,134 @@ function updateManagerDisplays() {
     }
 
     function openRestrictionManager() {
-      const isRestr = document.getElementById('et_restricted').value === 'true';
-      document.getElementById('rm_status_yes').checked = isRestr;
-      document.getElementById('rm_status_no').checked = !isRestr;
-      document.getElementById('rm_notes').value = document.getElementById('et_notes').value;
-      
-      if (isRestr) {
-        document.getElementById('rm_lift_btn').style.display = 'block';
-        document.getElementById('rm_prompt_text').innerHTML = '⚠️ <strong>Tech is currently restricted from driving.</strong>';
-      } else {
-        document.getElementById('rm_lift_btn').style.display = 'none';
-        document.getElementById('rm_prompt_text').innerHTML = 'Is this tech restricted to Co-Driver duties only?';
+      const techName = document.getElementById('et_orig_name').value;
+      if (!techName) {
+        alert('Please save this new tech profile first before adding a driving restriction.');
+        return;
       }
-      
+
+      document.getElementById('rm_tech_name').value = techName;
+      document.getElementById('rm_new_reason').value = '';
+      document.getElementById('rm_lift_note').value = '';
+
+      const isRestr = document.getElementById('et_restricted').value === 'true';
+      const activeR = getActiveRestriction(techName);
+
+      if (isRestr) {
+        document.getElementById('rm_active_section').style.display = 'block';
+        document.getElementById('rm_new_section').style.display = 'none';
+        document.getElementById('rm_active_reason').innerText = activeR ? activeR.reason : 'Active restriction (no log detail)';
+        document.getElementById('rm_active_meta').innerText = activeR
+          ? `Restricted on ${activeR.dateRestricted} by ${activeR.restrictedBy || 'Admin'}`
+          : 'Logged prior to Restriction_Log';
+      } else {
+        document.getElementById('rm_active_section').style.display = 'none';
+        document.getElementById('rm_new_section').style.display = 'block';
+      }
+
+      // Render historical records (newest first)
+      const history = (globalState.restrictions || [])
+        .filter(r => r.techName.toLowerCase() === techName.toLowerCase())
+        .slice()
+        .reverse();
+
+      const histEl = document.getElementById('rm_history_list');
+      if (history.length === 0) {
+        histEl.innerHTML = '<div style="color:var(--text-muted); font-style:italic;">No prior restriction records.</div>';
+      } else {
+        histEl.innerHTML = history.map(r => `
+          <div style="border-bottom:1px solid var(--border-color); padding:8px 0;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="color:${r.status === 'Active' ? 'var(--oos)' : 'var(--text-main)'};">
+                ${r.status === 'Active' ? '🛑 ACTIVE' : '✅ LIFTED'}
+              </strong>
+              <span style="color:var(--text-muted); font-size:11px;">${r.dateRestricted || '—'}</span>
+            </div>
+            <div style="margin-top:4px;"><strong>Reason:</strong> ${r.reason || '—'}</div>
+            ${r.status === 'Lifted' ? `<div style="margin-top:3px; color:var(--ready);"><strong>Lifted (${r.dateLifted || '—'}):</strong> ${r.liftNote || '—'}</div>` : ''}
+          </div>
+        `).join('');
+      }
+
       const rm = document.getElementById('restriction-manager-modal');
       rm.dataset.dirty = 'false';
       openStackModal('restriction-manager-modal');
     }
 
-    function liftRestrictionManager() {
-      const liftNote = prompt("Enter a resolution note for lifting this restriction (e.g. 'Cleared by HR', 'Retraining completed'):");
-      if (liftNote === null) return;
-      if (liftNote.trim() === '') {
-        alert("A note is required to lift a restriction.");
+    function submitPlaceRestriction() {
+      const techName = document.getElementById('rm_tech_name').value;
+      const reason = document.getElementById('rm_new_reason').value.trim();
+      if (!reason) {
+        alert('You must provide a reason when placing a driver on restriction.');
         return;
       }
-      
-      const oldNotes = document.getElementById('et_notes').value;
-      const d = new Date().toLocaleDateString();
-      document.getElementById('et_notes').value = oldNotes ? oldNotes + ` | Lifted ${d}: ${liftNote}` : `Lifted ${d}: ${liftNote}`;
-      document.getElementById('et_restricted').value = 'false';
+
+      // Optimistic local state update
+      document.getElementById('et_restricted').value = 'true';
+      const t = (globalState.techs || []).find(x => x.name === techName);
+      if (t) t.restricted = true;
+      globalState.restrictions = globalState.restrictions || [];
+      globalState.restrictions.push({
+        id: 'temp-' + Date.now(),
+        techName: techName,
+        status: 'Active',
+        dateRestricted: new Date().toLocaleString(),
+        reason: reason,
+        restrictedBy: 'You',
+        dateLifted: '',
+        liftNote: '',
+        liftedBy: ''
+      });
+
       updateManagerDisplays();
       closeCurrentModal();
+      renderTechRoster();
+      if (isCommandCenter) renderBullpen();
+
+      document.getElementById('global-loader').style.display = 'block';
+      google.script.run
+        .withSuccessHandler(loadData)
+        .withFailureHandler(err => {
+          document.getElementById('global-loader').style.display = 'none';
+          alert('Error saving restriction: ' + err.message);
+          loadData();
+        })
+        .processRestrictionAction({ techName: techName, action: 'restrict', reason: reason });
     }
 
-    function saveRestrictionManager() {
-      const isRestr = document.getElementById('rm_status_yes').checked;
-      const notes = document.getElementById('rm_notes').value;
+    function submitLiftRestriction(e) {
+      e.preventDefault();
       
-      if (isRestr && !notes.trim()) {
-        alert('You must provide Admin Notes when restricting a driver.');
-        return;
+      const techName = document.getElementById('rd-tech-name').value;
+      const liftNote = document.getElementById('rd-lift-note').value.trim();
+      const t = (globalState.techs || []).find(x => x.name === techName);
+      if (!t || !liftNote) return;
+      
+      closeCurrentModal(); 
+      
+      t.restricted = false;
+      const activeR = getActiveRestriction(techName);
+      if (activeR) {
+        activeR.status = 'Lifted';
+        activeR.dateLifted = new Date().toLocaleString();
+        activeR.liftNote = liftNote;
       }
       
-      document.getElementById('et_restricted').value = isRestr ? 'true' : 'false';
-      document.getElementById('et_notes').value = notes;
-      updateManagerDisplays();
-      closeCurrentModal();
+      document.getElementById('vm-selected-tech').value = techName;
+      document.getElementById('live-driver-search').value = techName;
+      document.getElementById('van-modal').dataset.dirty = 'true';
+      
+      if (t.shift) {
+          const shiftEl = document.getElementById('sel-shift');
+          if (shiftEl && Array.from(shiftEl.options).some(opt => opt.value === t.shift)) {
+              shiftEl.value = t.shift;
+          }
+      }
+
+      google.script.run
+        .withSuccessHandler(loadData)
+        .withFailureHandler(err => alert("Error saving restriction lift: " + err.message))
+        .processRestrictionAction({ techName: techName, action: 'lift', liftNote: liftNote });
     }
 
     function openSamsaraManager() {
@@ -2484,7 +2597,8 @@ function updateManagerDisplays() {
       if (type === 'primary' && tech && tech.restricted) {
           document.getElementById('rd-tech-name').value = tech.name;
           document.getElementById('rd-msg').innerText = `${tech.name} is restricted from operating a vehicle.`;
-          document.getElementById('rd-reason').innerText = tech.notes || "Administrative hold or Co-Driver only.";
+          const activeR = getActiveRestriction(tech.name);
+          document.getElementById('rd-reason').innerText = (activeR && activeR.reason) ? activeR.reason : (tech.notes || "Administrative hold or Co-Driver only.");
           document.getElementById('rd-lift-note').value = '';
           openStackModal('restricted-driver-modal');
           return; 
@@ -2639,7 +2753,8 @@ function updateManagerDisplays() {
       if (type === 'primary' && tech && tech.restricted) {
           document.getElementById('rd-tech-name').value = tech.name;
           document.getElementById('rd-msg').innerText = `${tech.name} is restricted from operating a vehicle.`;
-          document.getElementById('rd-reason').innerText = tech.notes || "Administrative hold or Co-Driver only.";
+          const activeR = getActiveRestriction(tech.name);
+          document.getElementById('rd-reason').innerText = (activeR && activeR.reason) ? activeR.reason : (tech.notes || "Administrative hold or Co-Driver only.");
           document.getElementById('rd-lift-note').value = '';
           openStackModal('restricted-driver-modal');
           return; 
@@ -3258,7 +3373,8 @@ function updateManagerDisplays() {
             if (t && t.restricted) {
                 document.getElementById('rd-tech-name').value = techName;
                 document.getElementById('rd-msg').innerText = `${techName} is restricted from operating a vehicle.`;
-                document.getElementById('rd-reason').innerText = t.notes || "Administrative hold or Co-Driver only.";
+                const activeR = getActiveRestriction(t.name);
+                document.getElementById('rd-reason').innerText = (activeR && activeR.reason) ? activeR.reason : (t.notes || "Administrative hold or Co-Driver only.");
                 document.getElementById('rd-lift-note').value = '';
                 openStackModal('restricted-driver-modal');
                 return;

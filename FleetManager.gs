@@ -614,3 +614,77 @@ function clearStagedTechs() {
     throw new Error('Failed to clear bullpen: ' + err.message);
   }
 }
+
+function processRestrictionAction(payload) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const tSheet = ss.getSheetByName('Tech_Profiles');
+    let rSheet = ss.getSheetByName('Restriction_Log');
+    const now = new Date();
+    const user = Session.getActiveUser().getEmail() || 'local-user';
+
+    if (!rSheet) {
+      rSheet = ss.insertSheet('Restriction_Log');
+      rSheet.appendRow([
+        'Restriction ID', 'Tech Name', 'Status',
+        'Date Restricted', 'Reason', 'Restricted By',
+        'Date Lifted', 'Lift Note', 'Lifted By'
+      ]);
+      rSheet.getRange('A1:I1').setFontWeight('bold');
+    }
+
+    // Locate Tech in Tech_Profiles
+    const tData = tSheet.getDataRange().getValues();
+    let tRow = -1;
+    const targetName = String(payload.techName || '').trim().toLowerCase();
+    for (let i = 1; i < tData.length; i++) {
+      if (String(tData[i][0]).trim().toLowerCase() === targetName) {
+        tRow = i + 1;
+        break;
+      }
+    }
+    if (tRow === -1) throw new Error(`Tech "${payload.techName}" not found in Tech_Profiles.`);
+
+    if (payload.action === 'restrict') {
+      const rstId = 'RST-' + Utilities.getUuid().substring(0, 6).toUpperCase();
+      rSheet.appendRow([
+        rstId, payload.techName, 'Active',
+        now, payload.reason || '', user,
+        '', '', ''
+      ]);
+      tSheet.getRange(tRow, 9).setValue('Yes');
+      logAudit('RESTRICT_TECH', 'Tech Profile', payload.techName, `ID: ${rstId} | Reason: ${payload.reason}`);
+      return { success: true, id: rstId };
+
+    } else if (payload.action === 'lift') {
+      const rData = rSheet.getDataRange().getValues();
+      let liftedAny = false;
+      for (let j = rData.length - 1; j >= 1; j--) {
+        if (String(rData[j][1]).trim().toLowerCase() === targetName &&
+            String(rData[j][2]).trim().toLowerCase() === 'active') {
+          rSheet.getRange(j + 1, 3).setValue('Lifted');
+          rSheet.getRange(j + 1, 7).setValue(now);
+          rSheet.getRange(j + 1, 8).setValue(payload.liftNote || '');
+          rSheet.getRange(j + 1, 9).setValue(user);
+          liftedAny = true;
+        }
+      }
+      // If tech was restricted before Restriction_Log existed, record a legacy lift row
+      if (!liftedAny) {
+        const rstId = 'RST-' + Utilities.getUuid().substring(0, 6).toUpperCase();
+        rSheet.appendRow([
+          rstId, payload.techName, 'Lifted',
+          '', '(Legacy restriction prior to Restriction_Log)', '',
+          now, payload.liftNote || '', user
+        ]);
+      }
+      tSheet.getRange(tRow, 9).setValue('No');
+      logAudit('LIFT_RESTRICTION', 'Tech Profile', payload.techName, `Lift Note: ${payload.liftNote}`);
+      return { success: true };
+    }
+
+    throw new Error('Invalid restriction action.');
+  } catch (err) {
+    throw new Error('Restriction update failed: ' + err.message);
+  }
+}
