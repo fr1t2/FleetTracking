@@ -3897,6 +3897,42 @@
         .logRoutineMaintenance(payload);
     }
 
+
+    function submitLiftRestrictionFromManager() {
+      const techName = document.getElementById('rm_tech_name').value;
+      const liftNote = document.getElementById('rm_lift_note').value.trim();
+      if (!liftNote) {
+        alert('A resolution note is required to lift a restriction.');
+        return;
+      }
+
+      // Optimistic local state update
+      document.getElementById('et_restricted').value = 'false';
+      const t = (globalState.techs || []).find(x => x.name === techName);
+      if (t) t.restricted = false;
+      const activeR = getActiveRestriction(techName);
+      if (activeR) {
+        activeR.status = 'Lifted';
+        activeR.dateLifted = new Date().toLocaleString();
+        activeR.liftNote = liftNote;
+      }
+
+      updateManagerDisplays();
+      closeCurrentModal();
+      renderTechRoster();
+      if (isCommandCenter) renderBullpen();
+
+      document.getElementById('global-loader').style.display = 'block';
+      google.script.run
+        .withSuccessHandler(loadData)
+        .withFailureHandler(err => {
+          document.getElementById('global-loader').style.display = 'none';
+          alert('Error lifting restriction: ' + err.message);
+          loadData();
+        })
+        .processRestrictionAction({ techName: techName, action: 'lift', liftNote: liftNote });
+    }
+
   </script>
 </body>
 </html>
