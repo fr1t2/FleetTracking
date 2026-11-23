@@ -2091,7 +2091,7 @@
       const safeSamUrl = cleanSamLink
           ? (/^https?:\/\//i.test(cleanSamLink) ? cleanSamLink : 'https://' + cleanSamLink)
           : 'https://cloud.samsara.com/';
-      const gpsLinkHtml = `<a href="${safeSamUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--veo-cyan-dark); font-size:11px; text-decoration:none;">🔗 View GPS</a>`;
+      const gpsLinkHtml = `<a href="${safeSamUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--veo-cyan-dark); font-size:11px; text-decoration:none;">🔗 View Samsara</a>`;
 
       const samsaraStr = v.samsaraSerial
           ? `${v.samsaraSerial}<br>${gpsLinkHtml}`
