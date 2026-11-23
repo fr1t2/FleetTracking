@@ -512,6 +512,17 @@
         gap: 10px;
     }
 
+    /* Desktop shows full badge text; mobile switches to compact icons */
+    .tech-badges-mobile {
+        display: none;
+    }
+    .tech-details-full .tech-badges-desktop {
+        display: block !important;
+    }
+    .tech-details-full .tech-badges-mobile {
+        display: none !important;
+    }
+
     /* --- TABLET & MOBILE BREAKPOINT (<= 768px) --- */
     @media (max-width: 768px) {
         /* 1. Topbar: Stacked, Zero Horizontal Overflow */
@@ -564,24 +575,26 @@
 
         /* 2. Van Cards: Compact 2-Column Mobile Tiles */
         .grid-container {
-            padding: 10px;
+            padding: 8px;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px;
+            gap: 8px;
         }
         .van-card {
-            padding: 12px 10px;
-            border-radius: 10px;
-            min-height: 118px;
+            padding: 8px 9px;
+            border-radius: 8px;
+            min-height: 76px;
+            border-top-width: 4px;
         }
         .van-card:hover {
             transform: none;
         }
         .van-card-top {
             flex-direction: column;
-            gap: 2px;
+            gap: 1px;
         }
         .van-card-name {
-            font-size: 14px;
+            font-size: 13px;
+            line-height: 1.15;
             padding-right: 4px;
         }
         .van-card-meta {
@@ -589,59 +602,68 @@
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 6px;
+            gap: 4px;
+            font-size: 10px;
         }
         .van-card-meta > div {
             text-align: left !important;
-            margin-top: 2px !important;
+            margin-top: 1px !important;
             max-width: 100% !important;
-            font-size: 11px !important;
+            font-size: 10px !important;
         }
         .van-card-bottom {
             flex-direction: column;
             align-items: flex-start;
-            margin-top: 8px;
-            gap: 6px;
+            margin-top: 5px;
+            gap: 4px;
         }
         .van-card-bottom > div:first-child {
-            font-size: 11px;
+            font-size: 10.5px;
             width: 100%;
+            white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
         .van-card-badges {
             width: 100%;
             justify-content: flex-end;
-            gap: 4px;
+            gap: 3px;
+        }
+        .van-card-badges span {
+            font-size: 9px !important;
+            padding: 2px 4px !important;
         }
         .ribbon-warning {
-            font-size: 8px;
-            padding: 2px 6px;
+            font-size: 7.5px;
+            padding: 2px 5px;
         }
 
         /* 3. Command Center & Bullpen on Mobile */
         #command-center {
-            height: calc(100dvh - 152px);
-            min-height: 460px;
+            height: calc(100dvh - 148px);
+            min-height: 440px;
         }
         .cc-mobile-tabs {
             display: flex;
         }
         .cc-top-pane {
-            flex: 1.25;
-            padding: 10px;
+            flex: 1.35;
+            padding: 8px;
         }
         .cc-bottom-pane {
-            flex: 1;
-            padding: 10px 12px;
+            flex: 0.9;
+            padding: 8px 10px;
             overflow-x: hidden;
+        }
+        .cc-pane-header {
+            margin-bottom: 8px;
         }
         .cc-pane-header h2,
         .cc-pane-header h3 {
-            font-size: 15px;
+            font-size: 14px;
         }
         .cc-pane-header .btn {
-            padding: 6px 10px;
+            padding: 5px 8px;
             font-size: 11px;
         }
         .bullpen-actions {
@@ -653,24 +675,65 @@
             text-align: center;
         }
         .bullpen-track {
-            gap: 10px;
-            padding: 4px 0 8px 0;
+            gap: 8px;
+            padding: 2px 0 6px 0;
+            align-items: flex-start;
             -webkit-overflow-scrolling: touch;
             scroll-snap-type: x proximity;
         }
         .bullpen-card {
-            min-width: 185px;
-            max-width: 195px;
-            padding: 10px;
+            min-width: 142px;
+            max-width: 152px;
+            padding: 8px;
+            border-radius: 8px;
             scroll-snap-align: start;
+            overflow: hidden;
+        }
+        .bullpen-card strong {
+            font-size: 12.5px !important;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 96px;
+        }
+        .bullpen-card .drag-handle {
+            font-size: 9px !important;
+            padding: 2px 5px !important;
         }
         .compact-van-card {
-            padding: 10px 8px;
-            min-height: 104px;
+            padding: 7px 8px;
+            min-height: 68px;
+            font-size: 11px;
         }
         .compact-van-card .van-title {
-            font-size: 13px;
+            font-size: 12px;
         }
+
+        /* Compact Icon-Only Tech Badges on Mobile */
+        .tech-badges-desktop {
+            display: none;
+        }
+        .tech-badges-mobile {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px;
+            margin-top: 5px;
+        }
+        .mb-pill {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 5px;
+            border-radius: 4px;
+            background: var(--bg-main);
+            border: 1px solid var(--border-color);
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+        .mb-pill-ok { background: rgba(52,199,89,0.14); border-color: rgba(52,199,89,0.35); color: var(--ready); }
+        .mb-pill-bad { background: rgba(255,59,48,0.14); border-color: rgba(255,59,48,0.4); color: var(--oos); }
+        .mb-pill-warn { background: rgba(255,204,0,0.18); border-color: rgba(255,204,0,0.5); color: var(--text-main); }
+        .mb-pill-solid { background: var(--oos); border-color: var(--oos); color: #fff; }
 
         /* Mobile Command Center Tab Modes */
         #command-center.cc-mode-fleet .cc-top-pane { display: block; flex: 1; }
@@ -894,6 +957,8 @@
     <div style="padding: 24px;">
       <input type="hidden" id="ta-tech-name">
       <h3 id="ta-tech-display" style="margin-top:0; font-size:18px;">Driver Name</h3>
+      <div id="ta-tech-details" class="tech-details-full" style="margin-bottom:14px; padding:10px; background:var(--bg-modal-head); border:1px solid var(--border-color); border-radius:8px;"></div>
+
       
       <div id="ta-active-options">
           <div class="form-group">
@@ -2134,31 +2199,46 @@
 
 
     function getTechBadgesHTML(t) {
-        let html = '<div style="display:grid; grid-template-columns: 1fr 1fr; gap:4px; font-size:11px; margin-top:8px; color:var(--text-muted);">';
-        
-        // Always Show (Blue Circle)
-        html += `<div>${t.passedTest ? '✅' : '❌'} Drive test</div>`;
-        html += `<div>${t.coastEnrolled ? '💳' : '❌'} Coast</div>`;
-        html += `<div>${t.evgo ? '🔋' : '❌'} EvGo</div>`;
-        
-        // Show Only if True (Red Circle)
-        if (t.goFast) html += `<div>⚡ Go-Fast</div>`;
-        if (t.trainer) html += `<div>🎓 Trainer</div>`;
-        if (t.needsTraining) html += `<div style="color:var(--warning); font-weight:700;">⚠️ Need Training</div>`;
-        html += '</div>';
+        // --- DESKTOP VIEW (Full Text — Unchanged) ---
+        let desktop = '<div class="tech-badges-desktop">';
+        desktop += '<div style="display:grid; grid-template-columns: 1fr 1fr; gap:4px; font-size:11px; margin-top:8px; color:var(--text-muted);">';
+        desktop += `<div>${t.passedTest ? '✅' : '❌'} Drive test</div>`;
+        desktop += `<div>${t.coastEnrolled ? '💳' : '❌'} Coast</div>`;
+        desktop += `<div>${t.evgo ? '🔋' : '❌'} EvGo</div>`;
+        if (t.goFast) desktop += `<div>⚡ Go-Fast</div>`;
+        if (t.trainer) desktop += `<div>🎓 Trainer</div>`;
+        if (t.needsTraining) desktop += `<div style="color:var(--warning); font-weight:700;">⚠️ Need Training</div>`;
+        desktop += '</div>';
 
-        // Alerts & Restrictions
         if (t.todayAttendance) {
-            html += `<div style="background:var(--oos); color:#fff; font-weight:800; font-size:10px; padding:2px 6px; border-radius:4px; margin-top:6px; display:inline-block;">${t.todayAttendance.status === 'Sick' ? '🤢 SICK TODAY' : '🚨 ' + t.todayAttendance.status.toUpperCase() + ' TODAY'}</div>`;
+            desktop += `<div style="background:var(--oos); color:#fff; font-weight:800; font-size:10px; padding:2px 6px; border-radius:4px; margin-top:6px; display:inline-block;">${t.todayAttendance.status === 'Sick' ? '🤢 SICK TODAY' : '🚨 ' + t.todayAttendance.status.toUpperCase() + ' TODAY'}</div>`;
         }
         if (t.restricted || t.samsaraViolation || t.flagged) {
-            html += `<div style="margin-top:6px; display:flex; flex-direction:column; gap:2px; font-size:11px;">`;
-            if (t.restricted) html += `<div style="color:var(--oos); font-weight:700;">🛑 RESTRICTED (Co-Driver Only)</div>`;
-            if (t.samsaraViolation) html += `<div style="color:var(--oos); font-weight:700;">🚨 Samsara Violation on Record</div>`;
-            if (t.flagged) html += `<div style="color:var(--warning); font-weight:700;">⚠️ ${t.flagged}</div>`;
-            html += `</div>`;
+            desktop += `<div style="margin-top:6px; display:flex; flex-direction:column; gap:2px; font-size:11px;">`;
+            if (t.restricted) desktop += `<div style="color:var(--oos); font-weight:700;">🛑 RESTRICTED (Co-Driver Only)</div>`;
+            if (t.samsaraViolation) desktop += `<div style="color:var(--oos); font-weight:700;">🚨 Samsara Violation on Record</div>`;
+            if (t.flagged) desktop += `<div style="color:var(--warning); font-weight:700;">⚠️ ${t.flagged}</div>`;
+            desktop += `</div>`;
         }
-        return html;
+        desktop += '</div>';
+
+        // --- MOBILE VIEW (Compact Icons & Abbreviations) ---
+        let mobile = '<div class="tech-badges-mobile">';
+        mobile += `<span class="mb-pill ${t.passedTest ? 'mb-pill-ok' : 'mb-pill-bad'}" title="Drive Test: ${t.passedTest ? 'Pass' : 'Fail'}">🚗${t.passedTest ? '✅' : '❌'}</span>`;
+        if (t.coastEnrolled) mobile += `<span class="mb-pill mb-pill-ok" title="Coast Enrolled">💳</span>`;
+        if (t.evgo) mobile += `<span class="mb-pill mb-pill-ok" title="EvGo Enabled">🔋</span>`;
+        if (t.goFast) mobile += `<span class="mb-pill" title="Go-Fast">⚡</span>`;
+        if (t.trainer) mobile += `<span class="mb-pill" title="Trainer">🎓</span>`;
+        if (t.needsTraining) mobile += `<span class="mb-pill mb-pill-warn" title="Needs Training">⚠️ TRN</span>`;
+        if (t.restricted) mobile += `<span class="mb-pill mb-pill-solid" title="Restricted (Co-Driver Only)">🛑 RST</span>`;
+        if (t.samsaraViolation) mobile += `<span class="mb-pill mb-pill-solid" title="Samsara Violation">🚨 SAM</span>`;
+        if (t.flagged) mobile += `<span class="mb-pill mb-pill-warn" title="Flagged: ${t.flagged.replace(/"/g, '&quot;')}">🚩</span>`;
+        if (t.todayAttendance) {
+            mobile += `<span class="mb-pill mb-pill-solid" title="${t.todayAttendance.status}">${t.todayAttendance.status === 'Sick' ? '🤢 SICK' : '🚨 ' + t.todayAttendance.status.toUpperCase()}</span>`;
+        }
+        mobile += '</div>';
+
+        return desktop + mobile;
     }
 
     function formatTechTime(timeStr) {
@@ -3731,6 +3811,22 @@ function setCommandCenterMobileTab(mode) {
         
         document.getElementById('ta-tech-name').value = techName;
         document.getElementById('ta-tech-display').innerText = techName;
+
+        const detailsEl = document.getElementById('ta-tech-details');
+        if (detailsEl) {
+            const activeR = t.restricted ? getActiveRestriction(t.name) : null;
+            const rstReasonHtml = (activeR && activeR.reason)
+                ? `<div style="margin-top:6px; padding:6px 8px; background:rgba(255,59,48,0.08); border-left:3px solid var(--oos); font-size:11px;"><strong>Restriction:</strong> ${activeR.reason}</div>`
+                : '';
+            detailsEl.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-muted); margin-bottom:4px;">
+                    <span>Shift: <strong>${t.shift || '—'}</strong> (${formatTechTime(t.start)} - ${formatTechTime(t.end)})</span>
+                    <button type="button" class="btn btn-outline" style="padding:3px 8px; font-size:10px;" onclick="closeCurrentModal(); openEditTechModal('${t.name.replace(/'/g, "\\'")}')">⚙️ Profile</button>
+                </div>
+                ${getTechBadgesHTML(t)}
+                ${rstReasonHtml}
+            `;
+        }
         
         const zDropdown = document.getElementById('ta-zone-dropdown');
         if (zDropdown) {
