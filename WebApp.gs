@@ -65,6 +65,12 @@ function getDashboardState() {
         while (r.length < 24) r.push(''); 
         if (!r[0] && !r[1]) continue;
         
+        if (!rawLink) {
+          rawLink = 'https://cloud.samsara.com/';
+        } else if (!/^https?:\/\//i.test(rawLink)) {
+          rawLink = 'https://' + rawLink;
+        }
+
         vehicles.push({
           cleanName: String(r[0] || '').trim(),
           rentalId: String(r[1] || '').trim(),
