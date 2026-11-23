@@ -45,7 +45,7 @@
         max-width: 100%;
         overflow-x: hidden;
     }
-    
+
     * { 
         box-sizing: border-box; 
     }
@@ -3535,36 +3535,54 @@
         }
     }
 
-    // --- DRAG AND DROP LOGIC ---
-    function drag(ev, techName) {
-        ev.dataTransfer.setData("text/plain", techName);
-        ev.target.style.opacity = "0.4";
+    // --- UNIFIED DESKTOP + MOBILE TOUCH DRAG & DROP ---
+    let draggedTechName = null;
+
+    function drag(ev) {
+        const card = ev.currentTarget.closest('.bullpen-card');
+        if (!card) return;
+        const techName = card.dataset.techName;
+        if (!techName) return;
+
+        draggedTechName = techName;
+        if (ev.dataTransfer) {
+            ev.dataTransfer.setData("text/plain", techName);
+            ev.dataTransfer.effectAllowed = "move";
+        }
+        card.style.opacity = "0.4";
     }
     
     function dragEnd(ev) {
-        ev.target.style.opacity = "1";
+        draggedTechName = null;
+        const card = ev.currentTarget.closest('.bullpen-card');
+        if (card) card.style.opacity = "1";
         document.querySelectorAll('.droppable-van').forEach(el => el.classList.remove('drag-over'));
     }
 
     function allowDrop(ev) {
         ev.preventDefault();
+        if (ev.dataTransfer) ev.dataTransfer.dropEffect = "move";
     }
     
     function dragEnter(ev) {
         ev.preventDefault();
-        const vanCard = ev.target.closest('.droppable-van');
+        const vanCard = ev.currentTarget.closest('.droppable-van');
         if (vanCard) vanCard.classList.add('drag-over');
     }
     
     function dragLeave(ev) {
-        const vanCard = ev.target.closest('.droppable-van');
-        if (vanCard) vanCard.classList.remove('drag-over');
+        const vanCard = ev.currentTarget.closest('.droppable-van');
+        if (vanCard && !vanCard.contains(ev.relatedTarget)) {
+            vanCard.classList.remove('drag-over');
+        }
     }
 
     function drop(ev, rentalId) {
         ev.preventDefault();
-        const techName = ev.dataTransfer.getData("text/plain");
-        const vanCard = ev.target.closest('.droppable-van');
+        ev.stopPropagation();
+        const techName = (ev.dataTransfer && ev.dataTransfer.getData("text/plain")) || draggedTechName;
+        draggedTechName = null;
+        const vanCard = ev.currentTarget.closest('.droppable-van');
         if (vanCard) vanCard.classList.remove('drag-over');
         
         if (techName && rentalId) {
@@ -3572,6 +3590,111 @@
         }
     }
 
+    // Touch Drag & Drop (Mobile / Tablet)
+    let touchDragTech = null;
+    let touchGhostEl = null;
+    let touchCandidateCard = null;
+    let touchStartedOnHandle = false;
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchLongPressTimer = null;
+    let lastTouchHoverVan = null;
+
+    function startTouchDrag(card, x, y) {
+        touchDragTech = card.dataset.techName;
+        if (!touchDragTech) return;
+
+        card.style.opacity = '0.4';
+        if (navigator.vibrate) navigator.vibrate(20);
+
+        touchGhostEl = document.createElement('div');
+        touchGhostEl.style.cssText = `
+            position: fixed; left: ${x}px; top: ${y}px;
+            transform: translate(-50%, -120%);
+            background: var(--veo-cyan-dark); color: #fff;
+            padding: 8px 14px; border-radius: 8px; font-weight: 800; font-size: 13px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.35);
+            pointer-events: none; z-index: 99999; white-space: nowrap;
+        `;
+        touchGhostEl.innerText = `👤 ${touchDragTech}`;
+        document.body.appendChild(touchGhostEl);
+    }
+
+    function cleanupTouchDrag() {
+        clearTimeout(touchLongPressTimer);
+        if (touchCandidateCard) touchCandidateCard.style.opacity = '1';
+        if (touchGhostEl) { touchGhostEl.remove(); touchGhostEl = null; }
+        document.querySelectorAll('.droppable-van.drag-over').forEach(el => el.classList.remove('drag-over'));
+        touchDragTech = null;
+        touchCandidateCard = null;
+        lastTouchHoverVan = null;
+    }
+
+    document.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        const card = e.target.closest('.bullpen-card[data-draggable="true"]');
+        if (!card) return;
+
+        const touch = e.touches[0];
+        touchCandidateCard = card;
+        touchStartedOnHandle = !!e.target.closest('.drag-handle');
+        touchStartX = touch.clientX;
+        touchStartY = touch.clientY;
+
+        if (!touchStartedOnHandle) {
+            touchLongPressTimer = setTimeout(() => {
+                if (touchCandidateCard) startTouchDrag(touchCandidateCard, touchStartX, touchStartY);
+            }, 280);
+        }
+    }, { passive: true });
+
+    document.addEventListener('touchmove', (e) => {
+        if (!touchCandidateCard && !touchDragTech) return;
+        const touch = e.touches[0];
+
+        if (!touchDragTech && touchCandidateCard) {
+            const dx = Math.abs(touch.clientX - touchStartX);
+            const dy = Math.abs(touch.clientY - touchStartY);
+            if (touchStartedOnHandle && (dx > 5 || dy > 5)) {
+                startTouchDrag(touchCandidateCard, touch.clientX, touch.clientY);
+            } else if (!touchStartedOnHandle && (dx > 8 || dy > 8)) {
+                clearTimeout(touchLongPressTimer);
+                touchCandidateCard = null;
+                return;
+            }
+        }
+
+        if (touchDragTech && touchGhostEl) {
+            e.preventDefault();
+            touchGhostEl.style.left = touch.clientX + 'px';
+            touchGhostEl.style.top = touch.clientY + 'px';
+
+            const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
+            const vanCard = targetEl ? targetEl.closest('.droppable-van') : null;
+
+            if (lastTouchHoverVan && lastTouchHoverVan !== vanCard) {
+                lastTouchHoverVan.classList.remove('drag-over');
+            }
+            if (vanCard) {
+                vanCard.classList.add('drag-over');
+            }
+            lastTouchHoverVan = vanCard;
+        }
+    }, { passive: false });
+
+    document.addEventListener('touchend', (e) => {
+        const droppedTech = touchDragTech;
+        const droppedVan = lastTouchHoverVan;
+        cleanupTouchDrag();
+
+        if (droppedTech && droppedVan) {
+            e.preventDefault();
+            const rentalId = droppedVan.dataset.rentalId;
+            if (rentalId) initiateDispatchFromBullpen(droppedTech, rentalId);
+        }
+    });
+
+    document.addEventListener('touchcancel', cleanupTouchDrag);
 
 
 function setCommandCenterMobileTab(mode) {
@@ -3923,17 +4046,20 @@ function setCommandCenterMobileTab(mode) {
             const statusBanner = isOOS
                 ? `<div style="background: var(--oos); color: #fff; font-weight: 800; font-size: 11px; padding: 4px 8px; border-radius: 4px; text-align: center; margin-top: 6px;">${absentStatus === 'Sick' ? '🤢 CALLED OFF - SICK' : '🚨 ' + absentStatus.toUpperCase()}</div>`
                 : '';
+            const safeName = t.name.replace(/"/g, '&quot;');
             const headerBadge = isOOS
                 ? `<span style="font-size:10px; color:var(--text-muted);">Click to Revert</span>`
-                : `<span style="font-size:10px; background:var(--bg-main); padding:2px 6px; border-radius:4px; color:var(--text-muted);">☰ Drag or Click</span>`;
+                : `<span class="drag-handle" style="font-size:10px; background:var(--bg-main); padding:4px 8px; border-radius:4px; color:var(--text-muted); touch-action:none; cursor:grab;">☰ Drag</span>`;
             const zoneBadge = (!isOOS && t.stagedInfo && t.stagedInfo.zone)
                 ? `<div style="color:var(--veo-cyan-dark); font-weight:800; font-size:11px; margin-bottom:6px;">📍 Zone: ${t.stagedInfo.zone}</div>`
                 : '';
             const badgeHTML = isOOS ? '' : getTechBadgesHTML(t);
-            const dragAttr = !isOOS ? `draggable="true" ondragstart="drag(event, '${t.name}')" ondragend="dragEnd(event)"` : '';
+            const dragAttr = !isOOS
+                ? `draggable="true" data-draggable="true" data-tech-name="${safeName}" ondragstart="drag(event)" ondragend="dragEnd(event)"`
+                : `data-draggable="false"`;
             
             html += `
-                <div class="bullpen-card" style="${cardStyle}" ${dragAttr} onclick="clickTechInBullpen('${t.name}')">
+                <div class="bullpen-card" style="${cardStyle}" ${dragAttr} onclick="clickTechInBullpen('${t.name.replace(/'/g, "\\'")}')">
                     <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
                         <strong style="font-size:14px; color:${isOOS ? 'var(--text-muted)' : 'var(--text-main)'};">${t.name}</strong>
                         ${headerBadge}
@@ -4012,6 +4138,7 @@ function setCommandCenterMobileTab(mode) {
             // Note the new drop attributes
             html += `
             <div class="van-card compact-van-card ${bClass} droppable-van" 
+                 data-rental-id="${v.rentalId}"
                  onclick="clickVanInCommandCenter('${v.rentalId}')"
                  ondrop="drop(event, '${v.rentalId}')" 
                  ondragover="allowDrop(event)" 
