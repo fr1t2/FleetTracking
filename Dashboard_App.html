@@ -2088,8 +2088,9 @@
           : `<span style="color:var(--danger);">❌ Not Enrolled</span>`;
           
       const cleanSamLink = (v.samsaraLink || '').trim();
+      const lowerSamLink = cleanSamLink.toLowerCase();
       const safeSamUrl = cleanSamLink
-          ? (/^https?:\/\//i.test(cleanSamLink) ? cleanSamLink : 'https://' + cleanSamLink)
+          ? ((lowerSamLink.startsWith('http://') || lowerSamLink.startsWith('https://')) ? cleanSamLink : 'https://' + cleanSamLink)
           : 'https://cloud.samsara.com/';
       const gpsLinkHtml = `<a href="${safeSamUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--veo-cyan-dark); font-size:11px; text-decoration:none;">🔗 View Samsara</a>`;
 
