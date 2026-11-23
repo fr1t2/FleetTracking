@@ -400,25 +400,378 @@
     }
     .compact-van-card .van-title { font-size: 15px; }
 
+
+/* --- SHARED STRUCTURAL CLASSES --- */
+
+    .topbar-brand-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .topbar-brand {
+        font-size: 20px;
+        font-weight: 900;
+        letter-spacing: -0.5px;
+        white-space: nowrap;
+    }
+    .topbar-controls {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+    }
+    .topbar-actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+    .van-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+    }
+    .van-card-name {
+        font-size: 18px;
+        font-weight: 800;
+        line-height: 1.2;
+        word-break: break-word;
+    }
+    .van-card-meta {
+        text-align: right;
+        flex-shrink: 0;
+    }
+    .van-card-bottom {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        margin-top: 12px;
+        flex: 1;
+        gap: 8px;
+    }
+    .van-card-badges {
+        display: flex;
+        gap: 6px;
+        flex-shrink: 0;
+    }
+    .cc-pane-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 14px;
+        flex-wrap: wrap;
+    }
+    .bullpen-actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+
+    /* Mobile Command Center View Switcher (Hidden on Desktop) */
+    .cc-mobile-tabs {
+        display: none;
+        background: var(--bg-panel);
+        border-bottom: 1px solid var(--border-color);
+        padding: 8px 12px;
+        gap: 8px;
+    }
+    .cc-mobile-tab {
+        flex: 1;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-main);
+        color: var(--text-muted);
+        font-family: 'Inter', sans-serif;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .cc-mobile-tab.active {
+        background: var(--veo-cyan-dark);
+        color: #fff;
+        border-color: var(--veo-cyan-dark);
+    }
+
+    /* Sticky Tap-to-Assign Banner (Works on Mobile & Desktop) */
+    #pending-assign-banner {
+        display: none;
+        background: var(--veo-cyan-dark);
+        color: #fff;
+        padding: 10px 16px;
+        font-size: 13px;
+        font-weight: 700;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    /* --- TABLET & MOBILE BREAKPOINT (<= 768px) --- */
+    @media (max-width: 768px) {
+        /* 1. Topbar: Stacked, Zero Horizontal Overflow */
+        .topbar {
+            flex-direction: column;
+            align-items: stretch;
+            padding: 10px 12px;
+            gap: 8px;
+        }
+        .topbar-brand-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .topbar-controls {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 8px;
+            width: 100%;
+        }
+        .search-box {
+            width: 100%;
+            padding: 9px 12px;
+            font-size: 14px;
+        }
+        .topbar-actions {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+            width: 100%;
+        }
+        .topbar-actions .btn {
+            padding: 8px 6px;
+            font-size: 11px;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-height: 36px;
+        }
+        .topbar-retired-label {
+            grid-column: 1 / -1;
+            justify-content: flex-start;
+            padding: 2px 2px;
+        }
+        .theme-btn {
+            padding: 6px 10px;
+            font-size: 15px;
+        }
+
+        /* 2. Van Cards: Compact 2-Column Mobile Tiles */
+        .grid-container {
+            padding: 10px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .van-card {
+            padding: 12px 10px;
+            border-radius: 10px;
+            min-height: 118px;
+        }
+        .van-card:hover {
+            transform: none;
+        }
+        .van-card-top {
+            flex-direction: column;
+            gap: 2px;
+        }
+        .van-card-name {
+            font-size: 14px;
+            padding-right: 4px;
+        }
+        .van-card-meta {
+            text-align: left;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+        .van-card-meta > div {
+            text-align: left !important;
+            margin-top: 2px !important;
+            max-width: 100% !important;
+            font-size: 11px !important;
+        }
+        .van-card-bottom {
+            flex-direction: column;
+            align-items: flex-start;
+            margin-top: 8px;
+            gap: 6px;
+        }
+        .van-card-bottom > div:first-child {
+            font-size: 11px;
+            width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .van-card-badges {
+            width: 100%;
+            justify-content: flex-end;
+            gap: 4px;
+        }
+        .ribbon-warning {
+            font-size: 8px;
+            padding: 2px 6px;
+        }
+
+        /* 3. Command Center & Bullpen on Mobile */
+        #command-center {
+            height: calc(100dvh - 152px);
+            min-height: 460px;
+        }
+        .cc-mobile-tabs {
+            display: flex;
+        }
+        .cc-top-pane {
+            flex: 1.25;
+            padding: 10px;
+        }
+        .cc-bottom-pane {
+            flex: 1;
+            padding: 10px 12px;
+            overflow-x: hidden;
+        }
+        .cc-pane-header h2,
+        .cc-pane-header h3 {
+            font-size: 15px;
+        }
+        .cc-pane-header .btn {
+            padding: 6px 10px;
+            font-size: 11px;
+        }
+        .bullpen-actions {
+            width: 100%;
+            justify-content: space-between;
+        }
+        .bullpen-actions .btn {
+            flex: 1;
+            text-align: center;
+        }
+        .bullpen-track {
+            gap: 10px;
+            padding: 4px 0 8px 0;
+            -webkit-overflow-scrolling: touch;
+            scroll-snap-type: x proximity;
+        }
+        .bullpen-card {
+            min-width: 185px;
+            max-width: 195px;
+            padding: 10px;
+            scroll-snap-align: start;
+        }
+        .compact-van-card {
+            padding: 10px 8px;
+            min-height: 104px;
+        }
+        .compact-van-card .van-title {
+            font-size: 13px;
+        }
+
+        /* Mobile Command Center Tab Modes */
+        #command-center.cc-mode-fleet .cc-top-pane { display: block; flex: 1; }
+        #command-center.cc-mode-fleet .cc-bottom-pane { display: none; }
+
+        #command-center.cc-mode-bullpen .cc-top-pane { display: none; }
+        #command-center.cc-mode-bullpen .cc-bottom-pane { display: flex; flex: 1; overflow-y: auto; }
+        #command-center.cc-mode-bullpen .bullpen-track {
+            display: grid;
+            grid-template-columns: 1fr;
+            overflow-x: visible;
+            overflow-y: auto;
+            gap: 10px;
+        }
+        #command-center.cc-mode-bullpen .bullpen-card {
+            min-width: 0;
+            max-width: none;
+            width: 100%;
+        }
+
+        /* 4. Modals, Forms & Tables on Mobile */
+        dialog {
+            width: 96%;
+            max-width: 96vw !important;
+            max-height: 92dvh;
+            border-radius: 12px;
+        }
+        .modal-head {
+            padding: 14px 16px;
+            font-size: 17px;
+        }
+        .tab-btn {
+            padding: 10px 4px;
+            font-size: 12px;
+        }
+        .tab-content {
+            padding: 14px;
+            max-height: 64dvh;
+        }
+        .row {
+            flex-direction: column;
+            gap: 0;
+        }
+        .spec-grid {
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+        .dlg-footer {
+            padding: 12px 14px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .dlg-footer .btn {
+            flex: 1 1 auto;
+            text-align: center;
+        }
+        #stage-roster-list {
+            grid-template-columns: 1fr !important;
+            max-height: 45dvh !important;
+        }
+        #tr-grid {
+            grid-template-columns: 1fr !important;
+        }
+        #tr-search {
+            width: 100% !important;
+        }
+        #et-daily-attendance-bar {
+            flex-direction: column;
+            align-items: stretch !important;
+        }
+        #sr-results {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+    }
+
+    /* Ultra-small phones (<= 340px) */
+    @media (max-width: 340px) {
+        .grid-container {
+            grid-template-columns: 1fr;
+        }
+    }
+
+
+
+
   </style>
 </head>
 <body>
   <div id="global-loader"></div>
 
   <div class="topbar">
-    <div style="font-size:20px; font-weight:900; letter-spacing:-0.5px;">VEO Snapshot</div>
-    <div style="display:flex; gap:12px; align-items:center;">
-      <input type="text" id="global-search" class="search-box" placeholder="Search Vans or Drivers..." onkeyup="renderGrid()">
-      
-      <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; cursor:pointer;">
-        <input type="checkbox" id="show-retired-toggle" onchange="renderGrid()"> Show Retired
-      </label>
-
-
-      <button class="btn btn-outline" onclick="openTechRoster()">👥 Tech Roster</button>
-      <button class="btn btn-outline" onclick="openStackModal('manage-fleet-modal')">⚙️ Manage Fleet</button>
-      <button class="btn btn-primary" onclick="toggleCommandCenter()" id="cc-toggle-btn">🚀 Command Center</button>
+    <div class="topbar-brand-row">
+      <div class="topbar-brand">VEO Snapshot</div>
       <button class="theme-btn" onclick="toggleTheme()" id="theme-toggle">🌙</button>
+    </div>
+    <div class="topbar-controls">
+      <input type="text" id="global-search" class="search-box" placeholder="Search Vans or Drivers..." onkeyup="renderGrid()">
+      <div class="topbar-actions">
+        <button class="btn btn-outline" onclick="openTechRoster()">👥 Roster</button>
+        <button class="btn btn-outline" onclick="openStackModal('manage-fleet-modal')">⚙️ Fleet</button>
+        <button class="btn btn-primary" onclick="toggleCommandCenter()" id="cc-toggle-btn">🚀 Command Center</button>
+        <label class="topbar-retired-label" style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap;">
+          <input type="checkbox" id="show-retired-toggle" onchange="renderGrid()"> Show Retired
+        </label>
+      </div>
     </div>
   </div>
 
@@ -426,28 +779,47 @@
     <div class="grid-container" id="fleet-grid"></div>
   </div>
 
-  <div id="command-center">
+  <div id="command-center" class="cc-mode-split">
+    <!-- Mobile View Switcher -->
+    <div class="cc-mobile-tabs">
+      <button type="button" class="cc-mobile-tab active" id="cc-tab-split" onclick="setCommandCenterMobileTab('split')">↕️ Split</button>
+      <button type="button" class="cc-mobile-tab" id="cc-tab-fleet" onclick="setCommandCenterMobileTab('fleet')">🚐 Fleet</button>
+      <button type="button" class="cc-mobile-tab" id="cc-tab-bullpen" onclick="setCommandCenterMobileTab('bullpen')">👥 Bullpen (<span id="cc-bullpen-count">0</span>)</button>
+    </div>
+
+    <!-- Sticky Tap-to-Assign Banner -->
+    <div id="pending-assign-banner">
+      <span id="pending-assign-text">Assigning driver — tap a van</span>
+      <button type="button" class="btn btn-outline" style="padding:4px 10px; font-size:11px; color:#fff; border-color:rgba(255,255,255,0.6);" onclick="cancelPendingBullpenTech()">Cancel</button>
+    </div>
+
     <div class="cc-top-pane">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <div class="cc-pane-header">
             <h2 style="margin:0;">Active Fleet</h2>
             <button class="btn btn-outline" onclick="openShiftReportModal()">📄 Shift Reports</button>
         </div>
         <div class="grid-container" id="cc-fleet-grid" style="padding:0;"></div>
     </div>
     <div class="cc-bottom-pane">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div class="cc-pane-header">
             <h3 style="margin:0;">The Bullpen (Staged Techs)</h3>
-            <div style="display:flex; gap:12px;">
-                <button class="btn btn-outline" style="color:var(--danger); border-color:var(--danger);" onclick="clearBullpen()">🗑️ Clear Bullpen</button>
-                <button class="btn btn-primary" onclick="openStageShiftModal()">➕ Stage Upcoming Shift</button>
+            <div class="bullpen-actions">
+                <button class="btn btn-outline" style="color:var(--danger); border-color:var(--danger);" onclick="clearBullpen()">🗑️ Clear</button>
+                <button class="btn btn-primary" onclick="openStageShiftModal()">➕ Stage Shift</button>
             </div>
         </div>
         <div class="bullpen-track" id="bullpen-track">
             <!-- Tech cards go here -->
-            <div style="color:var(--text-muted); font-size:14px; align-self:center; font-style:italic; padding-left:24px;">No techs staged. Click 'Stage Upcoming Shift' to build your roster.</div>
+            <div style="color:var(--text-muted); font-size:14px; align-self:center; font-style:italic; padding-left:12px;">No techs staged. Click 'Stage Shift' to build your roster.</div>
         </div>
     </div>
   </div>
+
+  <div id="main-view">
+    <div class="grid-container" id="fleet-grid"></div>
+  </div>
+
+
 
   <!-- 360 VEHICLE MODAL -->
   <dialog id="van-modal">
@@ -1451,19 +1823,21 @@
         html += `
           <div class="van-card ${bClass}" onclick="openVanModal('${v.rentalId}')">
             ${ribbon}
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
-                <span style="font-size:18px; font-weight:800; line-height:1.2;">${v.cleanName}</span>
-                <div style="text-align:right; flex-shrink:0;">
+            <div class="van-card-top">
+                <span class="van-card-name">${v.cleanName}</span>
+                <div class="van-card-meta">
                     <span style="font-size:12px; font-weight:normal; color:var(--text-muted);">${v.rentalId}</span>
                     ${zoneRightSide}
                 </div>
             </div>
-            <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-top:12px; flex: 1;">
+            <div class="van-card-bottom">
                 ${subText}
-                <div style="display:flex; gap:6px; flex-shrink:0;">${samsaraBadge} ${coastBadge}</div>
+                <div class="van-card-badges">${samsaraBadge} ${coastBadge}</div>
             </div>
           </div>
         `;
+
+
       });
       document.getElementById('fleet-grid').innerHTML = html;
     }
@@ -1980,6 +2354,41 @@
         .processRestrictionAction({ techName: techName, action: 'restrict', reason: reason });
     }
 
+    function submitLiftRestrictionFromManager() {
+      const techName = document.getElementById('rm_tech_name').value;
+      const liftNote = document.getElementById('rm_lift_note').value.trim();
+      if (!liftNote) {
+        alert('A resolution note is required to lift a restriction.');
+        return;
+      }
+
+      // Optimistic local state update
+      document.getElementById('et_restricted').value = 'false';
+      const t = (globalState.techs || []).find(x => x.name === techName);
+      if (t) t.restricted = false;
+      const activeR = getActiveRestriction(techName);
+      if (activeR) {
+        activeR.status = 'Lifted';
+        activeR.dateLifted = new Date().toLocaleString();
+        activeR.liftNote = liftNote;
+      }
+
+      updateManagerDisplays();
+      closeCurrentModal();
+      renderTechRoster();
+      if (isCommandCenter) renderBullpen();
+
+      document.getElementById('global-loader').style.display = 'block';
+      google.script.run
+        .withSuccessHandler(loadData)
+        .withFailureHandler(err => {
+          document.getElementById('global-loader').style.display = 'none';
+          alert('Error lifting restriction: ' + err.message);
+          loadData();
+        })
+        .processRestrictionAction({ techName: techName, action: 'lift', liftNote: liftNote });
+    }
+
     function submitLiftRestriction(e) {
       e.preventDefault();
       
@@ -2163,11 +2572,6 @@
       
       const isRestricted = document.getElementById('et_restricted').value === 'true';
       const notes = document.getElementById('et_notes').value;
-      
-      if (isRestricted && notes.trim() === '') {
-          alert('You must enter a reason in the Admin Notes field when placing a tech on driving restriction.');
-          return;
-      }
 
       const payload = {
         origName: document.getElementById('et_orig_name').value,
@@ -2632,50 +3036,6 @@
       }, 150);
     }
 
-    function submitLiftRestriction(e) {
-      e.preventDefault();
-      
-      const techName = document.getElementById('rd-tech-name').value;
-      const liftNote = document.getElementById('rd-lift-note').value;
-      const t = (globalState.techs || []).find(x => x.name === techName);
-      
-      if (!t) return;
-      
-      closeCurrentModal(); 
-      
-      t.restricted = false;
-      const dateStr = new Date().toLocaleDateString();
-      t.notes = t.notes ? `${t.notes} | Lifted ${dateStr}: ${liftNote}` : `Restriction Lifted ${dateStr}: ${liftNote}`;
-      
-      document.getElementById('vm-selected-tech').value = techName;
-      document.getElementById('live-driver-search').value = techName;
-      document.getElementById('van-modal').dataset.dirty = 'true';
-      
-      if (t.shift) {
-          const shiftEl = document.getElementById('sel-shift');
-          if (shiftEl && Array.from(shiftEl.options).some(opt => opt.value === t.shift)) {
-              shiftEl.value = t.shift;
-          }
-      }
-      
-      const sel = document.getElementById('dcard-' + techName.replace(/\s+/g, ''));
-      if(sel) { 
-          sel.style.borderColor = 'var(--veo-cyan-dark)'; 
-          sel.style.backgroundColor = 'rgba(0, 229, 255, 0.05)'; 
-          sel.innerHTML = sel.innerHTML.replace(/RESTRICTED/g, 'CLEARED');
-      }
-
-      const payload = {
-        origName: t.name, name: t.name, phone: t.phone, shift: t.shift,
-        start: t.start, end: t.end, workDays: t.workDays, status: t.status,
-        hrStatus: t.hrStatus, passedTest: t.passedTest, goFast: t.goFast,
-        coast: t.coastEnrolled, evgo: t.evgo, trainer: t.trainer,
-        restricted: false, samsaraViolation: t.samsaraViolation,
-        notes: t.notes, flagged: t.flagged
-      };
-
-      google.script.run.withFailureHandler(err => alert("Error saving restriction lift: " + err.message)).processEditTech(payload);
-    }
 
     function toggleZoneDropdownEdit() {
       const dd = document.getElementById('ed-zone-dropdown');
@@ -3207,6 +3567,36 @@
         }
     }
 
+
+
+function setCommandCenterMobileTab(mode) {
+        const cc = document.getElementById('command-center');
+        if (!cc) return;
+        cc.classList.remove('cc-mode-split', 'cc-mode-fleet', 'cc-mode-bullpen');
+        cc.classList.add('cc-mode-' + mode);
+
+        ['split', 'fleet', 'bullpen'].forEach(m => {
+            const btn = document.getElementById('cc-tab-' + m);
+            if (btn) btn.classList.toggle('active', m === mode);
+        });
+    }
+
+    function showPendingAssignBanner(techName) {
+        const banner = document.getElementById('pending-assign-banner');
+        const txt = document.getElementById('pending-assign-text');
+        if (banner && txt) {
+            txt.innerText = `🚀 Assigning ${techName} — Tap a Ready van (or Dispatched van for Co-Driver)`;
+            banner.style.display = 'flex';
+        }
+    }
+
+    function cancelPendingBullpenTech() {
+        window.pendingBullpenTech = null;
+        const banner = document.getElementById('pending-assign-banner');
+        if (banner) banner.style.display = 'none';
+        document.querySelectorAll('.bullpen-card').forEach(c => c.style.borderColor = 'var(--border-color)');
+    }
+
     function clickTechInBullpen(techName) {
         const t = (globalState.techs || []).find(x => x.name === techName);
         if (!t) return;
@@ -3231,7 +3621,7 @@
             updateZoneDisplayTechAction();
         }
         
-        let isOOS = t.stagedInfo && t.stagedInfo.status && t.stagedInfo.status !== 'Active';
+        let isOOS = (t.stagedInfo && t.stagedInfo.status && t.stagedInfo.status !== 'Active') || !!t.todayAttendance;
         if (isOOS) {
             document.getElementById('ta-active-options').style.display = 'none';
             document.getElementById('ta-absent-options').style.display = 'block';
@@ -3248,14 +3638,67 @@
     function clickVanInCommandCenter(rentalId) {
         if (window.pendingBullpenTech) {
             const v = globalState.vehicles.find(x => x.rentalId === rentalId);
-            if (v && v.status === 'Warehouse (Ready)') {
-                initiateDispatchFromBullpen(window.pendingBullpenTech, rentalId);
-                window.pendingBullpenTech = null;
+            if (v && (v.status === 'Warehouse (Ready)' || v.status === 'Dispatched')) {
+                const techToAssign = window.pendingBullpenTech;
+                cancelPendingBullpenTech();
+                initiateDispatchFromBullpen(techToAssign, rentalId);
                 return;
             }
         }
         openVanModal(rentalId);
     }
+
+    function prepareTechForDispatch() {
+        const tName = document.getElementById('ta-tech-name').value;
+        window.pendingBullpenTech = tName;
+        closeCurrentModal();
+        showPendingAssignBanner(tName);
+
+        document.querySelectorAll('.bullpen-card').forEach(c => {
+            c.style.borderColor = c.innerText.includes(tName) ? 'var(--veo-cyan-dark)' : 'var(--border-color)';
+        });
+
+        // On mobile, switch straight to the Fleet view if currently in Bullpen-only tab
+        if (window.innerWidth <= 768) {
+            const cc = document.getElementById('command-center');
+            if (cc && cc.classList.contains('cc-mode-bullpen')) {
+                setCommandCenterMobileTab('fleet');
+            }
+        }
+    }
+
+    function markTechAbsent(status) {
+        const tName = document.getElementById('ta-tech-name').value;
+        const note = prompt(`Enter notes for marking ${tName} as ${status}:`);
+        if (note === null) return;
+
+        const t = (globalState.techs || []).find(x => x.name === tName);
+        if (t) {
+            t.todayAttendance = {
+                status: status,
+                shift: (t.stagedInfo && t.stagedInfo.shift) || t.shift || '',
+                notes: note
+            };
+        }
+
+        updateLocalTechStagedInfo(tName, { status: status });
+        google.script.run.withFailureHandler(err => console.error(err)).updateTechStageAction({ techName: tName, action: 'absent', status: status, notes: note });
+        closeCurrentModal();
+    }
+
+    function revertTechCalloff() {
+        const tName = document.getElementById('ta-tech-name').value;
+        const t = (globalState.techs || []).find(x => x.name === tName);
+        if (t) t.todayAttendance = null;
+
+        updateLocalTechStagedInfo(tName, { status: 'Active' });
+        google.script.run.withFailureHandler(err => console.error(err)).updateTechStageAction({ techName: tName, action: 'revert' });
+        closeCurrentModal();
+    }
+
+
+
+
 
 
     function updateLocalTechStagedInfo(tName, updates, reRender = true) {
@@ -3305,34 +3748,11 @@
         closeCurrentModal();
     }
 
-    function prepareTechForDispatch() {
-        const tName = document.getElementById('ta-tech-name').value;
-        window.pendingBullpenTech = tName;
-        closeCurrentModal();
-        
-        // Find and highlight their card visually
-        document.querySelectorAll('.bullpen-card').forEach(c => {
-            if(c.innerText.includes(tName)) c.style.borderColor = 'var(--veo-cyan-dark)';
-            else c.style.borderColor = 'var(--border-color)';
-        });
-    }
 
-    function markTechAbsent(status) {
-        const tName = document.getElementById('ta-tech-name').value;
-        const note = prompt(`Enter notes for marking ${tName} as ${status}:`);
-        if (note === null) return;
-        
-        updateLocalTechStagedInfo(tName, { status: status });
-        google.script.run.withFailureHandler(err=>console.error(err)).updateTechStageAction({ techName: tName, action: 'absent', status: status, notes: note });
-        closeCurrentModal();
-    }
 
-    function revertTechCalloff() {
-        const tName = document.getElementById('ta-tech-name').value;
-        updateLocalTechStagedInfo(tName, { status: 'Active' });
-        google.script.run.withFailureHandler(err=>console.error(err)).updateTechStageAction({ techName: tName, action: 'revert' });
-        closeCurrentModal();
-    }
+
+
+
 
     function removeTechFromStage() {
         const tName = document.getElementById('ta-tech-name').value;
@@ -3470,6 +3890,8 @@
     }
     
     function renderBullpen() {
+        const countEl = document.getElementById('cc-bullpen-count');
+        if (countEl) countEl.innerText = stagedTechs.length;
         const container = document.getElementById('bullpen-track');
         if (stagedTechs.length === 0) {
             container.innerHTML = `<div style="color:var(--text-muted); font-size:14px; align-self:center; font-style:italic; padding-left:24px;">No techs staged. Click 'Stage Upcoming Shift' to build your roster.</div>`;
@@ -3898,40 +4320,6 @@
     }
 
 
-    function submitLiftRestrictionFromManager() {
-      const techName = document.getElementById('rm_tech_name').value;
-      const liftNote = document.getElementById('rm_lift_note').value.trim();
-      if (!liftNote) {
-        alert('A resolution note is required to lift a restriction.');
-        return;
-      }
-
-      // Optimistic local state update
-      document.getElementById('et_restricted').value = 'false';
-      const t = (globalState.techs || []).find(x => x.name === techName);
-      if (t) t.restricted = false;
-      const activeR = getActiveRestriction(techName);
-      if (activeR) {
-        activeR.status = 'Lifted';
-        activeR.dateLifted = new Date().toLocaleString();
-        activeR.liftNote = liftNote;
-      }
-
-      updateManagerDisplays();
-      closeCurrentModal();
-      renderTechRoster();
-      if (isCommandCenter) renderBullpen();
-
-      document.getElementById('global-loader').style.display = 'block';
-      google.script.run
-        .withSuccessHandler(loadData)
-        .withFailureHandler(err => {
-          document.getElementById('global-loader').style.display = 'none';
-          alert('Error lifting restriction: ' + err.message);
-          loadData();
-        })
-        .processRestrictionAction({ techName: techName, action: 'lift', liftNote: liftNote });
-    }
 
   </script>
 </body>
