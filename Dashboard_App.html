@@ -2087,10 +2087,15 @@
           ? `<span style="color:var(--ready);">✅ Enrolled</span>` 
           : `<span style="color:var(--danger);">❌ Not Enrolled</span>`;
           
-      const samsaraStr = v.samsaraSerial 
-          ? `${v.samsaraSerial} <br><a href="${v.samsaraLink || '#'}" target="_blank" style="color:var(--veo-cyan-dark); font-size:11px; text-decoration:none;">🔗 View GPS</a>` 
-          : `<span style="color:var(--danger);">Unassigned</span>`;
+      const cleanSamLink = (v.samsaraLink || '').trim();
+      const safeSamUrl = cleanSamLink
+          ? (/^https?:\/\//i.test(cleanSamLink) ? cleanSamLink : 'https://' + cleanSamLink)
+          : 'https://cloud.samsara.com/';
+      const gpsLinkHtml = `<a href="${safeSamUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--veo-cyan-dark); font-size:11px; text-decoration:none;">🔗 View GPS</a>`;
 
+      const samsaraStr = v.samsaraSerial
+          ? `${v.samsaraSerial}<br>${gpsLinkHtml}`
+          : `<span style="color:var(--danger);">Unassigned</span><br>${gpsLinkHtml}`;
       document.getElementById('specs-view').innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
           <h4 style="margin:0; font-size:16px;">Vehicle Specifications</h4>
