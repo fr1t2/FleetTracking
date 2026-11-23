@@ -60,17 +60,36 @@ function getDashboardState() {
     const vehicles = [];
     if (vSheet && vSheet.getLastRow() > 1) {
       const vData = vSheet.getDataRange().getValues();
+      const vLinkRichText = vSheet.getRange(1, 9, vData.length, 1).getRichTextValues();
+      const vLinkFormulas = vSheet.getRange(1, 9, vData.length, 1).getFormulas();
+
       for (let i = 1; i < vData.length; i++) {
         const r = vData[i];
         while (r.length < 24) r.push(''); 
         if (!r[0] && !r[1]) continue;
-        
+
+        let rawLink = '';
+        const rt = vLinkRichText[i][0];
+        if (rt) {
+          rawLink = rt.getLinkUrl() || '';
+          if (!rawLink) {
+            const linkedRun = rt.getRuns().find(run => run.getLinkUrl());
+            if (linkedRun) rawLink = linkedRun.getLinkUrl();
+          }
+        }
+        if (!rawLink && vLinkFormulas[i][0]) {
+          const match = vLinkFormulas[i][0].match(/HYPERLINK\(\s*"([^"]+)"/i);
+          if (match) rawLink = match[1];
+        }
+        if (!rawLink) {
+          rawLink = String(r[8] || '').trim();
+        }
         if (!rawLink) {
           rawLink = 'https://cloud.samsara.com/';
         } else if (!/^https?:\/\//i.test(rawLink)) {
           rawLink = 'https://' + rawLink;
         }
-
+        
         vehicles.push({
           cleanName: String(r[0] || '').trim(),
           rentalId: String(r[1] || '').trim(),
@@ -79,8 +98,8 @@ function getDashboardState() {
           vin: String(r[4] || ''),
           plate: String(r[5] || ''),
           plateExpDate: (r[6] instanceof Date) ? Utilities.formatDate(r[6], tz, 'yyyy-MM-dd') : String(r[6] || '—'),
-          samsaraSerial: String(r[7] || ''),
-          samsaraLink: String(r[8] || ''),
+          samsaraSerial: String(r[7] || '').trim(),
+          samsaraLink: rawLink,
           status: String(r[9] || 'Warehouse (Ready)').trim(),
           pickupDate: (r[10] instanceof Date) ? Utilities.formatDate(r[10], tz, 'yyyy-MM-dd') : String(r[10] || '—'),
           serviceNum: String(r[11] || ''),
