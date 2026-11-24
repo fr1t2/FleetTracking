@@ -227,6 +227,7 @@ function updateDeploymentRecord(data) {
   }
 }
 
+
 function getShiftReportData(dateStr, shiftVal) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -266,3 +267,94 @@ function getShiftReportData(dateStr, shiftVal) {
     throw new Error('Failed to fetch report: ' + err.message);
   }
 }
+
+
+function queryShiftHistory(filters) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const dSheet = ss.getSheetByName('Deployments');
+    if (!dSheet || dSheet.getLastRow() <= 1) return [];
+
+    const data = dSheet.getDataRange().getValues();
+    const tz = Session.getScriptTimeZone();
+    const mode = (filters && filters.mode) || 'day';
+    const targetDate = (filters && filters.date) || '';
+    const targetShift = (filters && filters.shift) || 'All';
+    const targetDriver = String((filters && filters.driverName) || '').trim().toLowerCase();
+    const daysBack = parseInt((filters && filters.daysBack) || '0', 10);
+
+    let cutoffDateStr = '';
+    if (daysBack > 0) {
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - daysBack);
+      cutoffDateStr = Utilities.formatDate(cutoff, tz, 'yyyy-MM-dd');
+    }
+
+    const results = [];
+    for (let i = 1; i < data.length; i++) {
+      const r = data[i];
+      if (!r[0]) continue;
+      while (r.length < 29) r.push('');
+
+      const rDate = (r[1] instanceof Date)
+        ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd')
+        : String(r[1] || '').split(' ')[0].trim();
+      const rShift = String(r[2] || '').trim();
+      const tech = String(r[5] || '').trim();
+      const coDriver = String(r[14] || '').trim();
+
+      if (mode === 'day') {
+        if (targetDate && rDate !== targetDate) continue;
+        if (targetShift !== 'All' && rShift.toLowerCase() !== targetShift.toLowerCase()) continue;
+      } else if (mode === 'driver') {
+        if (!targetDriver) continue;
+        const matchPrimary = tech.toLowerCase() === targetDriver;
+        const matchCo = coDriver.toLowerCase() === targetDriver;
+        if (!matchPrimary && !matchCo) continue;
+        if (cutoffDateStr && rDate < cutoffDateStr) continue;
+      }
+
+      const tOut = (r[10] instanceof Date) ? Utilities.formatDate(r[10], tz, 'hh:mm a') : String(r[10] || '—');
+      const tIn = (r[11] instanceof Date) ? Utilities.formatDate(r[11], tz, 'hh:mm a') : String(r[11] || '');
+
+      // Collect any non-empty action targets into a compact string
+      const tgtPairs = [
+        ['DM', r[21]], ['ER', r[22]], ['IB', r[23]], ['ID', r[24]],
+        ['LB', r[25]], ['OF', r[26]], ['RT', r[27]], ['TK', r[28]]
+      ].filter(p => String(p[1] || '').trim() !== '' && String(p[1]) !== '0')
+       .map(p => `${p[0]}:${p[1]}`);
+
+      results.push({
+        id: String(r[0] || ''),
+        date: rDate,
+        shift: rShift || 'Unassigned',
+        vehicle: String(r[3] || '').trim(),
+        rentalId: String(r[4] || '').trim(),
+        tech: tech,
+        coDriver: coDriver,
+        isTraining: String(r[15] || '').trim() === 'Yes',
+        zone: String(r[6] || '').trim(),
+        goals: String(r[7] || '').trim(),
+        batteryOut: String(r[8] || '').trim(),
+        batteryIn: String(r[17] || '').trim(),
+        status: String(r[9] || '').trim(),
+        timeOut: tOut,
+        timeIn: tIn || 'Active',
+        eKey: String(r[16] || '').trim(),
+        instructions: String(r[19] || '').trim(),
+        checkInNotes: String(r[20] || '').trim(),
+        targets: tgtPairs.join(' ')
+      });
+    }
+
+    // Newest first for driver history; chronological by shift/van for day view
+    if (mode === 'driver') {
+      results.reverse();
+    }
+    return results;
+  } catch (err) {
+    throw new Error('Failed to load shift history: ' + err.message);
+  }
+}
+
+

@@ -817,7 +817,162 @@
         }
     }
 
+/* --- SHIFT HISTORY & REPORTS MODAL --- */
+    #shift-report-modal {
+        width: 96vw;
+        max-width: 1180px !important;
+        max-height: 92dvh;
+    }
+    .sh-shell {
+        display: flex;
+        flex-direction: column;
+        max-height: 92dvh;
+    }
+    .sh-toolbar {
+        padding: 12px 20px;
+        background: var(--bg-modal-head);
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .sh-mode-tabs {
+        display: flex;
+        gap: 6px;
+    }
+    .sh-mode-btn {
+        padding: 7px 12px;
+        border-radius: 6px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-panel);
+        color: var(--text-muted);
+        font-family: 'Inter', sans-serif;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .sh-mode-btn.active {
+        background: var(--veo-cyan-dark);
+        color: #fff;
+        border-color: var(--veo-cyan-dark);
+    }
+    .sh-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+    }
+    .sh-filters .form-control {
+        width: auto;
+        min-width: 145px;
+        margin-bottom: 0;
+        padding: 7px 10px;
+        font-size: 12px;
+    }
+    .sh-body {
+        padding: 16px 20px;
+        overflow-y: auto;
+        flex: 1;
+        min-height: 260px;
+    }
 
+    /* 3-Column All-Shifts Viewport Grid */
+    .sh-3col-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        align-items: start;
+    }
+    .sh-shift-col {
+        background: var(--bg-modal-head);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 10px;
+    }
+    .sh-shift-col-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 8px;
+        margin-bottom: 8px;
+        border-bottom: 2px solid var(--veo-cyan-dark);
+        font-size: 13px;
+        font-weight: 800;
+    }
+    .sh-card {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-color);
+        border-radius: 7px;
+        padding: 9px 10px;
+        margin-bottom: 8px;
+        font-size: 12px;
+    }
+    .sh-card:last-child { margin-bottom: 0; }
+    .sh-note-box {
+        margin-top: 6px;
+        padding: 5px 7px;
+        background: var(--bg-modal-head);
+        border-left: 3px solid var(--veo-cyan-dark);
+        border-radius: 4px;
+        font-size: 11px;
+        line-height: 1.35;
+        color: var(--text-main);
+        word-break: break-word;
+    }
+    .sh-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        font-size: 12px;
+    }
+    .sh-table th {
+        background: var(--bg-modal-head);
+        border-bottom: 2px solid var(--border-color);
+        padding: 8px 10px;
+        font-size: 11px;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        position: sticky;
+        top: 0;
+    }
+    .sh-table td {
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--border-color);
+        vertical-align: top;
+    }
+
+    @media (max-width: 900px) {
+        .sh-3col-grid {
+            grid-template-columns: 1fr;
+        }
+        .sh-filters .form-control {
+            flex: 1 1 130px;
+        }
+    }
+
+    /* Clean PDF / Print Export */
+    @media print {
+        body * { visibility: hidden !important; }
+        #shift-report-modal, #shift-report-modal * { visibility: visible !important; }
+        #shift-report-modal {
+            position: absolute !important;
+            inset: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            max-height: none !important;
+            margin: 0 !important;
+            box-shadow: none !important;
+            background: #fff !important;
+            color: #000 !important;
+        }
+        .sh-shell { max-height: none !important; }
+        .sh-body { overflow: visible !important; padding: 8px 0 !important; }
+        .no-print { display: none !important; }
+        .sh-3col-grid { grid-template-columns: repeat(3, 1fr) !important; gap: 8px !important; }
+        .sh-card, .sh-shift-col { break-inside: avoid; border-color: #ccc !important; }
+    }
 
 
   </style>
@@ -1002,8 +1157,6 @@
     </div>
   </dialog>
 
-  <!-- SHIFT REPORT MODAL -->
-
 
 <!-- EXPORT DISPATCH MODAL -->
   <dialog id="export-dispatch-modal" style="max-width: 560px; z-index: 1010;">
@@ -1031,36 +1184,56 @@
     </div>
   </dialog>
 
+  <!-- SHIFT HISTORY & REPORTS MODAL (READ-ONLY) -->
+  <dialog id="shift-report-modal" style="z-index: 1005;">
+    <div class="sh-shell">
+      <div class="modal-head">
+        <div>
+          <span id="sh-title">📜 Shift History</span>
+          <span id="sh-subtitle" style="font-size:12px; font-weight:600; color:var(--text-muted); margin-left:10px;"></span>
+        </div>
+        <div class="no-print" style="display:flex; gap:8px; align-items:center;">
+          <button type="button" class="btn btn-outline" style="padding:6px 12px; font-size:12px;" onclick="exportShiftHistoryCSV()">📥 CSV</button>
+          <button type="button" class="btn btn-primary" style="padding:6px 12px; font-size:12px;" onclick="exportShiftHistoryPDF()">🖨️ PDF</button>
+          <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+        </div>
+      </div>
 
-  <dialog id="shift-report-modal" style="max-width: 800px; z-index: 1001;">
-    <div class="modal-head">
-        📄 Shift Report
-        <button class="btn btn-primary" onclick="window.print()" style="padding: 6px 12px; font-size: 13px;">🖨️ Print</button>
-    </div>
-    <div style="padding: 24px;">
-        <div style="display:flex; gap:16px; margin-bottom:20px;">
-            <div class="form-group" style="flex:1;">
-                <label style="font-size:12px; font-weight:700;">Date</label>
-                <input type="date" id="sr-date" class="form-control" onchange="generateShiftReport()">
-            </div>
-            <div class="form-group" style="flex:1;">
-                <label style="font-size:12px; font-weight:700;">Shift</label>
-                <select id="sr-shift" class="form-control" onchange="generateShiftReport()">
-                    <option value="All">All Shifts</option>
-                    <option value="First Shift">First Shift</option>
-                    <option value="Second Shift">Second Shift</option>
-                    <option value="Third Shift">Third Shift</option>
-                </select>
-            </div>
+      <div class="sh-toolbar no-print">
+        <div class="sh-mode-tabs">
+          <button type="button" id="sh-tab-day" class="sh-mode-btn active" onclick="setShiftHistoryMode('day')">📅 Day / Shift View</button>
+          <button type="button" id="sh-tab-driver" class="sh-mode-btn" onclick="setShiftHistoryMode('driver')">👤 Driver History</button>
         </div>
-        
-        <div id="sr-results" style="max-height: 400px; overflow-y: auto; font-size: 13px;">
-            <!-- Report table populated here -->
+
+        <!-- Day / Shift Controls -->
+        <div id="sh-day-controls" class="sh-filters">
+          <input type="date" id="sr-date" class="form-control" onchange="fetchShiftHistory()">
+          <select id="sr-shift" class="form-control" onchange="fetchShiftHistory()">
+            <option value="All">All 3 Shifts (Side-by-Side)</option>
+            <option value="First Shift">First Shift Only</option>
+            <option value="Second Shift">Second Shift Only</option>
+            <option value="Third Shift">Third Shift Only</option>
+          </select>
         </div>
-        
-        <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
-            <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Close</button>
+
+        <!-- Single Driver Controls -->
+        <div id="sh-driver-controls" class="sh-filters" style="display:none;">
+          <select id="sr-driver" class="form-control" style="min-width:190px;" onchange="fetchShiftHistory()"></select>
+          <select id="sr-range" class="form-control" onchange="fetchShiftHistory()">
+            <option value="30">Last 30 Days</option>
+            <option value="90">Last 90 Days</option>
+            <option value="0">All Time</option>
+          </select>
         </div>
+      </div>
+
+      <div id="sr-results" class="sh-body">
+        <!-- Read-only shift history rendered here -->
+      </div>
+
+      <div class="dlg-footer no-print">
+        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Close</button>
+      </div>
     </div>
   </dialog>
 
@@ -4432,72 +4605,261 @@ function setCommandCenterMobileTab(mode) {
         }
     };
     
-    // --- SHIFT REPORT LOGIC ---
-    function openShiftReportModal() {
+    // --- SHIFT HISTORY & REPORTS LOGIC (READ-ONLY) ---
+    let shiftHistoryMode = 'day';
+    let lastShiftHistoryRows = [];
+
+    function openShiftReportModal(presetDriver = '') {
         document.getElementById('sr-date').value = new Date().toISOString().split('T')[0];
         document.getElementById('sr-shift').value = 'All';
-        generateShiftReport();
+
+        // Populate alphabetical driver dropdown
+        const driverSel = document.getElementById('sr-driver');
+        if (driverSel) {
+            const techNames = (globalState && globalState.techs ? globalState.techs : [])
+                .map(t => t.name)
+                .filter(Boolean)
+                .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+
+            driverSel.innerHTML = '<option value="">-- Select Driver --</option>' +
+                techNames.map(n => `<option value="${n.replace(/"/g, '&quot;')}">${n}</option>`).join('');
+
+            if (presetDriver) driverSel.value = presetDriver;
+        }
+
         openStackModal('shift-report-modal');
+        setShiftHistoryMode(presetDriver ? 'driver' : 'day');
     }
-    
-    function generateShiftReport() {
-        const dateVal = document.getElementById('sr-date').value;
-        const shiftVal = document.getElementById('sr-shift').value;
+
+    function setShiftHistoryMode(mode) {
+        shiftHistoryMode = mode;
+        document.getElementById('sh-tab-day').classList.toggle('active', mode === 'day');
+        document.getElementById('sh-tab-driver').classList.toggle('active', mode === 'driver');
+        document.getElementById('sh-day-controls').style.display = (mode === 'day') ? 'flex' : 'none';
+        document.getElementById('sh-driver-controls').style.display = (mode === 'driver') ? 'flex' : 'none';
+        fetchShiftHistory();
+    }
+
+    function fetchShiftHistory() {
         const container = document.getElementById('sr-results');
-        
-        if (!globalState || !globalState.deployments) {
-            container.innerHTML = '<p>No deployment data available.</p>';
+        const subtitle = document.getElementById('sh-subtitle');
+
+        const filters = {
+            mode: shiftHistoryMode,
+            date: document.getElementById('sr-date').value,
+            shift: document.getElementById('sr-shift').value,
+            driverName: document.getElementById('sr-driver').value,
+            daysBack: document.getElementById('sr-range').value
+        };
+
+        if (shiftHistoryMode === 'driver' && !filters.driverName) {
+            lastShiftHistoryRows = [];
+            subtitle.innerText = 'Select a driver to view past shifts';
+            container.innerHTML = '<div style="padding:32px; text-align:center; color:var(--text-muted); font-style:italic;">Choose a driver from the dropdown above to load their shift history.</div>';
             return;
         }
-        
-        // In the deployments array, date is stored as "yyyy-MM-dd"
-        const filtered = globalState.deployments.filter(d => {
-            const matchDate = d.date === dateVal;
-            const matchShift = shiftVal === 'All' || d.shift === shiftVal;
-            return matchDate && matchShift;
-        });
-        
-        if (filtered.length === 0) {
-            container.innerHTML = '<p style="color:var(--text-muted); font-style:italic;">No deployments found for the selected date and shift.</p>';
+
+        subtitle.innerText = 'Loading...';
+        container.innerHTML = '<div style="padding:32px; text-align:center; color:var(--text-muted);">Loading shift history...</div>';
+
+        google.script.run
+            .withSuccessHandler(rows => {
+                lastShiftHistoryRows = rows || [];
+                renderShiftHistory(lastShiftHistoryRows, filters);
+            })
+            .withFailureHandler(err => {
+                subtitle.innerText = 'Error';
+                container.innerHTML = `<div style="padding:16px; color:var(--oos); font-weight:700;">Error loading history: ${err.message}</div>`;
+            })
+            .queryShiftHistory(filters);
+    }
+
+    function renderShiftHistory(rows, filters) {
+        const container = document.getElementById('sr-results');
+        const subtitle = document.getElementById('sh-subtitle');
+
+        if (filters.mode === 'day') {
+            const shiftLabel = filters.shift === 'All' ? 'All 3 Shifts' : filters.shift;
+            subtitle.innerText = `${filters.date} • ${shiftLabel} (${rows.length} dispatch${rows.length === 1 ? '' : 'es'})`;
+        } else {
+            const rangeText = filters.daysBack === '0' ? 'All Time' : `Last ${filters.daysBack} Days`;
+            subtitle.innerText = `${filters.driverName} • ${rangeText} (${rows.length} shift${rows.length === 1 ? '' : 's'})`;
+        }
+
+        if (!rows || rows.length === 0) {
+            container.innerHTML = '<div style="padding:32px; text-align:center; color:var(--text-muted); font-style:italic;">No dispatch records found for the selected filter.</div>';
             return;
         }
-        
+
+        // --- DAY MODE: ALL 3 SHIFTS SIDE-BY-SIDE IN ONE VIEWPORT ---
+        if (filters.mode === 'day' && filters.shift === 'All') {
+            const shiftGroups = [
+                { key: 'First Shift', label: '🌅 First Shift', items: [] },
+                { key: 'Second Shift', label: '☀️ Second Shift', items: [] },
+                { key: 'Third Shift', label: '🌙 Third Shift', items: [] }
+            ];
+            const otherItems = [];
+
+            rows.forEach(r => {
+                const match = shiftGroups.find(g => g.key.toLowerCase() === (r.shift || '').toLowerCase());
+                if (match) match.items.push(r);
+                else otherItems.push(r);
+            });
+            if (otherItems.length > 0) {
+                shiftGroups.push({ key: 'Other', label: '📋 Other', items: otherItems });
+            }
+
+            const renderShiftCard = (d) => {
+                const driverLine = d.coDriver
+                    ? `<strong>${d.tech}</strong> <span style="color:var(--text-muted);">+ ${d.coDriver}</span>`
+                    : `<strong>${d.tech || '—'}</strong>`;
+                const trainTag = d.isTraining ? `<span class="d-badge" style="background:rgba(255,204,0,0.2); color:var(--text-main); margin-left:4px;">TRN</span>` : '';
+                const focusLine = d.goals ? `<span style="color:var(--veo-cyan-dark); font-weight:700;">🎯 ${d.goals}</span>` : '';
+                const targetsLine = d.targets ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:4px;"><strong>Targets:</strong> ${d.targets}</div>` : '';
+                const instrHtml = d.instructions ? `<div class="sh-note-box"><strong>Instructions:</strong> ${d.instructions}</div>` : '';
+                const checkInHtml = d.checkInNotes ? `<div class="sh-note-box" style="border-left-color:var(--text-muted);"><strong>Check-In:</strong> ${d.checkInNotes}</div>` : '';
+
+                return `
+                    <div class="sh-card">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
+                            <div>👤 ${driverLine}${trainTag}</div>
+                            <span style="font-size:10px; color:var(--text-muted); white-space:nowrap;">${d.timeOut} – ${d.timeIn}</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px; gap:6px; flex-wrap:wrap;">
+                            <span style="font-weight:700;">🚐 ${d.vehicle} <span style="font-weight:normal; color:var(--text-muted);">(${d.rentalId})</span></span>
+                            <span style="font-weight:800; color:var(--veo-cyan-dark);">📍 ${d.zone || '—'}</span>
+                        </div>
+                        ${focusLine ? `<div style="margin-top:4px; font-size:11px;">${focusLine}</div>` : ''}
+                        ${targetsLine}
+                        ${instrHtml}
+                        ${checkInHtml}
+                    </div>
+                `;
+            };
+
+            container.innerHTML = `<div class="sh-3col-grid">` + shiftGroups.map(g => `
+                <div class="sh-shift-col">
+                    <div class="sh-shift-col-head">
+                        <span>${g.label}</span>
+                        <span style="font-size:11px; color:var(--text-muted);">${g.items.length}</span>
+                    </div>
+                    ${g.items.length > 0
+                        ? g.items.map(renderShiftCard).join('')
+                        : '<div style="font-size:12px; color:var(--text-muted); font-style:italic; padding:8px 4px;">No dispatches</div>'}
+                </div>
+            `).join('') + `</div>`;
+            return;
+        }
+
+        // --- SINGLE SHIFT TABLE OR SINGLE DRIVER HISTORY TABLE ---
+        const isDriverMode = filters.mode === 'driver';
+        const targetLower = (filters.driverName || '').toLowerCase();
+
         let html = `
-            <table style="width: 100%; border-collapse: collapse; text-align: left;">
+            <table class="sh-table">
                 <thead>
-                    <tr style="background: var(--bg-main); border-bottom: 2px solid var(--border-color);">
-                        <th style="padding: 8px;">Time Out</th>
-                        <th style="padding: 8px;">Time In</th>
-                        <th style="padding: 8px;">Vehicle</th>
-                        <th style="padding: 8px;">Driver(s)</th>
-                        <th style="padding: 8px;">Zone</th>
-                        <th style="padding: 8px;">Focus</th>
-                        <th style="padding: 8px;">Batt</th>
+                    <tr>
+                        ${isDriverMode ? '<th>Date & Shift</th><th>Role</th>' : '<th>Time Out / In</th><th>Driver(s)</th>'}
+                        <th>Van</th>
+                        <th>Zone(s)</th>
+                        <th>Focus & Targets</th>
+                        <th>Instructions / Check-In Notes</th>
+                        ${isDriverMode ? '<th>Times</th>' : ''}
                     </tr>
                 </thead>
                 <tbody>
         `;
-        
-        filtered.forEach(d => {
-            const inTime = d.returnTime || '<em>Active</em>';
-            const driverStr = d.coDriver ? `${d.tech} / ${d.coDriver}` : d.tech;
-            
+
+        rows.forEach(d => {
+            const roleLabel = isDriverMode
+                ? (d.tech.toLowerCase() === targetLower
+                    ? `<span class="d-badge b-pass">Primary</span>` + (d.coDriver ? `<div style="font-size:10px; color:var(--text-muted); margin-top:2px;">w/ ${d.coDriver}</div>` : '')
+                    : `<span class="d-badge" style="background:rgba(0,184,204,0.15); color:var(--veo-cyan-dark);">Co-Driver</span><div style="font-size:10px; color:var(--text-muted); margin-top:2px;">w/ ${d.tech}</div>`)
+                : '';
+
+            const driverCell = d.coDriver ? `<strong>${d.tech}</strong><div style="font-size:11px; color:var(--text-muted);">+ ${d.coDriver}</div>` : `<strong>${d.tech}</strong>`;
+            const notesParts = [];
+            if (d.instructions) notesParts.push(`<div><strong>Instructions:</strong> ${d.instructions}</div>`);
+            if (d.checkInNotes) notesParts.push(`<div style="color:var(--text-muted); margin-top:3px;"><strong>Check-In:</strong> ${d.checkInNotes}</div>`);
+
             html += `
-                <tr style="border-bottom: 1px solid var(--border-color);">
-                    <td style="padding: 8px;">${d.departureTime}</td>
-                    <td style="padding: 8px;">${inTime}</td>
-                    <td style="padding: 8px;"><strong>${d.vehicle}</strong> <span style="font-size:10px; color:var(--text-muted);">(${d.rentalId})</span></td>
-                    <td style="padding: 8px;">${driverStr}</td>
-                    <td style="padding: 8px;">${d.zone}</td>
-                    <td style="padding: 8px;">${d.goals}</td>
-                    <td style="padding: 8px;">${d.battery || '0'}</td>
+                <tr>
+                    ${isDriverMode
+                        ? `<td style="white-space:nowrap;"><strong>${d.date}</strong><div style="font-size:11px; color:var(--text-muted);">${d.shift}</div></td><td>${roleLabel}</td>`
+                        : `<td style="white-space:nowrap;">${d.timeOut}<div style="font-size:11px; color:var(--text-muted);">${d.timeIn}</div></td><td>${driverCell}</td>`
+                    }
+                    <td style="white-space:nowrap;"><strong>${d.vehicle}</strong><div style="font-size:10px; color:var(--text-muted);">${d.rentalId}</div></td>
+                    <td style="font-weight:700; color:var(--veo-cyan-dark);">${d.zone || '—'}</td>
+                    <td>
+                        <div>${d.goals || '—'}</div>
+                        ${d.targets ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">${d.targets}</div>` : ''}
+                    </td>
+                    <td style="max-width:300px; word-break:break-word;">${notesParts.join('') || '<span style="color:var(--text-muted);">—</span>'}</td>
+                    ${isDriverMode ? `<td style="white-space:nowrap; font-size:11px;">${d.timeOut}<br><span style="color:var(--text-muted);">${d.timeIn}</span></td>` : ''}
                 </tr>
             `;
         });
-        
+
         html += `</tbody></table>`;
         container.innerHTML = html;
     }
+
+    function shEscapeCsv(val) {
+        const str = String(val === undefined || val === null ? '' : val);
+        if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+            return '"' + str.replace(/"/g, '""') + '"';
+        }
+        return str;
+    }
+
+    function exportShiftHistoryCSV() {
+        if (!lastShiftHistoryRows || lastShiftHistoryRows.length === 0) {
+            alert('No shift history records to export.');
+            return;
+        }
+
+        const headers = [
+            'Date', 'Shift', 'Primary Driver', 'Co-Driver', 'Van', 'Van ID',
+            'Zone(s)', 'Task Focus', 'Targets', 'Instructions', 'Check-In Notes',
+            'Time Out', 'Time In', 'Status'
+        ];
+        const lines = [headers.join(',')];
+
+        lastShiftHistoryRows.forEach(d => {
+            const row = [
+                d.date, d.shift, d.tech, d.coDriver, d.vehicle, d.rentalId,
+                d.zone, d.goals, d.targets, d.instructions, d.checkInNotes,
+                d.timeOut, d.timeIn, d.status
+            ];
+            lines.push(row.map(shEscapeCsv).join(','));
+        });
+
+        const csvContent = lines.join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+
+        const suffix = shiftHistoryMode === 'driver'
+            ? (document.getElementById('sr-driver').value || 'Driver').replace(/\s+/g, '_')
+            : (document.getElementById('sr-date').value || 'Report');
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `VEO_Shift_History_${suffix}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    function exportShiftHistoryPDF() {
+        if (!lastShiftHistoryRows || lastShiftHistoryRows.length === 0) {
+            alert('No shift history records to export.');
+            return;
+        }
+        window.print();
+    }
+
+    
 
     // --- EXPORT CURRENT DISPATCH (CSV / JSON TO CLIPBOARD) ---
     function getCurrentDispatchExportRows() {
