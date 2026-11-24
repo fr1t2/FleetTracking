@@ -826,10 +826,15 @@
   <div id="global-loader"></div>
 
     <div class="topbar">
-        <div class="topbar-brand-row">
-          <div class="topbar-brand">VEO Dispatch</div>
+
+      <div class="topbar-brand-row">
+        <div class="topbar-brand">VEO Dispatch</div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn btn-outline" style="padding:6px 10px; font-size:12px;" onclick="openExportDispatchModal()" title="Export Active Dispatch">📋 Export</button>
           <button class="theme-btn" onclick="toggleTheme()" id="theme-toggle">🌙</button>
         </div>
+      </div>
+
         <div class="topbar-controls">
           <div class="topbar-actions">
             <button class="btn btn-outline" onclick="openTechRoster()">👥 Roster</button>
@@ -861,10 +866,16 @@
     </div>
 
     <div class="cc-top-pane">
+
         <div class="cc-pane-header">
             <h2 style="margin:0;">Active Fleet</h2>
-            <button class="btn btn-outline" onclick="openShiftReportModal()">📄 Shift Reports</button>
+            <div style="display:flex; gap:8px;">
+                <button class="btn btn-outline" onclick="openExportDispatchModal()">📋 Export</button>
+                <button class="btn btn-outline" onclick="openShiftReportModal()">📄 Shift Reports</button>
+            </div>
         </div>
+
+
         <div class="grid-container" id="cc-fleet-grid" style="padding:0;"></div>
     </div>
     <div class="cc-bottom-pane">
@@ -992,6 +1003,35 @@
   </dialog>
 
   <!-- SHIFT REPORT MODAL -->
+
+
+<!-- EXPORT DISPATCH MODAL -->
+  <dialog id="export-dispatch-modal" style="max-width: 560px; z-index: 1010;">
+    <div class="modal-head">
+      <span>📋 Export Current Dispatch</span>
+      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+    </div>
+    <div style="padding: 20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:10px; flex-wrap:wrap;">
+        <span id="exp-count" style="font-size:13px; font-weight:700; color:var(--text-muted);">0 active drivers</span>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-primary" onclick="copyDispatchExport('csv')">📄 Copy CSV</button>
+          <button type="button" class="btn btn-outline" onclick="copyDispatchExport('json')">🧩 Copy JSON</button>
+        </div>
+      </div>
+
+      <div id="exp-status" style="display:none; background:rgba(52,199,89,0.15); color:var(--ready); border:1px solid var(--ready); padding:8px 12px; border-radius:6px; font-size:12px; font-weight:700; margin-bottom:12px;"></div>
+
+      <label style="font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; display:block; margin-bottom:6px;">Preview</label>
+      <textarea id="exp-preview" class="form-control" rows="10" readonly style="font-family:monospace; font-size:12px; white-space:pre; overflow-x:auto; margin-bottom:0;"></textarea>
+
+      <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
+        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+
   <dialog id="shift-report-modal" style="max-width: 800px; z-index: 1001;">
     <div class="modal-head">
         📄 Shift Report
@@ -3165,14 +3205,14 @@
       let html = '';
       if(matches.length > 0) {
         html += matches.map(match => {
-          let flagAlert = match.flagged ? `<div style="color:var(--oos); font-size:11px; margin-top:4px;">🚨 ${match.flagged}</div>` : '';
-          let vioAlert = match.samsaraViolation ? `<span class="d-badge b-fail">SAMSARA VIO</span>` : '';
+          let flagAlert = match.flagged ? `<div title="Flagged Issue: ${match.flagged.replace(/"/g, '&quot;')}" style="color:var(--oos); font-size:11px; margin-top:4px;">🚨 ${match.flagged}</div>` : '';
+          let vioAlert = match.samsaraViolation ? `<span class="d-badge b-fail" title="Active Samsara Violation on Record">SAMSARA VIO</span>` : '';
           return `
             <div class="driver-card" onmousedown="selectDriver('${match.name}', '${type}')" style="margin:0 0 6px 0; border:1px solid var(--border-color); box-shadow:none;">
               <div style="display:flex; justify-content:space-between;">
                 <strong>${match.name}</strong>
                 <div>
-                  <span class="d-badge ${match.passedTest ? 'b-pass' : 'b-fail'}">Test: ${match.passedTest ? 'PASS' : 'FAIL'}</span>
+                  <span class="d-badge ${match.passedTest ? 'b-pass' : 'b-fail'}" title="Drive Test: ${match.passedTest ? 'Pass' : 'Fail'}">Test: ${match.passedTest ? 'PASS' : 'FAIL'}</span>
                   ${vioAlert}
                 </div>
               </div>
@@ -4459,6 +4499,128 @@ function setCommandCenterMobileTab(mode) {
         container.innerHTML = html;
     }
 
+    // --- EXPORT CURRENT DISPATCH (CSV / JSON TO CLIPBOARD) ---
+    function getCurrentDispatchExportRows() {
+        if (!globalState) return [];
+        const rows = [];
+        const activeVans = (globalState.vehicles || []).filter(v => v.status === 'Dispatched');
+
+        activeVans.sort((a, b) => (a.cleanName || '').localeCompare(b.cleanName || '', undefined, { numeric: true, sensitivity: 'base' }));
+
+        activeVans.forEach(v => {
+            const dep = (globalState.deployments || []).find(d => d.rentalId === v.rentalId && d.status === 'Dispatched');
+            const vanName = v.cleanName || (dep ? dep.vehicle : '') || v.rentalId;
+            const rawZone = (dep && dep.zone) ? dep.zone : (v.zone || '');
+            const zones = (rawZone && rawZone !== '—') ? rawZone.trim() : '';
+            const taskFocus = (dep && dep.goals) ? dep.goals.trim() : '';
+
+            const primaryDriver = (dep && dep.tech) ? dep.tech.trim() : (v.driver || '').trim();
+            const coDriver = (dep && dep.coDriver) ? dep.coDriver.trim() : '';
+
+            if (primaryDriver && primaryDriver !== '—') {
+                rows.push({
+                    'DRIVER_NAME': primaryDriver,
+                    'ZONE(s)_ASSIGNED': zones,
+                    'VAN': vanName,
+                    'TASK_FOCUS': taskFocus
+                });
+            }
+            if (coDriver && coDriver !== '—') {
+                rows.push({
+                    'DRIVER_NAME': coDriver,
+                    'ZONE(s)_ASSIGNED': zones,
+                    'VAN': vanName,
+                    'TASK_FOCUS': taskFocus
+                });
+            }
+        });
+
+        return rows;
+    }
+
+    function escapeCsvCell(val) {
+        const str = String(val === undefined || val === null ? '' : val);
+        if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+            return '"' + str.replace(/"/g, '""') + '"';
+        }
+        return str;
+    }
+
+    function formatDispatchCSV(rows) {
+        const headers = ['DRIVER_NAME', 'ZONE(s)_ASSIGNED', 'VAN', 'TASK_FOCUS'];
+        const lines = [headers.join(',')];
+        rows.forEach(r => {
+            lines.push(headers.map(h => escapeCsvCell(r[h])).join(','));
+        });
+        return lines.join('\n');
+    }
+
+    function formatDispatchJSON(rows) {
+        return JSON.stringify(rows, null, 2);
+    }
+
+    function openExportDispatchModal() {
+        const rows = getCurrentDispatchExportRows();
+        const countEl = document.getElementById('exp-count');
+        const previewEl = document.getElementById('exp-preview');
+        const statusEl = document.getElementById('exp-status');
+
+        if (statusEl) statusEl.style.display = 'none';
+        if (countEl) countEl.innerText = `${rows.length} assigned driver${rows.length === 1 ? '' : 's'} currently out`;
+        if (previewEl) {
+            previewEl.value = rows.length > 0
+                ? formatDispatchCSV(rows)
+                : 'No drivers are currently dispatched.';
+        }
+
+        openStackModal('export-dispatch-modal');
+    }
+
+    function copyTextToClipboard(text, onDone) {
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(() => onDone(true)).catch(() => fallbackCopyText(text, onDone));
+        } else {
+            fallbackCopyText(text, onDone);
+        }
+    }
+
+    function fallbackCopyText(text, onDone) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+        onDone(ok);
+    }
+
+    function copyDispatchExport(format) {
+        const rows = getCurrentDispatchExportRows();
+        const statusEl = document.getElementById('exp-status');
+        const previewEl = document.getElementById('exp-preview');
+
+        if (rows.length === 0) {
+            alert('No active dispatches to export.');
+            return;
+        }
+
+        const output = (format === 'json') ? formatDispatchJSON(rows) : formatDispatchCSV(rows);
+        if (previewEl) previewEl.value = output;
+
+        copyTextToClipboard(output, (success) => {
+            if (statusEl) {
+                statusEl.style.display = 'block';
+                statusEl.innerText = success
+                    ? `✅ Copied ${rows.length} driver record(s) to clipboard as ${format.toUpperCase()}!`
+                    : `⚠️ Auto-copy blocked by browser — select and copy from the preview box below.`;
+            }
+        });
+    }
+
     /* --- SERVICE ENGINE --- */
     function openLogService(rentalId, cleanName) {
       document.getElementById('ls-rental-id').value = rentalId || ''; 
@@ -4574,6 +4736,7 @@ function setCommandCenterMobileTab(mode) {
         'tech-roster-modal',
         'manage-fleet-modal',
         'fleet-van-action-modal',
+        'export-dispatch-modal',
         'unsaved-modal',
         'stage-shift-modal',
         'shift-report-modal',
