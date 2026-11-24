@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>VEO Fleet Snapshot</title>
+  <title>VEO Dispatch</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -640,7 +640,7 @@
 
         /* 3. Command Center & Bullpen on Mobile */
         #command-center {
-            height: calc(100dvh - 148px);
+            height: calc(100dvh - 104px);
             min-height: 440px;
         }
         .cc-mobile-tabs {
@@ -825,23 +825,22 @@
 <body>
   <div id="global-loader"></div>
 
-  <div class="topbar">
-    <div class="topbar-brand-row">
-      <div class="topbar-brand">VEO Snapshot</div>
-      <button class="theme-btn" onclick="toggleTheme()" id="theme-toggle">🌙</button>
-    </div>
-    <div class="topbar-controls">
-      <input type="text" id="global-search" class="search-box" placeholder="Search Vans or Drivers..." onkeyup="renderGrid()">
-      <div class="topbar-actions">
-        <button class="btn btn-outline" onclick="openTechRoster()">👥 Roster</button>
-        <button class="btn btn-outline" onclick="openStackModal('manage-fleet-modal')">⚙️ Fleet</button>
-        <button class="btn btn-primary" onclick="toggleCommandCenter()" id="cc-toggle-btn">🚀 Command Center</button>
-        <label class="topbar-retired-label" style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap;">
-          <input type="checkbox" id="show-retired-toggle" onchange="renderGrid()"> Show Retired
-        </label>
+    <div class="topbar">
+        <div class="topbar-brand-row">
+          <div class="topbar-brand">VEO Dispatch</div>
+          <button class="theme-btn" onclick="toggleTheme()" id="theme-toggle">🌙</button>
+        </div>
+        <div class="topbar-controls">
+          <div class="topbar-actions">
+            <button class="btn btn-outline" onclick="openTechRoster()">👥 Roster</button>
+            <button class="btn btn-outline" onclick="openFleetHub()">⚙️ Fleet</button>
+            <button class="btn btn-primary" onclick="toggleCommandCenter()" id="cc-toggle-btn">🚀 Command Center</button>
+            <label class="topbar-retired-label" style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap;">
+              <input type="checkbox" id="show-retired-toggle" onchange="renderGrid()"> Show Retired
+            </label>
+          </div>
+        </div>
       </div>
-    </div>
-  </div>
 
   <div id="main-view">
     <div class="grid-container" id="fleet-grid"></div>
@@ -1142,12 +1141,43 @@
   </dialog>
 
 
-  <!-- FLEET MANAGEMENT HUB MODAL -->
-  <dialog id="manage-fleet-modal" style="max-width: 400px; z-index: 1001;">
-    <div class="modal-head">⚙️ Manage Fleet</div>
-    <div style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
-      <button class="btn btn-primary" style="padding: 16px; font-size: 16px;" onclick="closeCurrentModal(); openAddVanModal();">➕ Add New Van</button>
-      <button class="btn btn-outline" style="padding: 16px; font-size: 16px; color: var(--danger); border-color: var(--danger);" onclick="closeCurrentModal(); openDecomModal();">🛑 Retire Existing Van</button>
+<!-- FLEET MANAGEMENT HUB MODAL -->
+  <dialog id="manage-fleet-modal" style="max-width: 780px; z-index: 1001;">
+    <div class="modal-head">
+      <span>⚙️ Fleet Roster Hub</span>
+      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+    </div>
+    <div style="padding: 20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap;">
+        <input type="text" id="mf-search" class="form-control" placeholder="🔍 Search van..." style="width:240px; margin:0;" onkeyup="renderFleetHub()">
+        <button type="button" class="btn btn-primary" onclick="openAddVanModal()">➕ Add New Van</button>
+      </div>
+      <div style="max-height: 60vh; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 8px;">
+        <table style="width:100%; border-collapse:collapse; table-layout:fixed;">
+          <tbody id="mf-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- FLEET VAN ACTION PROMPT MODAL -->
+  <dialog id="fleet-van-action-modal" style="max-width: 400px; z-index: 1002;">
+    <div class="modal-head">
+      <span id="fva-title">🚐 Van Options</span>
+      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+    </div>
+    <div style="padding: 24px; display:flex; flex-direction:column; gap:12px;">
+      <input type="hidden" id="fva-rental-id">
+      <div id="fva-meta" style="font-size:12px; color:var(--text-muted); margin-bottom:4px;"></div>
+
+      <button type="button" class="btn btn-primary" style="width:100%;" onclick="fleetActionEdit()">✏️ Update Van Details</button>
+      <button type="button" id="fva-retire-btn" class="btn btn-danger" style="width:100%;" onclick="fleetActionRetire()">🛑 Retire Vehicle</button>
+      <button type="button" id="fva-unretire-btn" class="btn btn-success" style="width:100%; display:none;" onclick="fleetActionUnretire()">🔄 Bring Back to Service</button>
+      <button type="button" class="btn btn-outline" style="width:100%;" onclick="closeCurrentModal(); openAddVanModal();">➕ Add New Van</button>
+
+      <div class="dlg-footer" style="padding: 12px 0 0 0; background: transparent; border-top: none;">
+        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+      </div>
     </div>
   </dialog>
 
@@ -1766,6 +1796,8 @@
             globalState = JSON.parse(state); 
             stagedTechs = (globalState.techs || []).filter(t => t.stagedInfo && (t.stagedInfo.shift || t.stagedInfo === 'Staged')).map(t => t.name);
             renderGrid(); 
+            if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
+            if (document.getElementById('tech-roster-modal')?.open) renderTechRoster();
             document.getElementById('global-loader').style.display = 'none'; 
         })
         .withFailureHandler(err => {
@@ -1806,7 +1838,8 @@
 
     function renderGrid() {
       if(!globalState) return;
-      const q = document.getElementById('global-search').value.toLowerCase();
+      const searchEl = document.getElementById('global-search');
+      const q = searchEl ? searchEl.value.toLowerCase() : '';
       const showRetired = document.getElementById('show-retired-toggle').checked;
       
       let vans = [...(globalState.vehicles || [])];
@@ -2082,7 +2115,7 @@
           ? `<span style="color:var(--ready);">✅ Enrolled</span>` 
           : `<span style="color:var(--danger);">❌ Not Enrolled</span>`;
           
-          
+
       const gpsLinkHtml = `<a href="${v.samsaraLink}" target="_blank" rel="noopener noreferrer" style="color:var(--veo-cyan-dark); font-size:11px; text-decoration:none;">🔗 View Samsara</a>`;
 
       const samsaraStr = v.samsaraSerial
@@ -2199,42 +2232,44 @@
 
 
     function getTechBadgesHTML(t) {
-        // --- DESKTOP VIEW (Full Text — Unchanged) ---
+        const safeFlag = (t.flagged || '').replace(/"/g, '&quot;');
+
+        // --- DESKTOP VIEW ---
         let desktop = '<div class="tech-badges-desktop">';
         desktop += '<div style="display:grid; grid-template-columns: 1fr 1fr; gap:4px; font-size:11px; margin-top:8px; color:var(--text-muted);">';
-        desktop += `<div>${t.passedTest ? '✅' : '❌'} Drive test</div>`;
-        desktop += `<div>${t.coastEnrolled ? '💳' : '❌'} Coast</div>`;
-        desktop += `<div>${t.evgo ? '🔋' : '❌'} EvGo</div>`;
-        if (t.goFast) desktop += `<div>⚡ Go-Fast</div>`;
-        if (t.trainer) desktop += `<div>🎓 Trainer</div>`;
-        if (t.needsTraining) desktop += `<div style="color:var(--warning); font-weight:700;">⚠️ Need Training</div>`;
+        desktop += `<div title="Drive Test: ${t.passedTest ? 'Pass' : 'Fail'}">${t.passedTest ? '✅' : '❌'} Drive test</div>`;
+        desktop += `<div title="Coast Fuel Card: ${t.coastEnrolled ? 'Pass (Enrolled)' : 'Fail (Not Enrolled)'}">${t.coastEnrolled ? '💳' : '❌'} Coast</div>`;
+        desktop += `<div title="EVGo Access: ${t.evgo ? 'Pass (Enabled)' : 'Fail (Not Enabled)'}">${t.evgo ? '🔋' : '❌'} EvGo</div>`;
+        if (t.goFast) desktop += `<div title="Go-Fast Certified: Pass">⚡ Go-Fast</div>`;
+        if (t.trainer) desktop += `<div title="Certified Trainer: Pass">🎓 Trainer</div>`;
+        if (t.needsTraining) desktop += `<div title="Training Status: Needs Training" style="color:var(--warning); font-weight:700;">⚠️ Need Training</div>`;
         desktop += '</div>';
 
         if (t.todayAttendance) {
-            desktop += `<div style="background:var(--oos); color:#fff; font-weight:800; font-size:10px; padding:2px 6px; border-radius:4px; margin-top:6px; display:inline-block;">${t.todayAttendance.status === 'Sick' ? '🤢 SICK TODAY' : '🚨 ' + t.todayAttendance.status.toUpperCase() + ' TODAY'}</div>`;
+            desktop += `<div title="Today's Attendance: ${t.todayAttendance.status}" style="background:var(--oos); color:#fff; font-weight:800; font-size:10px; padding:2px 6px; border-radius:4px; margin-top:6px; display:inline-block;">${t.todayAttendance.status === 'Sick' ? '🤢 SICK TODAY' : '🚨 ' + t.todayAttendance.status.toUpperCase() + ' TODAY'}</div>`;
         }
         if (t.restricted || t.samsaraViolation || t.flagged) {
             desktop += `<div style="margin-top:6px; display:flex; flex-direction:column; gap:2px; font-size:11px;">`;
-            if (t.restricted) desktop += `<div style="color:var(--oos); font-weight:700;">🛑 RESTRICTED (Co-Driver Only)</div>`;
-            if (t.samsaraViolation) desktop += `<div style="color:var(--oos); font-weight:700;">🚨 Samsara Violation on Record</div>`;
-            if (t.flagged) desktop += `<div style="color:var(--warning); font-weight:700;">⚠️ ${t.flagged}</div>`;
+            if (t.restricted) desktop += `<div title="Driving Restriction: Active (Co-Driver Only)" style="color:var(--oos); font-weight:700;">🛑 RESTRICTED (Co-Driver Only)</div>`;
+            if (t.samsaraViolation) desktop += `<div title="Samsara Violation: Active on Record" style="color:var(--oos); font-weight:700;">🚨 Samsara Violation on Record</div>`;
+            if (t.flagged) desktop += `<div title="Flagged Issue: ${safeFlag}" style="color:var(--warning); font-weight:700;">⚠️ ${t.flagged}</div>`;
             desktop += `</div>`;
         }
         desktop += '</div>';
 
-        // --- MOBILE VIEW (Compact Icons & Abbreviations) ---
+        // --- MOBILE VIEW (Compact Icons with Hover Tooltips) ---
         let mobile = '<div class="tech-badges-mobile">';
         mobile += `<span class="mb-pill ${t.passedTest ? 'mb-pill-ok' : 'mb-pill-bad'}" title="Drive Test: ${t.passedTest ? 'Pass' : 'Fail'}">🚗${t.passedTest ? '✅' : '❌'}</span>`;
-        if (t.coastEnrolled) mobile += `<span class="mb-pill mb-pill-ok" title="Coast Enrolled">💳</span>`;
-        if (t.evgo) mobile += `<span class="mb-pill mb-pill-ok" title="EvGo Enabled">🔋</span>`;
-        if (t.goFast) mobile += `<span class="mb-pill" title="Go-Fast">⚡</span>`;
-        if (t.trainer) mobile += `<span class="mb-pill" title="Trainer">🎓</span>`;
-        if (t.needsTraining) mobile += `<span class="mb-pill mb-pill-warn" title="Needs Training">⚠️ TRN</span>`;
-        if (t.restricted) mobile += `<span class="mb-pill mb-pill-solid" title="Restricted (Co-Driver Only)">🛑 RST</span>`;
-        if (t.samsaraViolation) mobile += `<span class="mb-pill mb-pill-solid" title="Samsara Violation">🚨 SAM</span>`;
-        if (t.flagged) mobile += `<span class="mb-pill mb-pill-warn" title="Flagged: ${t.flagged.replace(/"/g, '&quot;')}">🚩</span>`;
+        if (t.coastEnrolled) mobile += `<span class="mb-pill mb-pill-ok" title="Coast Fuel Card: Pass (Enrolled)">💳</span>`;
+        if (t.evgo) mobile += `<span class="mb-pill mb-pill-ok" title="EVGo Access: Pass (Enabled)">🔋</span>`;
+        if (t.goFast) mobile += `<span class="mb-pill" title="Go-Fast Certified: Pass">⚡</span>`;
+        if (t.trainer) mobile += `<span class="mb-pill" title="Certified Trainer: Pass">🎓</span>`;
+        if (t.needsTraining) mobile += `<span class="mb-pill mb-pill-warn" title="Training Status: Needs Training">⚠️ TRN</span>`;
+        if (t.restricted) mobile += `<span class="mb-pill mb-pill-solid" title="Driving Restriction: Active (Co-Driver Only)">🛑 RST</span>`;
+        if (t.samsaraViolation) mobile += `<span class="mb-pill mb-pill-solid" title="Samsara Violation: Active on Record">🚨 SAM</span>`;
+        if (t.flagged) mobile += `<span class="mb-pill mb-pill-warn" title="Flagged Issue: ${safeFlag}">🚩</span>`;
         if (t.todayAttendance) {
-            mobile += `<span class="mb-pill mb-pill-solid" title="${t.todayAttendance.status}">${t.todayAttendance.status === 'Sick' ? '🤢 SICK' : '🚨 ' + t.todayAttendance.status.toUpperCase()}</span>`;
+            mobile += `<span class="mb-pill mb-pill-solid" title="Today's Attendance: ${t.todayAttendance.status}">${t.todayAttendance.status === 'Sick' ? '🤢 SICK' : '🚨 ' + t.todayAttendance.status.toUpperCase()}</span>`;
         }
         mobile += '</div>';
 
@@ -2268,28 +2303,29 @@
       const q = document.getElementById('tr-search').value.toLowerCase();
       let ts = [...(globalState.techs || [])];
       
-      ts.sort((a,b) => {
-         const wA = (a.status === 'Available') ? 1 : 2;
-         const wB = (b.status === 'Available') ? 1 : 2;
-         if (wA !== wB) return wA - wB;
-         if (a.shift !== b.shift) return (a.shift || '').localeCompare(b.shift || '');
-         return (a.start || '').localeCompare(b.start || '');
-      });
+      // Strict alphabetical order by name
+      ts.sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
 
       let html = '';
       ts.forEach(t => {
          if (q && !t.name.toLowerCase().includes(q)) return;
          
          const isMuted = (t.status !== 'Available') ? 'b-mute' : '';
-         const passFlag = t.passedTest ? `<span class="d-badge b-pass">PASS</span>` : `<span class="d-badge b-fail">FAIL</span>`;
-         const restrFlag = t.restricted ? `<span class="d-badge b-fail">RESTRICTED</span>` : '';
-         const samFlag = t.samsaraViolation ? `<span class="d-badge b-fail">SAMSARA VIO</span>` : '';
+         const passFlag = t.passedTest
+             ? `<span class="d-badge b-pass" title="Drive Test: Pass">PASS</span>`
+             : `<span class="d-badge b-fail" title="Drive Test: Fail">FAIL</span>`;
+         const restrFlag = t.restricted
+             ? `<span class="d-badge b-fail" title="Driving Restricted (Co-Driver Only)">RESTRICTED</span>`
+             : '';
+         const samFlag = t.samsaraViolation
+             ? `<span class="d-badge b-fail" title="Active Samsara Violation on Record">SAMSARA VIO</span>`
+             : '';
          
          const cleanStart = formatTechTime(t.start);
          const cleanEnd = formatTechTime(t.end);
 
          html += `
-            <div class="driver-card ${isMuted}" onclick="openEditTechModal('${t.name}')">
+            <div class="driver-card ${isMuted}" onclick="openEditTechModal('${t.name.replace(/'/g, "\\'")}')">
                <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
                  <strong style="font-size:16px; color:var(--text-main);">${t.name}</strong>
                  <span style="font-size:12px; font-weight:bold; color:var(--text-muted);">${t.status}</span>
@@ -2704,6 +2740,94 @@
     }
 
     /* --- FLEET MANAGEMENT --- */
+
+    function openFleetHub() {
+      const searchInput = document.getElementById('mf-search');
+      if (searchInput) searchInput.value = '';
+      renderFleetHub();
+      openStackModal('manage-fleet-modal');
+    }
+
+    function renderFleetHub() {
+      const tbody = document.getElementById('mf-table-body');
+      if (!tbody || !globalState) return;
+
+      const q = (document.getElementById('mf-search')?.value || '').toLowerCase();
+      let vans = [...(globalState.vehicles || [])].filter(v =>
+        !q || (v.cleanName || '').toLowerCase().includes(q) || (v.rentalId || '').toLowerCase().includes(q)
+      );
+
+      // Alphabetical order by van name
+      vans.sort((a, b) => (a.cleanName || '').localeCompare(b.cleanName || '', undefined, { numeric: true, sensitivity: 'base' }));
+
+      if (vans.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="2" style="padding:16px; text-align:center; color:var(--text-muted);">No vehicles found.</td></tr>`;
+        return;
+      }
+
+      let html = '';
+      for (let i = 0; i < vans.length; i += 2) {
+        const left = vans[i];
+        const right = vans[i + 1];
+
+        const renderCell = (v) => {
+          if (!v) return `<td style="padding:12px; border:1px solid var(--border-color); background:var(--bg-main);"></td>`;
+          const isRetired = v.status === 'Decommissioned';
+          const statusDot = v.status === 'Dispatched' ? '🔵' : (v.status === 'Out of Service' ? '🔴' : (isRetired ? '⚪' : '🟢'));
+          const safeId = (v.rentalId || '').replace(/'/g, "\\'");
+          return `
+            <td onclick="openFleetVanAction('${safeId}')"
+                title="${v.cleanName} (${v.rentalId}) — Status: ${v.status}"
+                style="padding:12px 14px; border:1px solid var(--border-color); cursor:pointer; background:var(--bg-panel); opacity:${isRetired ? '0.6' : '1'}; transition:background 0.15s;"
+                onmouseover="this.style.background='var(--bg-modal-head)'"
+                onmouseout="this.style.background='var(--bg-panel)'">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <strong style="font-size:14px; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${statusDot} ${v.cleanName}</strong>
+                <span style="font-size:11px; color:var(--text-muted); flex-shrink:0;">${v.rentalId}</span>
+              </div>
+              <div style="font-size:11px; color:var(--text-muted); margin-top:3px;">${v.status}${isRetired ? ' (Retired)' : ''}</div>
+            </td>
+          `;
+        };
+
+        html += `<tr>${renderCell(left)}${renderCell(right)}</tr>`;
+      }
+      tbody.innerHTML = html;
+    }
+
+    function openFleetVanAction(rentalId) {
+      const v = (globalState.vehicles || []).find(x => x.rentalId === rentalId);
+      if (!v) return;
+
+      document.getElementById('fva-rental-id').value = v.rentalId;
+      document.getElementById('fva-title').innerText = `🚐 ${v.cleanName}`;
+      document.getElementById('fva-meta').innerText = `ID: ${v.rentalId} | Type: ${v.type || 'Cargo Van'} | Status: ${v.status}`;
+
+      const isRetired = v.status === 'Decommissioned';
+      document.getElementById('fva-retire-btn').style.display = isRetired ? 'none' : 'block';
+      document.getElementById('fva-unretire-btn').style.display = isRetired ? 'block' : 'none';
+
+      openStackModal('fleet-van-action-modal');
+    }
+
+    function fleetActionEdit() {
+      const rentalId = document.getElementById('fva-rental-id').value;
+      closeCurrentModal();
+      openEditVehicleModal(rentalId);
+    }
+
+    function fleetActionRetire() {
+      const rentalId = document.getElementById('fva-rental-id').value;
+      closeCurrentModal();
+      openDecomModal(rentalId);
+    }
+
+    function fleetActionUnretire() {
+      const rentalId = document.getElementById('fva-rental-id').value;
+      closeCurrentModal();
+      openUnretireModal(rentalId);
+    }
+
     function openAddVanModal() {
       document.getElementById('av_name').value = ''; 
       document.getElementById('av_rental').value = '';
@@ -4172,11 +4296,12 @@ function setCommandCenterMobileTab(mode) {
     // --- COMMAND CENTER RENDERING ---
     function renderCommandCenter() {
         if (!globalState) return;
-        const q = document.getElementById('global-search').value.toLowerCase();
+
+        const searchEl = document.getElementById('global-search');
+        const q = searchEl ? searchEl.value.toLowerCase() : '';
         const showRetired = document.getElementById('show-retired-toggle').checked;
-        
         let vans = [...(globalState.vehicles || [])];
-        
+
         const statusWeight = { 
             'Dispatched': 1, 
             'Warehouse (Ready)': 2, 
@@ -4448,6 +4573,7 @@ function setCommandCenterMobileTab(mode) {
         'van-modal',
         'tech-roster-modal',
         'manage-fleet-modal',
+        'fleet-van-action-modal',
         'unsaved-modal',
         'stage-shift-modal',
         'shift-report-modal',
