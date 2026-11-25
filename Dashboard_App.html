@@ -5045,16 +5045,22 @@ function setCommandCenterMobileTab(mode) {
         const container = document.getElementById('sr-results');
         const subtitle = document.getElementById('sh-subtitle');
 
+        const dispatchCount = (rows || []).filter(r => r.recordType !== 'absence').length;
+        const absenceCount = (rows || []).filter(r => r.recordType === 'absence').length;
+        const summaryCounts = absenceCount > 0
+            ? `${dispatchCount} dispatch${dispatchCount === 1 ? '' : 'es'} • ${absenceCount} call-off${absenceCount === 1 ? '' : 's'}`
+            : `${dispatchCount} dispatch${dispatchCount === 1 ? '' : 'es'}`;
+
         if (filters.mode === 'day') {
             const shiftLabel = filters.shift === 'All' ? 'All 3 Shifts' : filters.shift;
-            subtitle.innerText = `${filters.date} • ${shiftLabel} (${rows.length} dispatch${rows.length === 1 ? '' : 'es'})`;
+            subtitle.innerText = `${filters.date} • ${shiftLabel} (${summaryCounts})`;
         } else {
             const rangeText = filters.daysBack === '0' ? 'All Time' : `Last ${filters.daysBack} Days`;
-            subtitle.innerText = `${filters.driverName} • ${rangeText} (${rows.length} shift${rows.length === 1 ? '' : 's'})`;
+            subtitle.innerText = `${filters.driverName} • ${rangeText} (${summaryCounts})`;
         }
 
         if (!rows || rows.length === 0) {
-            container.innerHTML = '<div style="padding:32px; text-align:center; color:var(--text-muted); font-style:italic;">No dispatch records found for the selected filter.</div>';
+            container.innerHTML = '<div style="padding:32px; text-align:center; color:var(--text-muted); font-style:italic;">No dispatch or call-off records found for the selected filter.</div>';
             return;
         }
 
@@ -5068,15 +5074,35 @@ function setCommandCenterMobileTab(mode) {
             const otherItems = [];
 
             rows.forEach(r => {
-                const match = shiftGroups.find(g => g.key.toLowerCase() === (r.shift || '').toLowerCase());
+                const sLower = (r.shift || '').toLowerCase();
+                const match = shiftGroups.find(g => g.key.toLowerCase() === sLower)
+                    || (sLower === '1st' || sLower === 'shift 1' ? shiftGroups[0]
+                    : sLower === '2nd' || sLower === 'shift 2' ? shiftGroups[1]
+                    : sLower === '3rd' || sLower === 'shift 3' ? shiftGroups[2] : null);
                 if (match) match.items.push(r);
                 else otherItems.push(r);
             });
             if (otherItems.length > 0) {
-                shiftGroups.push({ key: 'Other', label: '📋 Other', items: otherItems });
+                shiftGroups.push({ key: 'Other', label: '📋 Other / Unassigned', items: otherItems });
             }
 
             const renderShiftCard = (d) => {
+                if (d.recordType === 'absence') {
+                    const absIcon = (d.status || '').toLowerCase() === 'sick' ? '🤢' : '🚨';
+                    const noteBox = d.instructions
+                        ? `<div class="sh-note-box" style="border-left-color:var(--oos);"><strong>Notes:</strong> ${d.instructions}</div>`
+                        : '';
+                    return `
+                        <div class="sh-card" style="border:1px dashed var(--oos); background:rgba(255,59,48,0.06);">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                                <strong>👤 ${d.tech}</strong>
+                                <span class="d-badge b-fail">${absIcon} ${(d.status || 'ABSENT').toUpperCase()}</span>
+                            </div>
+                            ${noteBox}
+                        </div>
+                    `;
+                }
+
                 const driverLine = d.coDriver
                     ? `<strong>${d.tech}</strong> <span style="color:var(--text-muted);">+ ${d.coDriver}</span>`
                     : `<strong>${d.tech || '—'}</strong>`;
@@ -5104,17 +5130,22 @@ function setCommandCenterMobileTab(mode) {
                 `;
             };
 
-            container.innerHTML = `<div class="sh-3col-grid">` + shiftGroups.map(g => `
-                <div class="sh-shift-col">
-                    <div class="sh-shift-col-head">
-                        <span>${g.label}</span>
-                        <span style="font-size:11px; color:var(--text-muted);">${g.items.length}</span>
+            container.innerHTML = `<div class="sh-3col-grid">` + shiftGroups.map(g => {
+                const gAbs = g.items.filter(x => x.recordType === 'absence').length;
+                const gDisp = g.items.length - gAbs;
+                const countLabel = gAbs > 0 ? `${gDisp} out • ${gAbs} off` : `${gDisp}`;
+                return `
+                    <div class="sh-shift-col">
+                        <div class="sh-shift-col-head">
+                            <span>${g.label}</span>
+                            <span style="font-size:11px; color:var(--text-muted);">${countLabel}</span>
+                        </div>
+                        ${g.items.length > 0
+                            ? g.items.map(renderShiftCard).join('')
+                            : '<div style="font-size:12px; color:var(--text-muted); font-style:italic; padding:8px 4px;">No dispatches</div>'}
                     </div>
-                    ${g.items.length > 0
-                        ? g.items.map(renderShiftCard).join('')
-                        : '<div style="font-size:12px; color:var(--text-muted); font-style:italic; padding:8px 4px;">No dispatches</div>'}
-                </div>
-            `).join('') + `</div>`;
+                `;
+            }).join('') + `</div>`;
             return;
         }
 
@@ -5126,11 +5157,11 @@ function setCommandCenterMobileTab(mode) {
             <table class="sh-table">
                 <thead>
                     <tr>
-                        ${isDriverMode ? '<th>Date & Shift</th><th>Role</th>' : '<th>Time Out / In</th><th>Driver(s)</th>'}
+                        ${isDriverMode ? '<th>Date & Shift</th><th>Role / Status</th>' : '<th>Time Out / In</th><th>Driver(s)</th>'}
                         <th>Van</th>
                         <th>Zone(s)</th>
                         <th>Focus & Targets</th>
-                        <th>Instructions / Check-In Notes</th>
+                        <th>Instructions / Notes</th>
                         ${isDriverMode ? '<th>Times</th>' : ''}
                     </tr>
                 </thead>
@@ -5138,6 +5169,25 @@ function setCommandCenterMobileTab(mode) {
         `;
 
         rows.forEach(d => {
+            if (d.recordType === 'absence') {
+                const absIcon = (d.status || '').toLowerCase() === 'sick' ? '🤢' : '🚨';
+                const absBadge = `<span class="d-badge b-fail">${absIcon} ${(d.status || 'ABSENT').toUpperCase()}</span>`;
+                html += `
+                    <tr style="background:rgba(255,59,48,0.06);">
+                        ${isDriverMode
+                            ? `<td style="white-space:nowrap;"><strong>${d.date}</strong><div style="font-size:11px; color:var(--text-muted);">${d.shift}</div></td><td>${absBadge}</td>`
+                            : `<td style="white-space:nowrap; color:var(--oos); font-weight:700;">Call-Off</td><td><strong>${d.tech}</strong><div style="margin-top:2px;">${absBadge}</div></td>`
+                        }
+                        <td style="color:var(--text-muted);">—</td>
+                        <td style="color:var(--text-muted);">—</td>
+                        <td style="color:var(--oos); font-weight:700;">${d.status}</td>
+                        <td style="max-width:300px; word-break:break-word;">${d.instructions || '<span style="color:var(--text-muted);">—</span>'}</td>
+                        ${isDriverMode ? '<td style="color:var(--text-muted);">—</td>' : ''}
+                    </tr>
+                `;
+                return;
+            }
+
             const roleLabel = isDriverMode
                 ? (d.tech.toLowerCase() === targetLower
                     ? `<span class="d-badge b-pass">Primary</span>` + (d.coDriver ? `<div style="font-size:10px; color:var(--text-muted); margin-top:2px;">w/ ${d.coDriver}</div>` : '')
@@ -5171,14 +5221,6 @@ function setCommandCenterMobileTab(mode) {
         container.innerHTML = html;
     }
 
-    function shEscapeCsv(val) {
-        const str = String(val === undefined || val === null ? '' : val);
-        if (str.includes(',') || str.includes('"') || str.includes('\n')) {
-            return '"' + str.replace(/"/g, '""') + '"';
-        }
-        return str;
-    }
-
     function exportShiftHistoryCSV() {
         if (!lastShiftHistoryRows || lastShiftHistoryRows.length === 0) {
             alert('No shift history records to export.');
@@ -5186,17 +5228,18 @@ function setCommandCenterMobileTab(mode) {
         }
 
         const headers = [
-            'Date', 'Shift', 'Primary Driver', 'Co-Driver', 'Van', 'Van ID',
-            'Zone(s)', 'Task Focus', 'Targets', 'Instructions', 'Check-In Notes',
-            'Time Out', 'Time In', 'Status'
+            'Date', 'Shift', 'Status', 'Role', 'Primary Driver', 'Co-Driver',
+            'Van', 'Van ID', 'Zone(s)', 'Task Focus', 'Targets',
+            'Instructions / Call-Off Notes', 'Check-In Notes', 'Time Out', 'Time In'
         ];
         const lines = [headers.join(',')];
 
         lastShiftHistoryRows.forEach(d => {
             const row = [
-                d.date, d.shift, d.tech, d.coDriver, d.vehicle, d.rentalId,
+                d.date, d.shift, d.status, d.role || (d.recordType === 'absence' ? 'Call-Off' : 'Technician'),
+                d.tech, d.coDriver, d.vehicle, d.rentalId,
                 d.zone, d.goals, d.targets, d.instructions, d.checkInNotes,
-                d.timeOut, d.timeIn, d.status
+                d.timeOut, d.timeIn
             ];
             lines.push(row.map(shEscapeCsv).join(','));
         });
@@ -5218,6 +5261,16 @@ function setCommandCenterMobileTab(mode) {
         URL.revokeObjectURL(url);
     }
 
+    function shEscapeCsv(val) {
+        const str = String(val === undefined || val === null ? '' : val);
+        if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+            return '"' + str.replace(/"/g, '""') + '"';
+        }
+        return str;
+    }
+
+
+
     function exportShiftHistoryPDF() {
         if (!lastShiftHistoryRows || lastShiftHistoryRows.length === 0) {
             alert('No shift history records to export.');
@@ -5229,44 +5282,6 @@ function setCommandCenterMobileTab(mode) {
 
 
     // --- EXPORT CURRENT DISPATCH (CSV / JSON TO CLIPBOARD) ---
-    function getCurrentDispatchExportRows() {
-        if (!globalState) return [];
-        const rows = [];
-        const activeVans = (globalState.vehicles || []).filter(v => v.status === 'Dispatched');
-
-        activeVans.sort((a, b) => (a.cleanName || '').localeCompare(b.cleanName || '', undefined, { numeric: true, sensitivity: 'base' }));
-
-        activeVans.forEach(v => {
-            const dep = (globalState.deployments || []).find(d => d.rentalId === v.rentalId && d.status === 'Dispatched');
-            const vanName = v.cleanName || (dep ? dep.vehicle : '') || v.rentalId;
-            const rawZone = (dep && dep.zone) ? dep.zone : (v.zone || '');
-            const zones = (rawZone && rawZone !== '—') ? rawZone.trim() : '';
-            const taskFocus = (dep && dep.goals) ? dep.goals.trim() : '';
-
-            const primaryDriver = (dep && dep.tech) ? dep.tech.trim() : (v.driver || '').trim();
-            const coDriver = (dep && dep.coDriver) ? dep.coDriver.trim() : '';
-
-            if (primaryDriver && primaryDriver !== '—') {
-                rows.push({
-                    'DRIVER_NAME': primaryDriver,
-                    'ZONE(s)_ASSIGNED': zones,
-                    'VAN': vanName,
-                    'TASK_FOCUS': taskFocus
-                });
-            }
-            if (coDriver && coDriver !== '—') {
-                rows.push({
-                    'DRIVER_NAME': coDriver,
-                    'ZONE(s)_ASSIGNED': zones,
-                    'VAN': vanName,
-                    'TASK_FOCUS': taskFocus
-                });
-            }
-        });
-
-        return rows;
-    }
-
     function escapeCsvCell(val) {
         const str = String(val === undefined || val === null ? '' : val);
         if (str.includes(',') || str.includes('"') || str.includes('\n')) {
@@ -5275,17 +5290,83 @@ function setCommandCenterMobileTab(mode) {
         return str;
     }
 
+    function getCurrentDispatchExportRows() {
+        if (!globalState) return [];
+        const rows = [];
+        const includedNames = new Set();
+
+        // 1. All currently dispatched drivers (primary + co-driver)
+        const activeVans = (globalState.vehicles || []).filter(v => v.status === 'Dispatched');
+        activeVans.sort((a, b) => (a.cleanName || '').localeCompare(b.cleanName || '', undefined, { numeric: true, sensitivity: 'base' }));
+
+        activeVans.forEach(v => {
+            const dep = (globalState.deployments || []).find(d => d.rentalId === v.rentalId && d.status === 'Dispatched');
+            const vanName = v.cleanName || (dep ? dep.vehicle : '') || v.rentalId;
+            const rawZone = (dep && dep.zone) ? dep.zone : (v.zone || '');
+            const zones = (rawZone && rawZone !== '—') ? rawZone.trim() : '';
+            const taskFocus = (dep && dep.goals) ? dep.goals.trim() : '';
+            const notes = (dep && dep.dispatchNotes) ? dep.dispatchNotes.trim() : '';
+
+            const primaryDriver = (dep && dep.tech) ? dep.tech.trim() : (v.driver || '').trim();
+            const coDriver = (dep && dep.coDriver) ? dep.coDriver.trim() : '';
+
+            if (primaryDriver && primaryDriver !== '—') {
+                includedNames.add(primaryDriver.toLowerCase());
+                rows.push({
+                    'DRIVER_NAME': primaryDriver,
+                    'ZONE(s)_ASSIGNED': zones,
+                    'VAN': vanName,
+                    'TASK_FOCUS': taskFocus,
+                    'STATUS': 'Dispatched',
+                    'NOTES': notes
+                });
+            }
+            if (coDriver && coDriver !== '—') {
+                includedNames.add(coDriver.toLowerCase());
+                rows.push({
+                    'DRIVER_NAME': coDriver,
+                    'ZONE(s)_ASSIGNED': zones,
+                    'VAN': vanName,
+                    'TASK_FOCUS': taskFocus,
+                    'STATUS': 'Dispatched',
+                    'NOTES': notes
+                });
+            }
+        });
+
+        // 2. All techs marked Sick / NCNS / Absent today (from Bullpen or Roster)
+        const callOffs = (globalState.techs || []).filter(t => {
+            if (!t.name || includedNames.has(t.name.toLowerCase())) return false;
+            const stagedAbs = t.stagedInfo && t.stagedInfo.status && t.stagedInfo.status !== 'Active';
+            return stagedAbs || !!t.todayAttendance;
+        }).sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
+
+        callOffs.forEach(t => {
+            const absStatus = (t.stagedInfo && t.stagedInfo.status && t.stagedInfo.status !== 'Active')
+                ? t.stagedInfo.status
+                : (t.todayAttendance ? t.todayAttendance.status : 'Absent');
+            const absNotes = (t.todayAttendance && t.todayAttendance.notes) ? t.todayAttendance.notes.trim() : '';
+
+            rows.push({
+                'DRIVER_NAME': t.name,
+                'ZONE(s)_ASSIGNED': '',
+                'VAN': '',
+                'TASK_FOCUS': `CALL-OFF (${absStatus})`,
+                'STATUS': absStatus,
+                'NOTES': absNotes
+            });
+        });
+
+        return rows;
+    }
+
     function formatDispatchCSV(rows) {
-        const headers = ['DRIVER_NAME', 'ZONE(s)_ASSIGNED', 'VAN', 'TASK_FOCUS'];
+        const headers = ['DRIVER_NAME', 'ZONE(s)_ASSIGNED', 'VAN', 'TASK_FOCUS', 'STATUS', 'NOTES'];
         const lines = [headers.join(',')];
         rows.forEach(r => {
             lines.push(headers.map(h => escapeCsvCell(r[h])).join(','));
         });
         return lines.join('\n');
-    }
-
-    function formatDispatchJSON(rows) {
-        return JSON.stringify(rows, null, 2);
     }
 
     function openExportDispatchModal() {
@@ -5294,15 +5375,26 @@ function setCommandCenterMobileTab(mode) {
         const previewEl = document.getElementById('exp-preview');
         const statusEl = document.getElementById('exp-status');
 
+        const dispatchedCount = rows.filter(r => r.STATUS === 'Dispatched').length;
+        const callOffCount = rows.length - dispatchedCount;
+
         if (statusEl) statusEl.style.display = 'none';
-        if (countEl) countEl.innerText = `${rows.length} assigned driver${rows.length === 1 ? '' : 's'} currently out`;
+        if (countEl) {
+            countEl.innerText = callOffCount > 0
+                ? `${dispatchedCount} dispatched • ${callOffCount} call-off${callOffCount === 1 ? '' : 's'} (${rows.length} total)`
+                : `${dispatchedCount} assigned driver${dispatchedCount === 1 ? '' : 's'} currently out`;
+        }
         if (previewEl) {
             previewEl.value = rows.length > 0
                 ? formatDispatchCSV(rows)
-                : 'No drivers are currently dispatched.';
+                : 'No drivers are currently dispatched or marked absent.';
         }
 
         openStackModal('export-dispatch-modal');
+    }
+
+    function formatDispatchJSON(rows) {
+        return JSON.stringify(rows, null, 2);
     }
 
     function copyTextToClipboard(text, onDone) {

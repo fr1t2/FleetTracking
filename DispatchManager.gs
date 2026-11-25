@@ -275,10 +275,9 @@ function queryShiftHistory(filters) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const dSheet = ss.getSheetByName('Deployments');
-    if (!dSheet || dSheet.getLastRow() <= 1) return [];
-
-    const data = dSheet.getDataRange().getValues();
+    const aSheet = ss.getSheetByName('Attendance_Log');
     const tz = Session.getScriptTimeZone();
+
     const mode = (filters && filters.mode) || 'day';
     const targetDate = (filters && filters.date) || '';
     const targetShift = (filters && filters.shift) || 'All';
@@ -293,67 +292,139 @@ function queryShiftHistory(filters) {
     }
 
     const results = [];
-    for (let i = 1; i < data.length; i++) {
-      const r = data[i];
-      if (!r[0]) continue;
-      while (r.length < 30) r.push('');
 
-      const rDate = (r[1] instanceof Date)
-        ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd')
-        : String(r[1] || '').split(' ')[0].trim();
-      const rShift = String(r[2] || '').trim();
-      const tech = String(r[5] || '').trim();
-      const coDriver = String(r[14] || '').trim();
+    // 1. Read Dispatched Shifts from Deployments
+    if (dSheet && dSheet.getLastRow() > 1) {
+      const data = dSheet.getDataRange().getValues();
+      for (let i = 1; i < data.length; i++) {
+        const r = data[i];
+        if (!r[0]) continue;
+        while (r.length < 30) r.push('');
 
-      if (mode === 'day') {
-        if (targetDate && rDate !== targetDate) continue;
-        if (targetShift !== 'All' && rShift.toLowerCase() !== targetShift.toLowerCase()) continue;
-      } else if (mode === 'driver') {
-        if (!targetDriver) continue;
-        const matchPrimary = tech.toLowerCase() === targetDriver;
-        const matchCo = coDriver.toLowerCase() === targetDriver;
-        if (!matchPrimary && !matchCo) continue;
-        if (cutoffDateStr && rDate < cutoffDateStr) continue;
+        const rDate = (r[1] instanceof Date)
+          ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd')
+          : String(r[1] || '').split(' ')[0].trim();
+        const rShift = String(r[2] || '').trim();
+        const tech = String(r[5] || '').trim();
+        const coDriver = String(r[14] || '').trim();
+
+        if (mode === 'day') {
+          if (targetDate && rDate !== targetDate) continue;
+          if (targetShift !== 'All' && rShift.toLowerCase() !== targetShift.toLowerCase()) continue;
+        } else if (mode === 'driver') {
+          if (!targetDriver) continue;
+          const matchPrimary = tech.toLowerCase() === targetDriver;
+          const matchCo = coDriver.toLowerCase() === targetDriver;
+          if (!matchPrimary && !matchCo) continue;
+          if (cutoffDateStr && rDate < cutoffDateStr) continue;
+        }
+
+        const tOut = (r[10] instanceof Date) ? Utilities.formatDate(r[10], tz, 'hh:mm a') : String(r[10] || '—');
+        const tIn = (r[11] instanceof Date) ? Utilities.formatDate(r[11], tz, 'hh:mm a') : String(r[11] || '');
+
+        const tgtPairs = [
+          ['DM', r[21]], ['ER', r[22]], ['IB', r[23]], ['ID', r[24]],
+          ['LB', r[25]], ['OF', r[26]], ['RT', r[27]], ['TK', r[28]]
+        ].filter(p => String(p[1] || '').trim() !== '' && String(p[1]) !== '0')
+         .map(p => `${p[0]}:${p[1]}`);
+
+        results.push({
+          recordType: 'dispatch',
+          id: String(r[0] || ''),
+          date: rDate,
+          shift: rShift || 'Unassigned',
+          vehicle: String(r[3] || '').trim(),
+          rentalId: String(r[4] || '').trim(),
+          tech: tech,
+          coDriver: coDriver,
+          role: String(r[29] || 'Technician').trim(),
+          isTraining: String(r[15] || '').trim() === 'Yes',
+          zone: String(r[6] || '').trim(),
+          goals: String(r[7] || '').trim(),
+          batteryOut: String(r[8] || '').trim(),
+          batteryIn: String(r[17] || '').trim(),
+          status: String(r[9] || '').trim(),
+          timeOut: tOut,
+          timeIn: tIn || 'Active',
+          eKey: String(r[16] || '').trim(),
+          instructions: String(r[19] || '').trim(),
+          checkInNotes: String(r[20] || '').trim(),
+          targets: tgtPairs.join(' ')
+        });
+      }
+    }
+
+    // 2. Read Call-Offs / Absences from Attendance_Log (resolve latest state per date + tech)
+    if (aSheet && aSheet.getLastRow() > 1) {
+      const aData = aSheet.getDataRange().getValues();
+      const absenceMap = {};
+
+      for (let i = 1; i < aData.length; i++) {
+        const r = aData[i];
+        if (!r[0] || !r[2]) continue;
+
+        const rDate = (r[0] instanceof Date)
+          ? Utilities.formatDate(r[0], tz, 'yyyy-MM-dd')
+          : String(r[0] || '').split(' ')[0].trim();
+        const techName = String(r[2] || '').trim();
+        const rShift = String(r[3] || '').trim();
+        const status = String(r[4] || '').trim();
+        const notes = String(r[5] || '').trim();
+        const key = `${rDate}||${techName.toLowerCase()}`;
+
+        if (status.toLowerCase().includes('reverted')) {
+          delete absenceMap[key];
+        } else {
+          absenceMap[key] = {
+            recordType: 'absence',
+            id: 'ABS-' + i,
+            date: rDate,
+            shift: rShift || 'Unassigned',
+            vehicle: '',
+            rentalId: '',
+            tech: techName,
+            coDriver: '',
+            role: 'Call-Off',
+            isTraining: false,
+            zone: '',
+            goals: status,
+            batteryOut: '',
+            batteryIn: '',
+            status: status,
+            timeOut: '—',
+            timeIn: '—',
+            eKey: '',
+            instructions: notes,
+            checkInNotes: '',
+            targets: ''
+          };
+        }
       }
 
-      const tOut = (r[10] instanceof Date) ? Utilities.formatDate(r[10], tz, 'hh:mm a') : String(r[10] || '—');
-      const tIn = (r[11] instanceof Date) ? Utilities.formatDate(r[11], tz, 'hh:mm a') : String(r[11] || '');
-
-      // Collect any non-empty action targets into a compact string
-      const tgtPairs = [
-        ['DM', r[21]], ['ER', r[22]], ['IB', r[23]], ['ID', r[24]],
-        ['LB', r[25]], ['OF', r[26]], ['RT', r[27]], ['TK', r[28]]
-      ].filter(p => String(p[1] || '').trim() !== '' && String(p[1]) !== '0')
-       .map(p => `${p[0]}:${p[1]}`);
-
-      results.push({
-        id: String(r[0] || ''),
-        date: rDate,
-        shift: rShift || 'Unassigned',
-        vehicle: String(r[3] || '').trim(),
-        rentalId: String(r[4] || '').trim(),
-        tech: tech,
-        coDriver: coDriver,
-        isTraining: String(r[15] || '').trim() === 'Yes',
-        zone: String(r[6] || '').trim(),
-        goals: String(r[7] || '').trim(),
-        batteryOut: String(r[8] || '').trim(),
-        batteryIn: String(r[17] || '').trim(),
-        status: String(r[9] || '').trim(),
-        timeOut: tOut,
-        timeIn: tIn || 'Active',
-        eKey: String(r[16] || '').trim(),
-        instructions: String(r[19] || '').trim(),
-        checkInNotes: String(r[20] || '').trim(),
-        role: String(r[29] || 'Technician').trim(),
-        targets: tgtPairs.join(' ')
+      Object.values(absenceMap).forEach(abs => {
+        if (mode === 'day') {
+          if (targetDate && abs.date !== targetDate) return;
+          if (targetShift !== 'All' && abs.shift.toLowerCase() !== targetShift.toLowerCase()) return;
+        } else if (mode === 'driver') {
+          if (!targetDriver || abs.tech.toLowerCase() !== targetDriver) return;
+          if (cutoffDateStr && abs.date < cutoffDateStr) return;
+        }
+        results.push(abs);
       });
     }
 
-    // Newest first for driver history; chronological by shift/van for day view
+    // Sort newest first in driver history; dispatches before absences in day view
     if (mode === 'driver') {
-      results.reverse();
+      results.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    } else {
+      results.sort((a, b) => {
+        const typeA = a.recordType === 'absence' ? 1 : 0;
+        const typeB = b.recordType === 'absence' ? 1 : 0;
+        if (typeA !== typeB) return typeA - typeB;
+        return (a.tech || '').localeCompare(b.tech || '', undefined, { sensitivity: 'base' });
+      });
     }
+
     return results;
   } catch (err) {
     throw new Error('Failed to load shift history: ' + err.message);
