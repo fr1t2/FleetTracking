@@ -21,49 +21,75 @@ function getDashboardState() {
     const cSheet = ss.getSheetByName('_Config');
     
     const zones = [];
-    const issueCategories = []; 
+    const issueCategories = [];
     const rentalAgencies = [];
-    const vehicleTypes = []; 
-    
+    const vehicleTypes = [];
+    const dispatchFocusOptions = [];
+    const shiftOptions = [];
+    const vehicleStatusOptions = [];
+
     const configMap = {};
     if (cSheet && cSheet.getLastRow() > 1) {
       const cData = cSheet.getDataRange().getValues();
+      const headers = cData[0].map(h => String(h || '').trim().toLowerCase());
+
+      const findCol = (patterns, fallbackIdx) => {
+        const idx = headers.findIndex(h => patterns.some(p => h.includes(p)));
+        return idx > -1 ? idx : fallbackIdx;
+      };
+
+      const colShift  = findCol(['shift option'], 3);                    // Col D
+      const colZone   = findCol(['zone'], 4);                            // Col E
+      const colIssue  = findCol(['oos reason', 'issue cat'], 5);         // Col F
+      const colVStat  = findCol(['vehicle status'], 6);                  // Col G
+      const colFocus  = findCol(['dispatch focus', 'shift focus'], 7);   // Col H
+      const colAgency = findCol(['rental agenc', 'owner', 'agency'], 8); // Col I
+      const colVType  = findCol(['vehicle type'], 10);                   // Col K
+
+      const pushUnique = (arr, val) => {
+        const clean = String(val || '').trim();
+        if (clean && !arr.some(x => x.toLowerCase() === clean.toLowerCase())) {
+          arr.push(clean);
+        }
+      };
+
+      let normalZones = [];
+      let ozGroups = [];
+
       for (let i = 1; i < cData.length; i++) {
-        const cfgKey = String(cData[i][0] || '').trim();
-        if (cfgKey) configMap[cfgKey] = cData[i][1];
-        if (cData[i][4]) zones.push(String(cData[i][4]).trim()); 
-        if (cData[i][5]) issueCategories.push(String(cData[i][5]).trim()); 
-        if (cData[i][8]) rentalAgencies.push(String(cData[i][8]).trim()); 
-        if (cData[i][10]) vehicleTypes.push(String(cData[i][10]).trim()); 
+        const row = cData[i];
+        const cfgKey = String(row[0] || '').trim();
+        if (cfgKey) configMap[cfgKey] = row[1];
+
+        if (colShift  < row.length) pushUnique(shiftOptions, row[colShift]);
+        if (colIssue  < row.length) pushUnique(issueCategories, row[colIssue]);
+        if (colVStat  < row.length) pushUnique(vehicleStatusOptions, row[colVStat]);
+        if (colFocus  < row.length) pushUnique(dispatchFocusOptions, row[colFocus]);
+        if (colAgency < row.length) pushUnique(rentalAgencies, row[colAgency]);
+        if (colVType  < row.length) pushUnique(vehicleTypes, row[colVType]);
+
+        if (colZone < row.length) {
+          const z = String(row[colZone] || '').trim();
+          if (z && z.toLowerCase() !== 'all zones') {
+            if (/\bOZ\b/i.test(z) || z.toUpperCase().includes('OZ GROUP')) {
+              pushUnique(ozGroups, z);
+            } else {
+              pushUnique(normalZones, z);
+            }
+          }
+        }
       }
+
+      const natSort = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+      normalZones.sort(natSort);
+      ozGroups.sort(natSort);
+      zones.push('All Zones', ...normalZones, ...ozGroups);
     }
 
     const rawBattMatch = String(configMap['Require_Battery_Match'] || '').trim().toLowerCase();
     const config = {
       requireBatteryMatch: rawBattMatch === 'true' || rawBattMatch === 'yes'
     };
-
-    // 1. Fetch & Sort Config Zones ("All Zones" first, standard zones A-Z, OZ groups last)
-    let normalZones = [];
-    let ozGroups = [];
-    if (cSheet && cSheet.getLastRow() > 1) {
-      const cData = cSheet.getDataRange().getValues();
-      for (let i = 1; i < cData.length; i++) {
-        const z = String(cData[i][4] || '').trim();
-        if (!z || z.toLowerCase() === 'all zones') continue;
-        if (/\bOZ\b/i.test(z) || z.toUpperCase().includes('OZ GROUP')) {
-          ozGroups.push(z);
-        } else {
-          normalZones.push(z);
-        }
-      }
-    }
-    const natSort = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
-    normalZones.sort(natSort);
-    ozGroups.sort(natSort);
-    zones.length = 0;
-    zones.push('All Zones', ...normalZones, ...ozGroups); 
-    
 
     // 2. Fetch Vehicles
     const vehicles = [];
@@ -307,7 +333,9 @@ function getDashboardState() {
 
     return JSON.stringify({ 
         vehicles, techs, incidents, deployments, zones, 
-        issueCategories, rentalAgencies, vehicleTypes, config, restrictions 
+        issueCategories, rentalAgencies, vehicleTypes,
+        dispatchFocusOptions, shiftOptions, vehicleStatusOptions,
+        config, restrictions 
     });
   } catch (err) {
     throw new Error("Backend Crash: " + err.message);

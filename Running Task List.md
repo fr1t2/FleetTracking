@@ -1,3 +1,9 @@
+## 11-25
+
+- read full list of dispatch focus options
+- expand config function to system
+- Check for all things at the end of shift, tools, add report van issue
+- 
 
 ## 11-24
 

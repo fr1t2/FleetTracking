@@ -2375,7 +2375,7 @@
           const coDriverHtml = (dep && dep.coDriver) ? ` <span style="font-size:11px; color:var(--text-muted); font-weight:600;">+ ${dep.coDriver}</span>` : '';
           
           subText = `<div><div style="font-weight:700; color:var(--dispatched);">👤 ${primaryDriver}${coDriverHtml}</div><div class="card-tag-row">${rolePill}${taskPill}</div></div>`;
-          
+
           let rawZone = v.zone || '';
           let displayZone = '';
           if (rawZone && rawZone !== '—') {
@@ -2439,6 +2439,25 @@
       document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
       document.getElementById('tab-' + tab).classList.add('active');
     }
+
+
+    function buildFocusOptionsHtml(selectedVal = '') {
+      const list = (globalState && globalState.dispatchFocusOptions && globalState.dispatchFocusOptions.length > 0)
+        ? [...globalState.dispatchFocusOptions]
+        : ['Battery Swap', 'Rebalance', 'Retrieval', 'Standard Route'];
+
+      if (selectedVal && !list.some(item => item.toLowerCase() === selectedVal.toLowerCase())) {
+        list.push(selectedVal);
+      }
+
+      return '<option value="">-- Select --</option>' + list.map(opt => {
+        const safe = opt.replace(/"/g, '&quot;');
+        const sel = (selectedVal && opt.toLowerCase() === selectedVal.toLowerCase()) ? ' selected' : '';
+        return `<option value="${safe}"${sel}>${opt}</option>`;
+      }).join('');
+    }
+
+
 
     function openVanModal(rentalId) {
       const v = globalState.vehicles.find(x => x.rentalId === rentalId);
@@ -2518,13 +2537,14 @@
             </div>
                         <div class="col form-group">
               <label style="font-size:12px; font-weight:700;">Primary Shift Focus</label>
-              <select id="sel-focus" class="form-control">
-                <option value="">-- Select --</option>
-                <option value="Battery Swap">Battery Swap</option>
-                <option value="Rebalance">Rebalance</option>
-                <option value="Retrieval">Retrieval</option>
-                <option value="Standard Route">Standard Route</option>
-              </select>
+              
+                <div class="col form-group">
+                  <label style="font-size:12px; font-weight:700;">Primary Shift Focus</label>
+                  <select id="sel-focus" class="form-control">
+                    ${buildFocusOptionsHtml()}
+                  </select>
+                </div>
+
             </div>
             <div class="col form-group">
               <label style="font-size:12px; font-weight:700;">Battery Out</label>
@@ -3899,7 +3919,13 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
       
       document.getElementById('ed-shift').value = dep.shift || 'First Shift';
       document.getElementById('ed-role').value = dep.role || 'Technician';
-      document.getElementById('ed-focus').value = dep.goals || '';
+      
+      const edFocusEl = document.getElementById('ed-focus');
+      if (edFocusEl) {
+        edFocusEl.innerHTML = buildFocusOptionsHtml(dep.goals || '');
+        edFocusEl.value = dep.goals || '';
+      }
+      
       document.getElementById('ed-battery').value = dep.battery || '';
       document.getElementById('ed-training').checked = dep.isTraining || false;
       document.getElementById('ed-ekey').value = dep.eKey || '';
