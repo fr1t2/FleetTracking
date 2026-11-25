@@ -69,9 +69,10 @@ function processDispatchCheckout(data) {
     rowData[26] = data.tgtOF || '';             // Col AA (26): Offline
     rowData[27] = data.tgtRT || '';             // Col AB (27): Retrieval
     rowData[28] = data.tgtTK || '';             // Col AC (28): Ticket
+    rowData[29] = data.role || 'Technician';    // Col AD (29): Role (Technician / Rover)
 
-    // Ensure array has exactly 29 elements to prevent shifted columns
-    for(let i=0; i<29; i++) { if(rowData[i] === undefined) rowData[i] = ''; }
+    // Ensure array has exactly 30 elements to prevent shifted columns
+    for (let i = 0; i < 30; i++) { if (rowData[i] === undefined) rowData[i] = ''; }
     deploySheet.appendRow(rowData);
 
     // 3. UPDATE TARGET VEHICLE
@@ -200,6 +201,7 @@ function updateDeploymentRecord(data) {
     if (data.tgtOF !== undefined) deploySheet.getRange(dRow, 27).setValue(data.tgtOF);
     if (data.tgtRT !== undefined) deploySheet.getRange(dRow, 28).setValue(data.tgtRT);
     if (data.tgtTK !== undefined) deploySheet.getRange(dRow, 29).setValue(data.tgtTK);
+    if (data.role !== undefined) deploySheet.getRange(dRow, 30).setValue(data.role); // Col AD: Role
 
     // UPDATE VEHICLE SHEET
     const vData = vehicleSheet.getDataRange().getValues();
@@ -294,7 +296,7 @@ function queryShiftHistory(filters) {
     for (let i = 1; i < data.length; i++) {
       const r = data[i];
       if (!r[0]) continue;
-      while (r.length < 29) r.push('');
+      while (r.length < 30) r.push('');
 
       const rDate = (r[1] instanceof Date)
         ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd')
@@ -343,6 +345,7 @@ function queryShiftHistory(filters) {
         eKey: String(r[16] || '').trim(),
         instructions: String(r[19] || '').trim(),
         checkInNotes: String(r[20] || '').trim(),
+        role: String(r[29] || 'Technician').trim(),
         targets: tgtPairs.join(' ')
       });
     }

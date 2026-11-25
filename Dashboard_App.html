@@ -1044,6 +1044,58 @@
         }
     }
 
+/* --- ROLE & TASK PILLS ON VAN CARDS --- */
+    .card-tag-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        margin-top: 5px;
+    }
+    .role-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        font-size: 10px;
+        font-weight: 800;
+        padding: 2px 6px;
+        border-radius: 999px;
+        letter-spacing: 0.2px;
+        white-space: nowrap;
+    }
+    .role-tech {
+        background: rgba(0, 184, 204, 0.14);
+        border: 1px solid rgba(0, 184, 204, 0.4);
+        color: var(--veo-cyan-dark);
+    }
+    .role-rover {
+        background: rgba(175, 82, 222, 0.16);
+        border: 1px solid rgba(175, 82, 222, 0.45);
+        color: #af52de;
+    }
+    .task-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: var(--bg-modal-head);
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+        white-space: nowrap;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    @media (max-width: 768px) {
+        .role-pill, .task-pill {
+            font-size: 9px;
+            padding: 1px 5px;
+        }
+    }
+
   </style>
 </head>
 <body>
@@ -1774,6 +1826,13 @@
           <label style="font-size:12px; font-weight:700;">E-Key Number</label>
           <input type="text" id="ed-ekey" class="form-control" placeholder="e.g. 1234" style="margin-bottom:0;">
         </div>
+        <div class="col form-group">
+          <label style="font-size:12px; font-weight:700;">Role</label>
+          <select id="ed-role" class="form-control" style="margin-bottom:0;">
+            <option value="Technician">🔧 Technician</option>
+            <option value="Rover">🧭 Rover</option>
+          </select>
+        </div>
         <div class="col form-group" style="padding-bottom:12px;">
           <label style="display:flex; align-items:center; gap:6px; font-size:13px; font-weight:700; cursor:pointer;">
             <input type="checkbox" id="ed-training" style="transform:scale(1.2);"> Training Shift
@@ -2124,6 +2183,18 @@
 
 
 
+    function isOzZone(z) {
+        const up = String(z || '').trim().toUpperCase();
+        return up.includes('OZ GROUP') || up.includes('DENVER OZ') || up.includes('DEN OZ') || up.startsWith('OZ ') || up.endsWith(' OZ');
+    }
+
+    function sortZoneList(list) {
+        const natSort = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+        const hasAll = list.some(z => z.toLowerCase() === 'all zones');
+        const normal = list.filter(z => z.toLowerCase() !== 'all zones' && !isOzZone(z)).sort(natSort);
+        const oz = list.filter(z => z.toLowerCase() !== 'all zones' && isOzZone(z)).sort(natSort);
+        return (hasAll ? ['All Zones'] : []).concat(normal, oz);
+    }
 
     // --- LIVE SHIFT METRICS & BULLPEN PAIRING MATH ---
     function computeShiftMetrics() {
@@ -2156,9 +2227,15 @@
             }
         });
 
-        const sortedZones = Array.from(zoneSet).sort((a, b) =>
-            a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
-        );
+        const allStandardZones = (globalState && globalState.zones ? globalState.zones : [])
+            .filter(z => z && z.toLowerCase() !== 'all zones' && !isOzZone(z));
+        const totalStandardZones = allStandardZones.length;
+
+        const sortedZones = sortZoneList(Array.from(zoneSet));
+        const hasAllZones = sortedZones.some(z => z.toLowerCase() === 'all zones');
+        const coveredStandardCount = hasAllZones
+            ? totalStandardZones
+            : sortedZones.filter(z => !isOzZone(z)).length;
 
         // Active (non-absent) drivers waiting in Bullpen
         const activeBullpenCount = (stagedTechs || []).filter(name => {
@@ -2220,7 +2297,7 @@
             <span class="kpi-pill" title="Dispatched vans out of total in-service fleet (Ready + Dispatched)">🚐 Vans: ${m.vansOut}/${m.inServiceVans} Out</span>
             <span class="kpi-pill" title="Total drivers + co-drivers currently dispatched in the field">👥 Field: ${m.techsInField}</span>
             <span class="kpi-pill" title="Total Battery Out across active shifts">🔋 Batt Out: ${m.batteriesOut}</span>
-            <span class="kpi-pill kpi-pill-cyan kpi-zones" title="Covered Zones: ${zonesText}">📍 Zones (${m.sortedZones.length}): ${zonesText}</span>
+            <span class="kpi-pill kpi-pill-cyan kpi-zones" title="Covered Zones (${m.coveredStandardCount}/${m.totalStandardZones}): ${zonesText}">📍 Zones (${m.coveredStandardCount}/${m.totalStandardZones}): ${zonesText}</span>
         `;
 
         const bullpenPillsHtml = `
@@ -2289,12 +2366,15 @@
 
         if (v.status === 'Dispatched') {
           const dep = (globalState.deployments || []).find(d => d.rentalId === v.rentalId && d.status === 'Dispatched');
-          const focusStr = (dep && dep.goals) ? `<div style="font-size:11px; color:var(--veo-cyan-dark); font-weight:700; margin-top:4px;">🎯 ${dep.goals}</div>` : '';
+          const roleVal = (dep && dep.role) ? dep.role : 'Technician';
+          const isRover = roleVal.toLowerCase() === 'rover';
+          const rolePill = `<span class="role-pill ${isRover ? 'role-rover' : 'role-tech'}" title="Shift Role: ${roleVal}">${isRover ? '🧭' : '🔧'} ${roleVal}</span>`;
+          const taskPill = (dep && dep.goals) ? `<span class="task-pill" title="Primary Shift Focus: ${dep.goals}">🎯 ${dep.goals}</span>` : '';
           
           const primaryDriver = dep ? dep.tech : v.driver;
           const coDriverHtml = (dep && dep.coDriver) ? ` <span style="font-size:11px; color:var(--text-muted); font-weight:600;">+ ${dep.coDriver}</span>` : '';
           
-          subText = `<div><div style="font-weight:700; color:var(--dispatched);">👤 ${primaryDriver}${coDriverHtml}</div>${focusStr}</div>`;
+          subText = `<div><div style="font-weight:700; color:var(--dispatched);">👤 ${primaryDriver}${coDriverHtml}</div><div class="card-tag-row">${rolePill}${taskPill}</div></div>`;
           
           let rawZone = v.zone || '';
           let displayZone = '';
@@ -2378,7 +2458,7 @@
         let shiftOpts = ['First Shift', 'Second Shift', 'Third Shift'].map(s => `<option value="${s}">${s}</option>`).join('');
         
         let zoneCheckboxes = (globalState.zones || []).map(z => 
-            `<label class="multi-select-option"><input type="checkbox" value="${z}" onchange="updateZoneDisplay()" style="margin-right:8px; transform:scale(1.2);"> ${z}</label>`
+            `<label class="multi-select-option"><input type="checkbox" value="${z}" onchange="updateZoneDisplay(this)" style="margin-right:8px; transform:scale(1.2);"> ${z}</label>`
         ).join('');
 
         dHtml = `
@@ -2404,6 +2484,13 @@
             <div class="col form-group">
               <label style="font-size:12px; font-weight:700;">Shift</label>
               <select id="sel-shift" class="form-control" style="margin-bottom:0;">${shiftOpts}</select>
+            </div>
+            <div class="col form-group">
+              <label style="font-size:12px; font-weight:700;">Role</label>
+              <select id="sel-role" class="form-control" style="margin-bottom:0;">
+                <option value="Technician" selected>🔧 Technician</option>
+                <option value="Rover">🧭 Rover</option>
+              </select>
             </div>
             <div class="col form-group">
               <label style="font-size:12px; font-weight:700;">E-Key Number</label>
@@ -3663,24 +3750,40 @@
       dd.style.display = (dd.style.display === 'none' || !dd.style.display) ? 'block' : 'none';
     }
     
-    function updateZoneDisplayEdit() {
-      const dd = document.getElementById('ed-zone-dropdown');
-      if(!dd) return;
-      const checkboxes = dd.querySelectorAll('input[type="checkbox"]:checked');
-      const vals = Array.from(checkboxes).map(cb => cb.value);
-      const display = document.getElementById('ed-zone-display-text');
-      
-      if(vals.length === 0) {
-          display.innerText = '-- Select Zones --';
-          display.style.color = 'var(--text-muted)';
-      } else if (vals.length <= 2) {
-          display.innerText = vals.join(', ');
-          display.style.color = 'var(--text-main)';
-      } else {
-          display.innerText = `${vals.length} Zones Selected`;
-          display.style.color = 'var(--text-main)';
-      }
+function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
+        const dd = document.getElementById(dropdownId);
+        if (!dd) return;
+        const allCbs = Array.from(dd.querySelectorAll('input[type="checkbox"]'));
+        const allZonesCb = allCbs.find(cb => cb.value.toLowerCase() === 'all zones');
+
+        if (changedCb && allZonesCb) {
+            if (changedCb === allZonesCb && allZonesCb.checked) {
+                allCbs.forEach(cb => { if (cb !== allZonesCb) cb.checked = false; });
+            } else if (changedCb !== allZonesCb && changedCb.checked) {
+                allZonesCb.checked = false;
+            }
+        }
+
+        const vals = allCbs.filter(cb => cb.checked).map(cb => cb.value);
+        const display = document.getElementById(displayId);
+        if (!display) return;
+
+        if (vals.length === 0) {
+            display.innerText = '-- Select Zones --';
+            display.style.color = 'var(--text-muted)';
+        } else if (vals.length <= 2) {
+            display.innerText = vals.join(', ');
+            display.style.color = 'var(--text-main)';
+        } else {
+            display.innerText = `${vals.length} Zones Selected`;
+            display.style.color = 'var(--text-main)';
+        }
     }
+
+    function updateZoneDisplay(cb) { syncZoneDropdownSelection('zone-dropdown', 'zone-display-text', cb); }
+    function updateZoneDisplayEdit(cb) { syncZoneDropdownSelection('ed-zone-dropdown', 'ed-zone-display-text', cb); }
+    function updateZoneDisplayTechAction(cb) { syncZoneDropdownSelection('ta-zone-dropdown', 'ta-zone-display-text', cb); }
+
 
     function searchDriverEdit(type) {
       const inputId = type === 'primary' ? 'ed-live-driver-search' : 'ed-live-codriver-search';
@@ -3783,7 +3886,7 @@
       const zoneSel = document.getElementById('ed-zone-dropdown');
       if (zoneSel) {
           zoneSel.innerHTML = (globalState.zones || []).map(z => 
-              `<label class="multi-select-option"><input type="checkbox" value="${z}" onchange="updateZoneDisplayEdit()" style="margin-right:8px; transform:scale(1.2);"> ${z}</label>`
+              `<label class="multi-select-option"><input type="checkbox" value="${z}" onchange="updateZoneDisplayEdit(this)" style="margin-right:8px; transform:scale(1.2);"> ${z}</label>`
           ).join('');
           
           const activeZones = (dep.zone || '').split(',').map(z => z.trim());
@@ -3795,6 +3898,7 @@
       }
       
       document.getElementById('ed-shift').value = dep.shift || 'First Shift';
+      document.getElementById('ed-role').value = dep.role || 'Technician';
       document.getElementById('ed-focus').value = dep.goals || '';
       document.getElementById('ed-battery').value = dep.battery || '';
       document.getElementById('ed-training').checked = dep.isTraining || false;
@@ -3835,7 +3939,8 @@
         goals: document.getElementById('ed-focus').value,
         batteryTarget: document.getElementById('ed-battery').value.trim() !== '' ? document.getElementById('ed-battery').value.trim() : '0',
         dispatchNotes: document.getElementById('ed-notes').value,
-        
+        role: document.getElementById('ed-role') ? document.getElementById('ed-role').value : 'Technician',
+
         tgtDM: document.getElementById('ed-tgt-dm').value,
         tgtER: document.getElementById('ed-tgt-er').value,
         tgtIB: document.getElementById('ed-tgt-ib').value,
@@ -3858,6 +3963,7 @@
           d.shift = payload.shift;
           d.isTraining = payload.isTraining;
           d.eKey = payload.eKey;
+          d.role = payload.role;
           d.dispatchNotes = payload.dispatchNotes;
       }
       
@@ -3918,7 +4024,8 @@
         workZone: workZone,
                 goals: document.getElementById('sel-focus') ? document.getElementById('sel-focus').value : '',
         batteryTarget: (document.getElementById('sel-battery') && document.getElementById('sel-battery').value.trim() !== '') ? document.getElementById('sel-battery').value.trim() : '0',        dispatchNotes: document.getElementById('sel-notes').value,
-        
+        role: document.getElementById('sel-role') ? document.getElementById('sel-role').value : 'Technician',
+
         tgtDM: document.getElementById('tgt-dm').value,
         tgtER: document.getElementById('tgt-er').value,
         tgtIB: document.getElementById('tgt-ib').value,
@@ -3960,6 +4067,7 @@
           zone: payload.workZone, 
           goals: payload.goals, 
           status: 'Dispatched', 
+          role: payload.role,
           departureTime: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) 
       });
       
@@ -4100,24 +4208,9 @@
       dd.style.display = (dd.style.display === 'none' || !dd.style.display) ? 'block' : 'none';
     }
     
-    function updateZoneDisplay() {
-      const dd = document.getElementById('zone-dropdown');
-      const checkboxes = dd.querySelectorAll('input[type="checkbox"]:checked');
-      const vals = Array.from(checkboxes).map(cb => cb.value);
-      const display = document.getElementById('zone-display-text');
-      
-      if(vals.length === 0) {
-          display.innerText = '-- Select Zones --';
-          display.style.color = 'var(--text-muted)';
-      } else if (vals.length <= 2) {
-          display.innerText = vals.join(', ');
-          display.style.color = 'var(--text-main)';
-      } else {
-          display.innerText = `${vals.length} Zones Selected`;
-          display.style.color = 'var(--text-main)';
-      }
-    }
-     
+
+
+
     document.addEventListener('click', function(e) {
       document.querySelectorAll('.multi-select-container').forEach(container => {
         if (!container.contains(e.target)) {
@@ -4371,7 +4464,7 @@ function setCommandCenterMobileTab(mode) {
         if (zDropdown) {
             zDropdown.style.display = 'none';
             zDropdown.innerHTML = (globalState.zones || []).map(z => 
-                `<label class="multi-select-option"><input type="checkbox" value="${z}" onchange="updateZoneDisplayTechAction()" style="margin-right:8px; transform:scale(1.2);"> ${z}</label>`
+                `<label class="multi-select-option"><input type="checkbox" value="${z}" onchange="updateZoneDisplayTechAction(this)" style="margin-right:8px; transform:scale(1.2);"> ${z}</label>`
             ).join('');
             
             const activeZones = (t.stagedInfo && t.stagedInfo.zone)
@@ -4481,23 +4574,7 @@ function setCommandCenterMobileTab(mode) {
         dd.style.display = (dd.style.display === 'none' || !dd.style.display) ? 'block' : 'none';
     }
 
-    function updateZoneDisplayTechAction() {
-        const dd = document.getElementById('ta-zone-dropdown');
-        if (!dd) return;
-        const vals = Array.from(dd.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value);
-        const display = document.getElementById('ta-zone-display-text');
-        
-        if (vals.length === 0) {
-            display.innerText = '-- Select Zones --';
-            display.style.color = 'var(--text-muted)';
-        } else if (vals.length <= 2) {
-            display.innerText = vals.join(', ');
-            display.style.color = 'var(--text-main)';
-        } else {
-            display.innerText = `${vals.length} Zones Selected`;
-            display.style.color = 'var(--text-main)';
-        }
-    }
+
 
     function saveTechZone() {
         const tName = document.getElementById('ta-tech-name').value;
@@ -4784,7 +4861,11 @@ function setCommandCenterMobileTab(mode) {
                 const dep = (globalState.deployments || []).find(d => d.rentalId === v.rentalId && d.status === 'Dispatched');
                 const primaryDriver = dep ? dep.tech : v.driver;
                 const coDriverHtml = (dep && dep.coDriver) ? ` & ${dep.coDriver}` : '';
-                subText = `<div style="font-weight:700; color:var(--dispatched); font-size:12px; margin-top:8px;">👤 ${primaryDriver}${coDriverHtml}</div>`;
+                const roleVal = (dep && dep.role) ? dep.role : 'Technician';
+                const isRover = roleVal.toLowerCase() === 'rover';
+                const rolePill = `<span class="role-pill ${isRover ? 'role-rover' : 'role-tech'}" title="Shift Role: ${roleVal}">${isRover ? '🧭' : '🔧'} ${roleVal}</span>`;
+                const taskPill = (dep && dep.goals) ? `<span class="task-pill" title="Primary Shift Focus: ${dep.goals}">🎯 ${dep.goals}</span>` : '';
+                subText = `<div><div style="font-weight:700; color:var(--dispatched); font-size:12px; margin-top:6px;">👤 ${primaryDriver}${coDriverHtml}</div><div class="card-tag-row">${rolePill}${taskPill}</div></div>`;
             } else if (v.status === 'Decommissioned') {
                 subText = `<div style="font-size:11px; color:var(--text-muted); font-weight:700; margin-top:8px;">🛑 RETIRED</div>`;
             } else {

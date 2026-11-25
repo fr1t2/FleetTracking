@@ -43,26 +43,27 @@ function getDashboardState() {
       requireBatteryMatch: rawBattMatch === 'true' || rawBattMatch === 'yes'
     };
 
-    // 1. Fetch Config Zones
-    const cfg = { zones: [] };
+    // 1. Fetch & Sort Config Zones ("All Zones" first, standard zones A-Z, OZ groups last)
+    let normalZones = [];
+    let ozGroups = [];
     if (cSheet && cSheet.getLastRow() > 1) {
       const cData = cSheet.getDataRange().getValues();
-      let normalZones = [];
-      let ozGroups = [];
       for (let i = 1; i < cData.length; i++) {
         const z = String(cData[i][4] || '').trim();
-        if (z) {
-          if (z.toUpperCase().includes('DENVER OZ') || z.toUpperCase().includes('DEN OZ')) {
-            ozGroups.push(z);
-          } else {
-            normalZones.push(z);
-          }
+        if (!z || z.toLowerCase() === 'all zones') continue;
+        if (/\bOZ\b/i.test(z) || z.toUpperCase().includes('OZ GROUP')) {
+          ozGroups.push(z);
+        } else {
+          normalZones.push(z);
         }
       }
-      normalZones.sort();
-      ozGroups.sort();
-      cfg.zones = normalZones.concat(ozGroups); 
     }
+    const natSort = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+    normalZones.sort(natSort);
+    ozGroups.sort(natSort);
+    zones.length = 0;
+    zones.push('All Zones', ...normalZones, ...ozGroups); 
+    
 
     // 2. Fetch Vehicles
     const vehicles = [];
@@ -217,7 +218,7 @@ function getDashboardState() {
       const startRow = Math.max(1, dData.length - 200); 
       for (let i = startRow; i < dData.length; i++) {
         const r = dData[i];
-        while (r.length < 29) r.push(''); 
+        while (r.length < 30) r.push(''); 
         if (!r[0]) continue;
         
         let depDate = (r[1] instanceof Date) ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd') : String(r[1] || '').split(' ')[0];
@@ -241,6 +242,7 @@ function getDashboardState() {
           isTraining: String(r[15] || '') === 'Yes',
           eKey: String(r[16] || ''),
           dispatchNotes: String(r[19] || ''),
+          role: String(r[29] || 'Technician').trim()
         });
       }
     }
