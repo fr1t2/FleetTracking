@@ -357,35 +357,39 @@ function unretireVehicle(data) {
     for (let i = 1; i < vData.length; i++) {
       if (String(vData[i][1]).trim().toLowerCase() === String(data.rentalId).trim().toLowerCase()) {
         const row = i + 1;
-        
+
         vSheet.getRange(row, 10).setValue('Warehouse (Ready)');
-        
-        if (data.vanName) vSheet.getRange(row, 1).setValue(data.vanName);
-        if (data.owner) vSheet.getRange(row, 3).setValue(data.owner);
-        if (data.makeModel) vSheet.getRange(row, 4).setValue(data.makeModel);
-        if (data.type) vSheet.getRange(row, 21).setValue(data.type);
-        if (data.vin) vSheet.getRange(row, 5).setValue(data.vin);
-        if (data.licensePlate) vSheet.getRange(row, 6).setValue(data.licensePlate);
-        if (data.plateExpDate) vSheet.getRange(row, 7).setValue(data.plateExpDate);
+
+        if (data.vanName !== undefined) vSheet.getRange(row, 1).setValue(data.vanName);
+        if (data.owner !== undefined) vSheet.getRange(row, 3).setValue(data.owner);
+        if (data.makeModel !== undefined) vSheet.getRange(row, 4).setValue(data.makeModel);
+        if (data.vin !== undefined) vSheet.getRange(row, 5).setValue(data.vin);
+        if (data.licensePlate !== undefined) vSheet.getRange(row, 6).setValue(data.licensePlate);
+        if (data.plateExpDate !== undefined) vSheet.getRange(row, 7).setValue(data.plateExpDate);
         if (data.samsaraSerial !== undefined) vSheet.getRange(row, 8).setValue(data.samsaraSerial);
         if (data.samsaraLink !== undefined) vSheet.getRange(row, 9).setValue(data.samsaraLink);
-        if (data.coast) vSheet.getRange(row, 20).setValue(data.coast);
-        if (data.addons) vSheet.getRange(row, 16).setValue(data.addons);
-        
+        if (data.serviceNum !== undefined) vSheet.getRange(row, 12).setValue(data.serviceNum);
+        if (data.addons !== undefined) vSheet.getRange(row, 16).setValue(data.addons);
+        if (data.coast !== undefined) vSheet.getRange(row, 20).setValue(data.coast);
+        if (data.type !== undefined) vSheet.getRange(row, 21).setValue(data.type);
+        if (data.lastOil !== undefined) vSheet.getRange(row, 22).setValue(data.lastOil);
+        if (data.lastOilMiles !== undefined) vSheet.getRange(row, 23).setValue(data.lastOilMiles);
+        if (data.lastTires !== undefined) vSheet.getRange(row, 24).setValue(data.lastTires);
+
         const tz = Session.getScriptTimeZone();
         const dateStr = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
-        const unretireLog = `UN-RETIRED (${dateStr}) - Reason: ${data.reason}`;
-        
+        const unretireLog = `UN-RETIRED (${dateStr}) - Reason: ${data.reason} | Samsara Active: ${data.samInstalled ? 'Yes' : 'No'} | Assets Ready: ${data.assetsReady ? 'Yes' : 'No'} | Inspected: ${data.safetyPassed ? 'Yes' : 'No'} | Cleaned: ${data.clean ? 'Yes' : 'No'}`;
+
         const existingNotes = vSheet.getRange(row, 25).getValue();
         vSheet.getRange(row, 25).setValue((existingNotes ? existingNotes + '\n' : '') + unretireLog);
-        
+
         vSheet.getRange(row, 17).setValue(user);
         vSheet.getRange(row, 18).setValue(now);
         break;
       }
     }
-    
-    logAudit('UNRETIRE_VEHICLE', 'Vehicle', data.rentalId, `Re-activated. Reason: ${data.reason}`);
+
+    logAudit('UNRETIRE_VEHICLE', 'Vehicle', data.rentalId, `Reason: ${data.reason}`);
     return { success: true };
   } catch (err) {
     throw new Error('Un-retire failed: ' + err.message);

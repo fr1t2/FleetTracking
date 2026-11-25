@@ -1674,13 +1674,17 @@
     </div>
   </dialog>
   
-  <!-- UN-RETIRE MODAL -->
-  <dialog id="unretire-van-modal" style="max-width: 600px; z-index: 1003;">
-    <div class="modal-head" style="color:var(--ready)">🔄 Bring Back to Service</div>
-    <div style="padding: 24px;">
-      <p style="font-size:13px; color:var(--text-muted); margin-top:0;">Update any missing or changed specs before bringing this van back into the active fleet.</p>
+  <!-- UN-RETIRE / VERIFY VEHICLE MODAL -->
+  <dialog id="unretire-van-modal" style="max-width: 640px; z-index: 1003;">
+    <div class="modal-head" style="color:var(--ready)">
+      <span>🔄 Verify Details &amp; Bring Back to Service</span>
+      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+    </div>
+    <div style="padding: 24px; max-height: 75vh; overflow-y: auto;">
+      <p style="font-size:13px; color:var(--text-muted); margin-top:0;">Verify that all previous vehicle specifications are still accurate and update any changed details before returning this van to the warehouse.</p>
       <form onsubmit="submitUnretireVan(event)">
         <input type="hidden" id="ur_rental_id">
+
         <div class="row">
           <div class="col form-group">
             <label style="font-size:12px; font-weight:700;">Van Name *</label>
@@ -1688,16 +1692,21 @@
           </div>
           <div class="col form-group">
             <label style="font-size:12px; font-weight:700;">Van ID (Read-Only)</label>
-            <input type="text" id="ur_rental_display" class="form-control" disabled style="background:#f1f3f4; color:#5f6368;">
+            <input type="text" id="ur_rental_display" class="form-control" disabled style="background:var(--bg-modal-head); color:var(--text-muted);">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Service / Contract #</label>
+            <input type="text" id="ur_service_num" class="form-control" placeholder="e.g. SV-001">
           </div>
         </div>
+
         <div class="row">
           <div class="col form-group">
             <label style="font-size:12px; font-weight:700;">Owner (Agency)</label>
             <select id="ur_owner" class="form-control"></select>
           </div>
           <div class="col form-group">
-            <label style="font-size:12px; font-weight:700;">Make & Model</label>
+            <label style="font-size:12px; font-weight:700;">Make &amp; Model</label>
             <input type="text" id="ur_model" class="form-control">
           </div>
           <div class="col form-group">
@@ -1705,6 +1714,7 @@
             <select id="ur_type" class="form-control"></select>
           </div>
         </div>
+
         <div class="row">
           <div class="col form-group">
             <label style="font-size:12px; font-weight:700;">VIN</label>
@@ -1719,6 +1729,7 @@
             <input type="date" id="ur_plate_exp" class="form-control">
           </div>
         </div>
+
         <div class="row">
           <div class="col form-group">
             <label style="font-size:12px; font-weight:700;">Samsara Serial #</label>
@@ -1730,21 +1741,51 @@
           </div>
           <div class="col form-group">
             <label style="font-size:12px; font-weight:700;">Coast Enrolled</label>
-             <select id="ur_coast" class="form-control">
-                <option value="Yes">Yes</option>
-                <option value="No">No</option>
-             </select>
+            <select id="ur_coast" class="form-control">
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+            </select>
           </div>
         </div>
-        
+
+        <div class="row">
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Last Oil Date</label>
+            <input type="date" id="ur_oil_date" class="form-control">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Last Oil Miles</label>
+            <input type="number" id="ur_oil_miles" class="form-control" placeholder="e.g. 45000">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Last Tires Date</label>
+            <input type="date" id="ur_tires_date" class="form-control">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700;">Notes &amp; Addons</label>
+          <input type="text" id="ur_notes" class="form-control" placeholder="e.g. Inverter, Shelving, Dents...">
+        </div>
+
+        <div style="background:var(--bg-modal-head); padding:12px; border-radius:8px; border:1px solid var(--border-color); margin-bottom:14px;">
+          <label style="font-size:12px; font-weight:700; margin-bottom:8px; display:block;">Re-Entry Verification Checklist</label>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+            <label style="display:flex; align-items:center; gap:6px; font-size:13px;"><input type="checkbox" id="ur_chk_sam"> Samsara Installed &amp; Active</label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:13px;"><input type="checkbox" id="ur_chk_assets"> Racks / Equipment Ready</label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:13px;"><input type="checkbox" id="ur_chk_insp"> Safety Inspection Passed</label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:13px;"><input type="checkbox" id="ur_chk_clean"> Cleaned &amp; Ready</label>
+          </div>
+        </div>
+
         <div class="form-group" style="padding-top: 12px; border-top: 1px solid var(--border-color); margin-top: 12px;">
           <label style="font-size:12px; font-weight:700;">Reason for Reactivation *</label>
           <input type="text" id="ur_reason" class="form-control" placeholder="e.g. Returned from Penske, repairs completed..." required>
         </div>
-        
+
         <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
           <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
-          <button class="btn btn-success" type="submit">Reactivate Vehicle</button>
+          <button class="btn btn-success" type="submit">Verify &amp; Bring to Warehouse</button>
         </div>
       </form>
     </div>
@@ -2717,6 +2758,9 @@
         `;
         footerHtml += `<button class="btn btn-outline" type="button" onclick="openEditDispatchModal('${dep ? dep.id : ''}')">✏️ Edit Shift</button>`;
         footerHtml += `<button class="btn btn-dark" type="button" onclick="openEndShiftModal('${dep ? dep.id : ''}', '${rentalId}')">🛑 End Shift</button>`;
+      } else if (v.status === 'Decommissioned') {
+        dHtml = `<div style="padding:20px; background:var(--bg-modal-head); border:1px dashed var(--border-color); color:var(--text-muted); border-radius:8px; font-weight:600;">🛑 This vehicle is currently <strong>Retired (Decommissioned)</strong>.<br><span style="font-size:12px; font-weight:normal;">Review and verify all vehicle details before bringing it back into active warehouse inventory.</span></div>`;
+        footerHtml += `<button class="btn btn-success" type="button" onclick="openUnretireModal('${rentalId}')">🔄 Verify &amp; Bring Back to Service</button>`;
       } else {
         dHtml = `<div style="padding:20px; background:rgba(255, 59, 48, 0.1); color:var(--danger); border-radius:8px; font-weight:bold;">⚠️ Vehicle is currently Out of Service.</div>`;
         footerHtml += `<button class="btn btn-success" type="button" onclick="submitCheckIn()">✅ Check In to Warehouse</button>`;
@@ -3729,32 +3773,51 @@
     }
     
     function openUnretireModal(rentalId) {
-      const v = globalState.vehicles.find(x => x.rentalId === rentalId);
-      if(!v) return;
+      const v = (globalState.vehicles || []).find(x => x.rentalId === rentalId);
+      if (!v) return;
+
+      const buildOpts = (list, currentVal, fallback) => {
+        const items = (list && list.length > 0) ? [...list] : [fallback];
+        if (currentVal && !items.some(x => x.toLowerCase() === currentVal.toLowerCase())) {
+          items.push(currentVal);
+        }
+        return items.map(item => `<option value="${item.replace(/"/g, '&quot;')}">${item}</option>`).join('');
+      };
 
       const typeSelect = document.getElementById('ur_type');
-      if (globalState.vehicleTypes) typeSelect.innerHTML = globalState.vehicleTypes.map(t => `<option value="${t}">${t}</option>`).join('');
-      else typeSelect.innerHTML = `<option value="Cargo Van">Cargo Van</option>`;
-      
+      typeSelect.innerHTML = buildOpts(globalState.vehicleTypes, v.type, 'Cargo Van');
+
       const ownerSelect = document.getElementById('ur_owner');
-      if (globalState.rentalAgencies) ownerSelect.innerHTML = globalState.rentalAgencies.map(a => `<option value="${a}">${a}</option>`).join('');
-      else ownerSelect.innerHTML = `<option value="Enterprise">Enterprise</option>`;
+      ownerSelect.innerHTML = buildOpts(globalState.rentalAgencies, v.agency, 'Enterprise');
+
+      const cleanDateVal = (d) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) ? d : '';
 
       document.getElementById('ur_rental_id').value = v.rentalId;
       document.getElementById('ur_rental_display').value = v.rentalId;
       document.getElementById('ur_name').value = v.cleanName || '';
-      if (v.agency) document.getElementById('ur_owner').value = v.agency;
-      if (v.type) document.getElementById('ur_type').value = v.type;
-      
+      document.getElementById('ur_service_num').value = v.serviceNum || '';
+      if (v.agency) ownerSelect.value = v.agency;
+      if (v.type) typeSelect.value = v.type;
+
       document.getElementById('ur_model').value = v.makeModel || '';
       document.getElementById('ur_vin').value = v.vin || '';
       document.getElementById('ur_plate').value = v.plate || '';
-      document.getElementById('ur_plate_exp').value = (v.plateExpDate && v.plateExpDate !== '—') ? v.plateExpDate : '';
+      document.getElementById('ur_plate_exp').value = cleanDateVal(v.plateExpDate);
       document.getElementById('ur_samsara').value = v.samsaraSerial || '';
-      document.getElementById('ur_sam_link').value = v.samsaraLink || '';
+      document.getElementById('ur_sam_link').value = (v.samsaraLink && v.samsaraLink !== 'https://cloud.samsara.com/') ? v.samsaraLink : '';
       document.getElementById('ur_coast').value = (v.coast && v.coast.toString().trim().toLowerCase() === 'yes') ? 'Yes' : 'No';
-      document.getElementById('ur_reason').value = ''; 
-      
+
+      document.getElementById('ur_oil_date').value = cleanDateVal(v.lastOil);
+      document.getElementById('ur_oil_miles').value = (v.lastOilMiles && v.lastOilMiles !== 'N/A') ? v.lastOilMiles : '';
+      document.getElementById('ur_tires_date').value = cleanDateVal(v.lastTires);
+      document.getElementById('ur_notes').value = v.notes || v.addons || '';
+
+      document.getElementById('ur_chk_sam').checked = false;
+      document.getElementById('ur_chk_assets').checked = false;
+      document.getElementById('ur_chk_insp').checked = false;
+      document.getElementById('ur_chk_clean').checked = false;
+      document.getElementById('ur_reason').value = '';
+
       const uvm = document.getElementById('unretire-van-modal');
       uvm.dataset.dirty = 'false';
       openStackModal('unretire-van-modal');
@@ -3762,52 +3825,67 @@
 
     function submitUnretireVan(e) {
       e.preventDefault();
-      
+
       const payload = {
-        rentalId: document.getElementById('ur_rental_id').value, 
+        rentalId: document.getElementById('ur_rental_id').value,
         vanName: document.getElementById('ur_name').value,
-        owner: document.getElementById('ur_owner').value, 
+        serviceNum: document.getElementById('ur_service_num').value,
+        owner: document.getElementById('ur_owner').value,
         makeModel: document.getElementById('ur_model').value,
-        type: document.getElementById('ur_type').value, 
+        type: document.getElementById('ur_type').value,
         vin: document.getElementById('ur_vin').value,
-        licensePlate: document.getElementById('ur_plate').value, 
+        licensePlate: document.getElementById('ur_plate').value,
         plateExpDate: document.getElementById('ur_plate_exp').value,
-        samsaraSerial: document.getElementById('ur_samsara').value, 
+        samsaraSerial: document.getElementById('ur_samsara').value,
         samsaraLink: document.getElementById('ur_sam_link').value,
-        coast: document.getElementById('ur_coast').value, 
+        coast: document.getElementById('ur_coast').value,
+        lastOil: document.getElementById('ur_oil_date').value,
+        lastOilMiles: document.getElementById('ur_oil_miles').value,
+        lastTires: document.getElementById('ur_tires_date').value,
+        addons: document.getElementById('ur_notes').value,
+        samInstalled: document.getElementById('ur_chk_sam').checked,
+        assetsReady: document.getElementById('ur_chk_assets').checked,
+        safetyPassed: document.getElementById('ur_chk_insp').checked,
+        clean: document.getElementById('ur_chk_clean').checked,
         reason: document.getElementById('ur_reason').value
       };
-      
+
       closeCurrentModal();
       const vm = document.getElementById('van-modal');
-      if(vm && vm.open) {
-          vm.dataset.dirty = 'false';
-          vm.close(); 
+      if (vm && vm.open) {
+        vm.dataset.dirty = 'false';
+        vm.close();
       }
-      
+
       const vIdx = globalState.vehicles.findIndex(v => v.rentalId === payload.rentalId);
-      if(vIdx > -1) {
-        globalState.vehicles[vIdx].status = 'Warehouse (Ready)'; 
-        globalState.vehicles[vIdx].cleanName = payload.vanName; 
+      if (vIdx > -1) {
+        globalState.vehicles[vIdx].status = 'Warehouse (Ready)';
+        globalState.vehicles[vIdx].cleanName = payload.vanName;
+        globalState.vehicles[vIdx].serviceNum = payload.serviceNum;
         globalState.vehicles[vIdx].agency = payload.owner;
-        globalState.vehicles[vIdx].makeModel = payload.makeModel; 
+        globalState.vehicles[vIdx].makeModel = payload.makeModel;
         globalState.vehicles[vIdx].type = payload.type;
-        globalState.vehicles[vIdx].vin = payload.vin; 
-        globalState.vehicles[vIdx].plate = payload.licensePlate; 
-        globalState.vehicles[vIdx].plateExpDate = payload.plateExpDate || '—'; 
-        globalState.vehicles[vIdx].samsaraSerial = payload.samsaraSerial || ''; 
-        globalState.vehicles[vIdx].samsaraLink = payload.samsaraLink || ''; 
-        globalState.vehicles[vIdx].coast = payload.coast; 
+        globalState.vehicles[vIdx].vin = payload.vin;
+        globalState.vehicles[vIdx].plate = payload.licensePlate;
+        globalState.vehicles[vIdx].plateExpDate = payload.plateExpDate || '—';
+        globalState.vehicles[vIdx].samsaraSerial = payload.samsaraSerial || '';
+        globalState.vehicles[vIdx].samsaraLink = payload.samsaraLink || 'https://cloud.samsara.com/';
+        globalState.vehicles[vIdx].coast = payload.coast;
+        globalState.vehicles[vIdx].lastOil = payload.lastOil || 'N/A';
+        globalState.vehicles[vIdx].lastOilMiles = payload.lastOilMiles || 'N/A';
+        globalState.vehicles[vIdx].lastTires = payload.lastTires || 'N/A';
+        globalState.vehicles[vIdx].notes = payload.addons;
       }
-      
+
       renderGrid();
-      
+      if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
+
       document.getElementById('global-loader').style.display = 'block';
       google.script.run.withSuccessHandler(loadData)
-        .withFailureHandler(err => { 
-            document.getElementById('global-loader').style.display = 'none'; 
-            showAppAlert("Error: " + err.message); 
-            loadData(); 
+        .withFailureHandler(err => {
+          document.getElementById('global-loader').style.display = 'none';
+          showAppAlert('Error: ' + err.message);
+          loadData();
         })
         .unretireVehicle(payload);
     }
