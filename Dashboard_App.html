@@ -1072,11 +1072,7 @@
       </div>
 
   <div id="main-view">
-    <div id="main-view">
-      <div id="main-kpi-strip" class="kpi-strip"></div>
-      <div class="grid-container" id="fleet-grid"></div>
-    </div>
-
+    <div id="main-kpi-strip" class="kpi-strip"></div>
     <div class="grid-container" id="fleet-grid"></div>
   </div>
 
@@ -1107,6 +1103,7 @@
         </div>
         <div class="grid-container" id="cc-fleet-grid" style="padding:0;"></div>
     </div>
+
     <div class="cc-bottom-pane">
         <div class="cc-pane-header">
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -1118,6 +1115,11 @@
                 <button class="btn btn-primary" onclick="openStageShiftModal()">➕ Stage Shift</button>
             </div>
         </div>
+        <div class="bullpen-track" id="bullpen-track">
+            <div style="color:var(--text-muted); font-size:14px; align-self:center; font-style:italic; padding-left:12px;">No techs staged. Click 'Stage Shift' to build your roster.</div>
+        </div>
+    </div>
+  </div>
 
 
   <!-- 360 VEHICLE MODAL -->
@@ -4684,6 +4686,7 @@ function setCommandCenterMobileTab(mode) {
         const container = document.getElementById('bullpen-track');
         if (stagedTechs.length === 0) {
             container.innerHTML = `<div style="color:var(--text-muted); font-size:14px; align-self:center; font-style:italic; padding-left:24px;">No techs staged. Click 'Stage Upcoming Shift' to build your roster.</div>`;
+            renderShiftMetrics();
             return;
         }
         
