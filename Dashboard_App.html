@@ -131,16 +131,27 @@
         filter: grayscale(100%); 
     }
     
-    .ribbon-warning { 
+    .ribbon-warning,
+    .ribbon-oos { 
         position: absolute; 
         top: 0; 
         right: 0; 
-        background: var(--warning); 
-        color: #000; 
         font-size: 10px; 
         font-weight: 800; 
-        padding: 4px 12px; 
-        border-bottom-left-radius: 8px; 
+        padding: 4px 10px; 
+        border-bottom-left-radius: 8px;
+        max-width: 68%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .ribbon-warning {
+        background: var(--warning); 
+        color: #000; 
+    }
+    .ribbon-oos {
+        background: var(--oos);
+        color: #fff;
     }
 
     /* Native Modal Stacking */
@@ -2269,6 +2280,8 @@
             techsInField,
             batteriesOut,
             sortedZones,
+            coveredStandardCount,
+            totalStandardZones,
             activeBullpenCount,
             doubleUpVans,
             shortageTechs
@@ -2357,9 +2370,22 @@
         if (v.status === 'Out of Service') bClass = 'st-oos';
         if (v.status === 'Decommissioned') bClass = 'st-decom';
         
-        let ribbon = (String(v.safeToDrive) === 'true' && v.status !== 'Decommissioned') 
-            ? '<div class="ribbon-warning">MAINT NEEDED (SAFE)</div>' 
-            : '';
+        let ribbon = '';
+
+        if (v.status !== 'Decommissioned') {
+            const openIncs = (globalState.incidents || []).filter(i => i.rentalId === v.rentalId && !i.dateResolved);
+            const latestInc = openIncs.length > 0 ? openIncs[openIncs.length - 1] : null;
+            const rawReason = latestInc ? (latestInc.desc || latestInc.issue || latestInc.category || '').trim() : '';
+            const safeReason = rawReason.replace(/"/g, '&quot;');
+
+            if (v.status === 'Out of Service') {
+                const label = rawReason ? `OOS: ${rawReason}` : 'OUT OF SERVICE';
+                ribbon = `<div class="ribbon-oos" title="${safeReason || 'Out of Service'}">${label}</div>`;
+            } else if (String(v.safeToDrive) === 'true' || latestInc) {
+                const label = rawReason ? `MAINT: ${rawReason}` : 'MAINT NEEDED (SAFE)';
+                ribbon = `<div class="ribbon-warning" title="Maint Needed (Safe) — ${safeReason || 'Service reported'}">${label}</div>`;
+            }
+        }
         
         let subText = '';
         let zoneRightSide = '';
@@ -5375,7 +5401,7 @@ function setCommandCenterMobileTab(mode) {
           }
       }
       
-      globalState.incidents.unshift({ 
+      globalState.incidents.push({ 
           id: 'temp-' + Date.now(), 
           rentalId: rentalId, 
           severity: payload.severity, 
