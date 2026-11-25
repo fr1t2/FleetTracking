@@ -138,12 +138,9 @@
         right: 0; 
         font-size: 10px; 
         font-weight: 800; 
-        padding: 4px 10px; 
+        padding: 4px 12px; 
         border-bottom-left-radius: 8px;
-        max-width: 68%;
         white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
     }
     .ribbon-warning {
         background: var(--warning); 
@@ -2371,19 +2368,27 @@
         if (v.status === 'Decommissioned') bClass = 'st-decom';
         
         let ribbon = '';
-
         if (v.status !== 'Decommissioned') {
             const openIncs = (globalState.incidents || []).filter(i => i.rentalId === v.rentalId && !i.dateResolved);
-            const latestInc = openIncs.length > 0 ? openIncs[openIncs.length - 1] : null;
-            const rawReason = latestInc ? (latestInc.desc || latestInc.issue || latestInc.category || '').trim() : '';
-            const safeReason = rawReason.replace(/"/g, '&quot;');
+            const tooltipLines = openIncs.length > 0
+                ? [`Open Issues (${openIncs.length}):`, ...openIncs.map(i => {
+                    const detail = (i.desc || i.issue || i.category || 'Service reported').trim();
+                    const datePart = i.dateReported ? ` (${i.dateReported})` : '';
+                    return `• [${i.severity || 'Minor'}] ${detail}${datePart}`;
+                })]
+                : ['No open ticket details recorded.'];
+
+            const safeTooltip = tooltipLines.join('\n')
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/\n/g, '&#10;');
 
             if (v.status === 'Out of Service') {
-                const label = rawReason ? `OOS: ${rawReason}` : 'OUT OF SERVICE';
-                ribbon = `<div class="ribbon-oos" title="${safeReason || 'Out of Service'}">${label}</div>`;
-            } else if (String(v.safeToDrive) === 'true' || latestInc) {
-                const label = rawReason ? `MAINT: ${rawReason}` : 'MAINT NEEDED (SAFE)';
-                ribbon = `<div class="ribbon-warning" title="Maint Needed (Safe) — ${safeReason || 'Service reported'}">${label}</div>`;
+                ribbon = `<div class="ribbon-oos" title="${safeTooltip}">OUT OF SERVICE</div>`;
+            } else if (String(v.safeToDrive) === 'true' || openIncs.length > 0) {
+                ribbon = `<div class="ribbon-warning" title="${safeTooltip}">MAINT NEEDED (SAFE)</div>`;
             }
         }
         
@@ -4903,8 +4908,14 @@ function setCommandCenterMobileTab(mode) {
             if (v.status === 'Out of Service') bClass = 'st-oos';
             if (v.status === 'Decommissioned') bClass = 'st-decom';
             
+            const openIncs = (globalState.incidents || []).filter(i => i.rentalId === v.rentalId && !i.dateResolved);
+            const safeCcTip = (openIncs.length > 0
+                ? openIncs.map(i => `• [${i.severity || 'Minor'}] ${(i.desc || i.issue || i.category || '').trim()}`).join('\n')
+                : 'Maintenance needed')
+                .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '&#10;');
+
             let ribbon = (String(v.safeToDrive) === 'true' && v.status !== 'Decommissioned') 
-                ? '<div class="ribbon-warning">MAINT</div>' 
+                ? `<div class="ribbon-warning" title="${safeCcTip}">MAINT</div>` 
                 : '';
             
             let subText = '';
