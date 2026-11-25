@@ -4389,9 +4389,29 @@ function setCommandCenterMobileTab(mode) {
     };
 
     // --- STAGE SHIFT LOGIC ---
+    let tempStagedSelection = new Set();
+
+    function updateStageSaveButton() {
+        const saveBtn = document.querySelector('#stage-shift-modal .btn-primary');
+        if (saveBtn) {
+            saveBtn.innerText = `Stage Selected Techs (${tempStagedSelection.size})`;
+        }
+    }
+
+    function toggleStageTechSelection(cb) {
+        if (cb.checked) {
+            tempStagedSelection.add(cb.value);
+        } else {
+            tempStagedSelection.delete(cb.value);
+        }
+        updateStageSaveButton();
+    }
+
     function openStageShiftModal() {
         document.getElementById('stage-search').value = '';
+        tempStagedSelection = new Set(stagedTechs);
         renderStageRoster();
+        updateStageSaveButton();
         openStackModal('stage-shift-modal');
     }
 
@@ -4399,8 +4419,12 @@ function setCommandCenterMobileTab(mode) {
         const q = document.getElementById('stage-search').value.toLowerCase();
         const container = document.getElementById('stage-roster-list');
         
-        const currentlyDispatched = (globalState.vehicles || []).filter(v => v.status === 'Dispatched').map(v => v.driver);
-        let available = (globalState.techs || []).filter(t => t.status === 'Available');
+        const currentlyDispatched = (globalState.vehicles || [])
+            .filter(v => v.status === 'Dispatched')
+            .map(v => v.driver || '');
+        let available = (globalState.techs || [])
+            .filter(t => t.status === 'Available')
+            .sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
         
         let html = '';
         available.forEach(t => {
@@ -4409,12 +4433,13 @@ function setCommandCenterMobileTab(mode) {
             const isDispatched = currentlyDispatched.some(d => d.includes(t.name));
             if (isDispatched) return;
             
-            const isChecked = stagedTechs.includes(t.name) ? 'checked' : '';
+            const isChecked = tempStagedSelection.has(t.name) ? 'checked' : '';
+            const safeVal = t.name.replace(/"/g, '&quot;');
             const badgeHTML = getTechBadgesHTML(t);
             
             html += `
                 <label style="border: 1px solid var(--border-color); border-radius: 6px; padding: 12px; cursor: pointer; display: flex; gap: 12px; align-items: flex-start;">
-                    <input type="checkbox" class="stage-cb" value="${t.name}" ${isChecked} style="margin-top: 4px;">
+                    <input type="checkbox" class="stage-cb" value="${safeVal}" ${isChecked} onchange="toggleStageTechSelection(this)" style="margin-top: 4px;">
                     <div>
                         <div style="font-weight: 700; font-size: 14px;">${t.name} <span style="font-weight:normal; color:var(--text-muted); font-size:11px;">(${t.shift || '-'})</span></div>
                         ${badgeHTML}
@@ -4427,24 +4452,29 @@ function setCommandCenterMobileTab(mode) {
     }
     
     function saveStagedShift() {
-        const checkboxes = document.querySelectorAll('.stage-cb');
         const shiftName = document.getElementById('stage-shift-selector').value || 'Upcoming Shift';
+        const prevStaged = new Set(stagedTechs);
         
-        stagedTechs = [];
-        checkboxes.forEach(cb => {
-            if (cb.checked) {
-                stagedTechs.push(cb.value);
-                const t = (globalState.techs || []).find(x => x.name === cb.value);
-                const existingStatus = (t && t.stagedInfo && t.stagedInfo.status)
-                    ? t.stagedInfo.status
-                    : (t && t.todayAttendance ? t.todayAttendance.status : 'Active');
-                const existingZone = (t && t.stagedInfo && t.stagedInfo.zone) ? t.stagedInfo.zone : '';
-                updateLocalTechStagedInfo(cb.value, { shift: shiftName, status: existingStatus, zone: existingZone }, false);
+        stagedTechs = Array.from(tempStagedSelection);
+
+        // Clear local stagedInfo for any tech who was unchecked
+        prevStaged.forEach(name => {
+            if (!tempStagedSelection.has(name)) {
+                updateLocalTechStagedInfo(name, null, false);
             }
+        });
+
+        stagedTechs.forEach(name => {
+            const t = (globalState.techs || []).find(x => x.name === name);
+            const existingStatus = (t && t.stagedInfo && t.stagedInfo.status)
+                ? t.stagedInfo.status
+                : (t && t.todayAttendance ? t.todayAttendance.status : 'Active');
+            const existingZone = (t && t.stagedInfo && t.stagedInfo.zone) ? t.stagedInfo.zone : '';
+            updateLocalTechStagedInfo(name, { shift: shiftName, status: existingStatus, zone: existingZone }, false);
         });
         
         document.querySelector('.cc-bottom-pane h3').innerText = `The Bullpen (${shiftName})`;
-        google.script.run.withFailureHandler(err => console.error(err)).saveStagedTechs({techs: stagedTechs, shift: shiftName});
+        google.script.run.withFailureHandler(err => console.error(err)).saveStagedTechs({ techs: stagedTechs, shift: shiftName });
         
         renderBullpen();
         closeCurrentModal();

@@ -1,4 +1,10 @@
 
+## 11-24
+
+- Van check in / end shift process updates
+- 
+
+
 ## 11-23
 
 ### Tweaks and fixes
