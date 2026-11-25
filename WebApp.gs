@@ -25,15 +25,23 @@ function getDashboardState() {
     const rentalAgencies = [];
     const vehicleTypes = []; 
     
+    const configMap = {};
     if (cSheet && cSheet.getLastRow() > 1) {
       const cData = cSheet.getDataRange().getValues();
       for (let i = 1; i < cData.length; i++) {
+        const cfgKey = String(cData[i][0] || '').trim();
+        if (cfgKey) configMap[cfgKey] = cData[i][1];
         if (cData[i][4]) zones.push(String(cData[i][4]).trim()); 
         if (cData[i][5]) issueCategories.push(String(cData[i][5]).trim()); 
         if (cData[i][8]) rentalAgencies.push(String(cData[i][8]).trim()); 
         if (cData[i][10]) vehicleTypes.push(String(cData[i][10]).trim()); 
       }
     }
+
+    const rawBattMatch = String(configMap['Require_Battery_Match'] || '').trim().toLowerCase();
+    const config = {
+      requireBatteryMatch: rawBattMatch === 'true' || rawBattMatch === 'yes'
+    };
 
     // 1. Fetch Config Zones
     const cfg = { zones: [] };
@@ -296,8 +304,8 @@ function getDashboardState() {
     });
 
     return JSON.stringify({ 
-        vehicles, techs, incidents, deployments, restrictions, zones, 
-        issueCategories, rentalAgencies, vehicleTypes 
+        vehicles, techs, incidents, deployments, zones, 
+        issueCategories, rentalAgencies, vehicleTypes, config, restrictions 
     });
   } catch (err) {
     throw new Error("Backend Crash: " + err.message);

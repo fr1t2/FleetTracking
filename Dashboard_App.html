@@ -973,7 +973,76 @@
         .sh-3col-grid { grid-template-columns: repeat(3, 1fr) !important; gap: 8px !important; }
         .sh-card, .sh-shift-col { break-inside: avoid; border-color: #ccc !important; }
     }
+/* --- COMPACT SHIFT KPI & PAIRING PILLS --- */
+    .kpi-strip {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px 24px 0 24px;
+        max-width: 1800px;
+        margin: 0 auto;
+    }
+    .cc-inline-kpis {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .kpi-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 6px;
+        background: var(--bg-panel);
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+        white-space: nowrap;
+    }
+    .kpi-pill-cyan {
+        background: rgba(0, 184, 204, 0.12);
+        border-color: rgba(0, 184, 204, 0.35);
+        color: var(--veo-cyan-dark);
+    }
+    .kpi-pill-ok {
+        background: rgba(52, 199, 89, 0.14);
+        border-color: rgba(52, 199, 89, 0.35);
+        color: var(--ready);
+    }
+    .kpi-pill-warn {
+        background: rgba(255, 204, 0, 0.2);
+        border-color: rgba(255, 204, 0, 0.55);
+        color: var(--text-main);
+    }
+    .kpi-pill-danger {
+        background: var(--oos);
+        border-color: var(--oos);
+        color: #fff;
+    }
+    .kpi-zones {
+        max-width: 420px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
 
+    @media (max-width: 768px) {
+        .kpi-strip {
+            padding: 6px 8px 0 8px;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .kpi-pill {
+            font-size: 10px;
+            padding: 2px 6px;
+        }
+        .kpi-zones {
+            max-width: none;
+        }
+    }
 
   </style>
 </head>
@@ -1003,6 +1072,11 @@
       </div>
 
   <div id="main-view">
+    <div id="main-view">
+      <div id="main-kpi-strip" class="kpi-strip"></div>
+      <div class="grid-container" id="fleet-grid"></div>
+    </div>
+
     <div class="grid-container" id="fleet-grid"></div>
   </div>
 
@@ -1021,32 +1095,29 @@
     </div>
 
     <div class="cc-top-pane">
-
         <div class="cc-pane-header">
-            <h2 style="margin:0;">Active Fleet</h2>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <h2 style="margin:0;">Active Fleet</h2>
+                <div id="cc-fleet-kpis" class="cc-inline-kpis"></div>
+            </div>
             <div style="display:flex; gap:8px;">
                 <button class="btn btn-outline" onclick="openExportDispatchModal()">📋 Export</button>
                 <button class="btn btn-outline" onclick="openShiftReportModal()">📄 Shift Reports</button>
             </div>
         </div>
-
-
         <div class="grid-container" id="cc-fleet-grid" style="padding:0;"></div>
     </div>
     <div class="cc-bottom-pane">
         <div class="cc-pane-header">
-            <h3 style="margin:0;">The Bullpen (Staged Techs)</h3>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <h3 style="margin:0;">The Bullpen (Staged Techs)</h3>
+                <div id="cc-bullpen-kpis" class="cc-inline-kpis"></div>
+            </div>
             <div class="bullpen-actions">
                 <button class="btn btn-outline" style="color:var(--danger); border-color:var(--danger);" onclick="clearBullpen()">🗑️ Clear</button>
                 <button class="btn btn-primary" onclick="openStageShiftModal()">➕ Stage Shift</button>
             </div>
         </div>
-        <div class="bullpen-track" id="bullpen-track">
-            <!-- Tech cards go here -->
-            <div style="color:var(--text-muted); font-size:14px; align-self:center; font-style:italic; padding-left:12px;">No techs staged. Click 'Stage Shift' to build your roster.</div>
-        </div>
-    </div>
-  </div>
 
 
   <!-- 360 VEHICLE MODAL -->
@@ -1732,7 +1803,7 @@
           </select>
         </div>
         <div class="col form-group">
-          <label style="font-size:12px; font-weight:700;">Battery Target</label>
+          <label style="font-size:12px; font-weight:700;">Battery Out</label>
           <input type="number" id="ed-battery" class="form-control" placeholder="e.g. 30">
         </div>
       </div>
@@ -1952,12 +2023,12 @@
         
         
         <div style="background:rgba(0, 229, 255, 0.05); padding:12px; border-radius:6px; border:1px solid var(--veo-cyan); margin-bottom:16px;">
-           <span style="font-size:12px; font-weight:700; color:var(--text-muted);">Batteries Sent Out: </span>
+           <span style="font-size:12px; font-weight:700; color:var(--text-muted);">Batteries Out: </span>
            <span id="es_batt_out_display" style="font-size:16px; font-weight:800; color:var(--veo-cyan-dark);">0</span>
         </div>
         <div class="row">
           <div class="col form-group">
-            <label style="font-size:12px; font-weight:700;">Batteries In *</label>
+            <label style="font-size:12px; font-weight:700;">Batteries In: </label>
             <input type="number" id="es_batt_in" class="form-control" required placeholder="e.g. 25">
           </div>
           <div class="col form-group">
@@ -2047,6 +2118,131 @@
           lastOpen.close();
         }
       }
+    }
+
+
+
+
+    // --- LIVE SHIFT METRICS & BULLPEN PAIRING MATH ---
+    function computeShiftMetrics() {
+        const vehicles = (globalState && globalState.vehicles) ? globalState.vehicles : [];
+        const deployments = (globalState && globalState.deployments) ? globalState.deployments : [];
+        const techs = (globalState && globalState.techs) ? globalState.techs : [];
+
+        const dispatchedVans = vehicles.filter(v => v.status === 'Dispatched');
+        const readyVans = vehicles.filter(v => v.status === 'Warehouse (Ready)');
+        const inServiceVans = dispatchedVans.length + readyVans.length;
+
+        let techsInField = 0;
+        let batteriesOut = 0;
+        const zoneSet = new Set();
+
+        dispatchedVans.forEach(v => {
+            const dep = deployments.find(d => d.rentalId === v.rentalId && d.status === 'Dispatched');
+            if (dep) {
+                if (dep.tech && dep.tech.trim() && dep.tech !== '—') techsInField++;
+                if (dep.coDriver && dep.coDriver.trim() && dep.coDriver !== '—') techsInField++;
+                const b = parseInt(dep.battery, 10);
+                if (!isNaN(b) && b > 0) batteriesOut += b;
+            } else if (v.driver && v.driver !== '—') {
+                techsInField += v.driver.split('&').map(s => s.trim()).filter(Boolean).length;
+            }
+
+            const rawZone = (dep && dep.zone) ? dep.zone : (v.zone || '');
+            if (rawZone && rawZone !== '—') {
+                rawZone.split(',').map(z => z.trim()).filter(Boolean).forEach(z => zoneSet.add(z));
+            }
+        });
+
+        const sortedZones = Array.from(zoneSet).sort((a, b) =>
+            a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
+        );
+
+        // Active (non-absent) drivers waiting in Bullpen
+        const activeBullpenCount = (stagedTechs || []).filter(name => {
+            const t = techs.find(x => x.name === name);
+            if (!t) return false;
+            const absentStatus = (t.stagedInfo && t.stagedInfo.status && t.stagedInfo.status !== 'Active')
+                ? t.stagedInfo.status
+                : (t.todayAttendance ? t.todayAttendance.status : null);
+            return !absentStatus;
+        }).length;
+
+        // Double-up math (Max 2 techs per vehicle)
+        const readyCount = readyVans.length;
+        const maxSeats = readyCount * 2;
+        let doubleUpVans = 0;
+        let shortageTechs = 0;
+
+        if (activeBullpenCount > readyCount) {
+            if (activeBullpenCount <= maxSeats) {
+                doubleUpVans = activeBullpenCount - readyCount;
+            } else {
+                doubleUpVans = readyCount;
+                shortageTechs = activeBullpenCount - maxSeats;
+            }
+        }
+
+        return {
+            vansOut: dispatchedVans.length,
+            readyVans: readyCount,
+            inServiceVans,
+            techsInField,
+            batteriesOut,
+            sortedZones,
+            activeBullpenCount,
+            doubleUpVans,
+            shortageTechs
+        };
+    }
+
+    function renderShiftMetrics() {
+        if (!globalState) return;
+        const m = computeShiftMetrics();
+        const zonesText = m.sortedZones.length > 0 ? m.sortedZones.join(', ') : 'None';
+
+        // Build Bullpen vs. Ready pairing pill
+        let pairingPill = '';
+        if (m.activeBullpenCount > 0) {
+            if (m.shortageTechs > 0) {
+                pairingPill = `<span class="kpi-pill kpi-pill-danger" title="Max 2 techs per vehicle. Even doubling all ${m.readyVans} ready vans leaves ${m.shortageTechs} tech(s) without a ride.">🚨 Double All (${m.readyVans}) • ${m.shortageTechs} Short</span>`;
+            } else if (m.doubleUpVans > 0) {
+                const soloVans = m.readyVans - m.doubleUpVans;
+                pairingPill = `<span class="kpi-pill kpi-pill-warn" title="${m.doubleUpVans} van(s) need 2 techs and ${soloVans} van(s) run solo so all ${m.activeBullpenCount} bullpen techs have a ride.">👥 Double-Up: ${m.doubleUpVans} van${m.doubleUpVans === 1 ? '' : 's'}</span>`;
+            } else {
+                pairingPill = `<span class="kpi-pill kpi-pill-ok" title="Enough ready vehicles for every bullpen tech to drive solo.">✅ Solo OK (${m.readyVans - m.activeBullpenCount} spare)</span>`;
+            }
+        }
+
+        const fleetPillsHtml = `
+            <span class="kpi-pill" title="Dispatched vans out of total in-service fleet (Ready + Dispatched)">🚐 Vans: ${m.vansOut}/${m.inServiceVans} Out</span>
+            <span class="kpi-pill" title="Total drivers + co-drivers currently dispatched in the field">👥 Field: ${m.techsInField}</span>
+            <span class="kpi-pill" title="Total Battery Out across active shifts">🔋 Batt Out: ${m.batteriesOut}</span>
+            <span class="kpi-pill kpi-pill-cyan kpi-zones" title="Covered Zones: ${zonesText}">📍 Zones (${m.sortedZones.length}): ${zonesText}</span>
+        `;
+
+        const bullpenPillsHtml = `
+            <span class="kpi-pill" title="Active bullpen techs waiting vs Ready vehicles in service">📋 ${m.activeBullpenCount} Tech${m.activeBullpenCount === 1 ? '' : 's'} vs ${m.readyVans} Ready Van${m.readyVans === 1 ? '' : 's'}</span>
+            ${pairingPill}
+        `;
+
+        // 1. Main Dashboard slim strip (includes Bullpen pairing pill when techs are staged)
+        const mainStrip = document.getElementById('main-kpi-strip');
+        if (mainStrip) {
+            mainStrip.innerHTML = fleetPillsHtml + (m.activeBullpenCount > 0 ? bullpenPillsHtml : '');
+        }
+
+        // 2. Command Center Active Fleet header
+        const ccFleetEl = document.getElementById('cc-fleet-kpis');
+        if (ccFleetEl) {
+            ccFleetEl.innerHTML = fleetPillsHtml;
+        }
+
+        // 3. Command Center Bullpen header
+        const ccBullpenEl = document.getElementById('cc-bullpen-kpis');
+        if (ccBullpenEl) {
+            ccBullpenEl.innerHTML = bullpenPillsHtml;
+        }
     }
 
     function renderGrid() {
@@ -2152,6 +2348,7 @@
 
       });
       document.getElementById('fleet-grid').innerHTML = html;
+      renderShiftMetrics();
     }
 
     function switchTab(tab) {
@@ -2241,7 +2438,7 @@
               </select>
             </div>
             <div class="col form-group">
-              <label style="font-size:12px; font-weight:700;">Battery Target</label>
+              <label style="font-size:12px; font-weight:700;">Battery Out</label>
               <input type="number" id="sel-battery" class="form-control" placeholder="e.g. 30">
             </div>
           </div>
@@ -2273,7 +2470,7 @@
               <div><strong>Out Since:</strong> ${dep ? dep.departureTime : 'Unknown'}</div>
               <div><strong>Zone(s):</strong> ${dep ? dep.zone : v.zone}</div>
               <div><strong>Focus:</strong> ${dep ? dep.goals : '—'}</div>
-              <div><strong>Batteries Out:</strong> ${dep ? dep.battery : '0'}</div>
+              <div><strong>Batteries Out: </strong> ${dep ? dep.battery : '0'}</div>
             </div>
           </div>
         `;
@@ -3808,9 +4005,10 @@
       const battIn = parseInt(document.getElementById('es_batt_in').value, 10);
       let notes = document.getElementById('es_notes').value;
       
-      if (battOut !== battIn) {
+      const requireBattMatch = !!(globalState && globalState.config && globalState.config.requireBatteryMatch);
+      if (requireBattMatch && battOut !== battIn) {
          if (!notes || notes.trim() === '') {
-             alert(`Battery Discrepancy! Sent out: ${battOut}, Brought in: ${battIn}. You must provide a reason in the Check-In Notes.`);
+             alert(`Battery Discrepancy! Battery Out: ${battOut}, Battery In: ${battIn}. You must provide a reason in the Check-In Notes.`);
              return;
          }
          notes = `[BATT DISCREPANCY: Out ${battOut} / In ${battIn}] ` + notes;
@@ -4534,6 +4732,7 @@ function setCommandCenterMobileTab(mode) {
             `;
         });
         container.innerHTML = html;
+        renderShiftMetrics();
     }
 
     // --- COMMAND CENTER RENDERING ---
@@ -4889,7 +5088,7 @@ function setCommandCenterMobileTab(mode) {
         window.print();
     }
 
-    
+
 
     // --- EXPORT CURRENT DISPATCH (CSV / JSON TO CLIPBOARD) ---
     function getCurrentDispatchExportRows() {
