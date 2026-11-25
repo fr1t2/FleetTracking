@@ -2031,7 +2031,7 @@
         <div class="row">
           <div class="col form-group">
             <label style="font-size:12px; font-weight:700;">Batteries In: </label>
-            <input type="number" id="es_batt_in" class="form-control" required placeholder="e.g. 25">
+            <input type="number" id="es_batt_in" class="form-control" placeholder="e.g. 25">
           </div>
           <div class="col form-group">
             <label style="font-size:12px; font-weight:700;">E-Key Returned</label>
@@ -3833,7 +3833,7 @@
         eKey: document.getElementById('ed-ekey').value,
         workZone: workZone,
         goals: document.getElementById('ed-focus').value,
-        batteryTarget: document.getElementById('ed-battery').value,
+        batteryTarget: document.getElementById('ed-battery').value.trim() !== '' ? document.getElementById('ed-battery').value.trim() : '0',
         dispatchNotes: document.getElementById('ed-notes').value,
         
         tgtDM: document.getElementById('ed-tgt-dm').value,
@@ -3917,8 +3917,7 @@
         eKey: document.getElementById('sel-ekey').value,
         workZone: workZone,
                 goals: document.getElementById('sel-focus') ? document.getElementById('sel-focus').value : '',
-        batteryTarget: document.getElementById('sel-battery') ? document.getElementById('sel-battery').value : '',
-        dispatchNotes: document.getElementById('sel-notes').value,
+        batteryTarget: (document.getElementById('sel-battery') && document.getElementById('sel-battery').value.trim() !== '') ? document.getElementById('sel-battery').value.trim() : '0',        dispatchNotes: document.getElementById('sel-notes').value,
         
         tgtDM: document.getElementById('tgt-dm').value,
         tgtER: document.getElementById('tgt-er').value,
@@ -4003,8 +4002,11 @@
       if(!depId) return;
       
       const dep = (globalState.deployments || []).find(d => d.id === depId);
-      const battOut = parseInt(dep ? (dep.battery || 0) : 0, 10);
-      const battIn = parseInt(document.getElementById('es_batt_in').value, 10);
+      
+      const battOut = parseInt(dep ? (dep.battery || 0) : 0, 10) || 0;
+      const rawBattIn = document.getElementById('es_batt_in').value.trim();
+      const battIn = rawBattIn === '' ? 0 : (parseInt(rawBattIn, 10) || 0);
+      
       let notes = document.getElementById('es_notes').value;
       
       const requireBattMatch = !!(globalState && globalState.config && globalState.config.requireBatteryMatch);

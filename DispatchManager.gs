@@ -48,7 +48,7 @@ function processDispatchCheckout(data) {
     rowData[5] = data.assignedTech;             // Col F (5): Primary Tech
     rowData[6] = data.workZone;                 // Col G (6): Zone
     rowData[7] = fullGoals;                     // Col H (7): Goals 
-    rowData[8] = data.batteryTarget || '';      // Col I (8): Battery Target
+    rowData[8] = (data.batteryTarget !== '' && data.batteryTarget !== undefined && data.batteryTarget !== null) ? data.batteryTarget : 0; // Col I (8): Battery Out
     rowData[9] = 'Dispatched';                  // Col J (9): Status
     rowData[10] = now;                          // Col K (10): Time Out
     rowData[11] = '';                           // Col L (11): Time In
@@ -149,7 +149,7 @@ function endShift(payload) {
       }
     }
     
-    logAudit('END_SHIFT', 'Deployment', payload.deploymentId, `Returned: ${payload.rentalId} | BattIn: ${payload.batteriesIn || 'N/A'} | Notes: ${payload.checkInNotes || 'None'}`);
+    logAudit('END_SHIFT', 'Deployment', payload.deploymentId, `Returned: ${payload.rentalId} | BattIn: ${payload.batteriesIn !== undefined ? payload.batteriesIn : 0} | Notes: ${payload.checkInNotes || 'None'}`);
     return { success: true };
   } catch (err) {
     throw new Error('End shift failed: ' + err.message);
