@@ -1545,6 +1545,7 @@
       <div id="fva-meta" style="font-size:12px; color:var(--text-muted); margin-bottom:4px;"></div>
 
       <button type="button" class="btn btn-primary" style="width:100%;" onclick="fleetActionEdit()">✏️ Update Van Details</button>
+      <button type="button" id="fva-service-btn" class="btn btn-outline" style="width:100%;" onclick="fleetActionService()">🔧 Log Service Ticket</button>
       <button type="button" id="fva-retire-btn" class="btn btn-danger" style="width:100%;" onclick="fleetActionRetire()">🛑 Retire Vehicle</button>
       <button type="button" id="fva-unretire-btn" class="btn btn-success" style="width:100%; display:none;" onclick="fleetActionUnretire()">🔄 Bring Back to Service</button>
       <button type="button" class="btn btn-outline" style="width:100%;" onclick="closeCurrentModal(); openAddVanModal();">➕ Add New Van</button>
@@ -3460,10 +3461,19 @@
       document.getElementById('fva-meta').innerText = `ID: ${v.rentalId} | Type: ${v.type || 'Cargo Van'} | Status: ${v.status}`;
 
       const isRetired = v.status === 'Decommissioned';
+      document.getElementById('fva-service-btn').style.display = isRetired ? 'none' : 'block';
       document.getElementById('fva-retire-btn').style.display = isRetired ? 'none' : 'block';
       document.getElementById('fva-unretire-btn').style.display = isRetired ? 'block' : 'none';
 
       openStackModal('fleet-van-action-modal');
+    }
+
+    function fleetActionService() {
+      const rentalId = document.getElementById('fva-rental-id').value;
+      const v = (globalState.vehicles || []).find(x => x.rentalId === rentalId);
+      if (!v) return;
+      closeCurrentModal();
+      openLogService(v.rentalId, v.cleanName);
     }
 
     function fleetActionEdit() {
@@ -5658,6 +5668,7 @@ function setCommandCenterMobileTab(mode) {
       });
       
       renderGrid();
+      if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
       
       document.getElementById('global-loader').style.display = 'block';
       google.script.run.withSuccessHandler(loadData)
