@@ -4262,8 +4262,8 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
         .processDispatchCheckout(payload);
     }
 
-        function openEndShiftModal(depId, rentalId) {
-      if(!depId) return;
+    function openEndShiftModal(depId, rentalId, reissueTech = null) {
+      if (!depId) return;
       
       const dep = (globalState.deployments || []).find(d => d.id === depId);
       const battOut = dep ? dep.battery : '0';
@@ -4274,6 +4274,13 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
       document.getElementById('es_batt_in').value = '';
       document.getElementById('es_ekey').value = 'N/A';
       document.getElementById('es_notes').value = '';
+
+      window.pendingReissueTech = reissueTech ? { techName: reissueTech, rentalId: rentalId } : null;
+
+      const submitBtn = document.querySelector('#end-shift-modal button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.innerText = reissueTech ? `Complete Shift & Assign ${reissueTech}` : 'Complete Shift';
+      }
       
       const esm = document.getElementById('end-shift-modal');
       esm.dataset.dirty = 'false';
@@ -4313,7 +4320,9 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
         checkInNotes: notes,
         assignedTech: dep ? dep.tech : null // needed to flag driver log if desired
       };
-      
+
+      const pendingReissue = window.pendingReissueTech;
+      window.pendingReissueTech = null;
       closeCurrentModal(); 
       
       const vm = document.getElementById('van-modal');
@@ -4343,6 +4352,10 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
             loadData(); 
         })
         .endShift(payload);
+        
+        if (pendingReissue && pendingReissue.rentalId === rentalId && pendingReissue.techName) {
+        launchBullpenDispatchForm(pendingReissue.techName, rentalId, false);
+      }
     }
 
     function submitCheckIn() {
@@ -4809,18 +4822,17 @@ function setCommandCenterMobileTab(mode) {
  }
 
  function confirmDispatchedDrop(choice) {
-     const techName = document.getElementById('ddp-tech-name').value;
-     const rentalId = document.getElementById('ddp-rental-id').value;
-     const depId = document.getElementById('ddp-dep-id').value;
-     closeCurrentModal();
+        const techName = document.getElementById('ddp-tech-name').value;
+        const rentalId = document.getElementById('ddp-rental-id').value;
+        const depId = document.getElementById('ddp-dep-id').value;
+        closeCurrentModal();
 
-     if (choice === 'codriver') {
-         openEditDispatchModal(depId, techName);
-     } else if (choice === 'reissue') {
-         window.pendingForceReissue = true;
-         launchBullpenDispatchForm(techName, rentalId, true);
-     }
- }
+        if (choice === 'codriver') {
+            openEditDispatchModal(depId, techName);
+        } else if (choice === 'reissue') {
+            openEndShiftModal(depId, rentalId, techName);
+        }
+    }
 
  function launchBullpenDispatchForm(techName, rentalId, forceNewDispatch) {
      openVanModal(rentalId, forceNewDispatch);
