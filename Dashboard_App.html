@@ -1291,6 +1291,34 @@
   </dialog>
 
 
+  <!-- DISPATCHED VAN DROP PROMPT MODAL -->
+  <dialog id="dispatched-drop-modal" style="max-width: 430px; z-index: 1030;">
+    <div class="modal-head">
+      <span>🚐 Van Already Dispatched</span>
+      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+    </div>
+    <div style="padding: 24px;">
+      <input type="hidden" id="ddp-tech-name">
+      <input type="hidden" id="ddp-rental-id">
+      <input type="hidden" id="ddp-dep-id">
+
+      <p id="ddp-msg" style="margin-top:0; font-size:14px; line-height:1.45;"></p>
+
+      <div style="display:flex; flex-direction:column; gap:10px; margin-top:16px;">
+        <button type="button" class="btn btn-primary" style="width:100%;" onclick="confirmDispatchedDrop('codriver')">
+          👥 Add as Co-Driver (Current Shift)
+        </button>
+        <button type="button" class="btn btn-dark" style="width:100%;" onclick="confirmDispatchedDrop('reissue')">
+          🔄 End Current Shift &amp; Re-Issue Van (New Shift)
+        </button>
+      </div>
+
+      <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
+        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+      </div>
+    </div>
+  </dialog>
+
 <!-- EXPORT DISPATCH MODAL -->
   <dialog id="export-dispatch-modal" style="max-width: 560px; z-index: 1010;">
     <div class="modal-head">
@@ -2123,9 +2151,81 @@
     </div>
   </dialog>
 
+<!-- UNIVERSAL THEMED ALERT / CONFIRM / PROMPT MODAL -->
+  <dialog id="app-dialog-modal" style="max-width: 420px; z-index: 2000;">
+    <div class="modal-head" id="ad-head">
+      <span id="ad-title">Notice</span>
+      <button type="button" onclick="closeAppDialog()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+    </div>
+    <div style="padding: 24px;">
+      <p id="ad-message" style="margin-top:0; font-size:14px; line-height:1.45; white-space:pre-line;"></p>
+      <textarea id="ad-input" class="form-control" rows="2" style="display:none; margin-top:12px; margin-bottom:0;"></textarea>
+      <div class="dlg-footer" style="padding: 18px 0 0 0; background: transparent; border-top: none;">
+        <button id="ad-cancel-btn" class="btn btn-outline" type="button" onclick="closeAppDialog()">Cancel</button>
+        <button id="ad-ok-btn" class="btn btn-primary" type="button" onclick="confirmAppDialog()">OK</button>
+      </div>
+    </div>
+  </dialog>
+
   <script>
     let globalState = null;
     let modalStack = []; 
+    let appDialogCallback = null;
+
+    function showAppDialog({ title = 'Notice', message = '', mode = 'alert', type = 'info', okText = 'OK', cancelText = 'Cancel', placeholder = '', onConfirm = null }) {
+      const dlg = document.getElementById('app-dialog-modal');
+      const titleEl = document.getElementById('ad-title');
+      const msgEl = document.getElementById('ad-message');
+      const inputEl = document.getElementById('ad-input');
+      const cancelBtn = document.getElementById('ad-cancel-btn');
+      const okBtn = document.getElementById('ad-ok-btn');
+
+      titleEl.innerText = title;
+      titleEl.style.color = type === 'error' ? 'var(--oos)' : (type === 'warning' ? 'var(--warning)' : 'var(--text-main)');
+      msgEl.innerText = message;
+
+      inputEl.style.display = (mode === 'prompt') ? 'block' : 'none';
+      inputEl.value = '';
+      inputEl.placeholder = placeholder || '';
+
+      cancelBtn.style.display = (mode === 'alert') ? 'none' : 'inline-block';
+      cancelBtn.innerText = cancelText;
+
+      okBtn.innerText = okText;
+      okBtn.className = 'btn ' + (type === 'error' ? 'btn-danger' : 'btn-primary');
+
+      appDialogCallback = (mode === 'alert') ? null : onConfirm;
+
+      if (!dlg.open) openStackModal('app-dialog-modal');
+      if (mode === 'prompt') setTimeout(() => inputEl.focus(), 50);
+    }
+
+    function showAppAlert(message, title = '⚠️ Notice', type = 'error') {
+      showAppDialog({ title, message, mode: 'alert', type, okText: 'OK' });
+    }
+
+    function showAppConfirm(message, onConfirm, title = '⚠️ Confirm Action', okText = 'Confirm', isDanger = false) {
+      showAppDialog({ title, message, mode: 'confirm', type: isDanger ? 'error' : 'info', okText, onConfirm });
+    }
+
+    function showAppPrompt(message, onSubmit, title = '📝 Enter Notes', placeholder = 'Optional notes...') {
+      showAppDialog({ title, message, mode: 'prompt', type: 'info', okText: 'Save', placeholder, onConfirm: onSubmit });
+    }
+
+    function closeAppDialog() {
+      appDialogCallback = null;
+      const dlg = document.getElementById('app-dialog-modal');
+      if (dlg && dlg.open) closeCurrentModal();
+    }
+
+    function confirmAppDialog() {
+      const cb = appDialogCallback;
+      const val = document.getElementById('ad-input').value;
+      appDialogCallback = null;
+      const dlg = document.getElementById('app-dialog-modal');
+      if (dlg && dlg.open) closeCurrentModal();
+      if (typeof cb === 'function') cb(val);
+    }
 
     function toggleTheme() {
       const isDark = document.body.getAttribute('data-theme') === 'dark';
@@ -2155,7 +2255,7 @@
         })
         .withFailureHandler(err => {
             document.getElementById('global-loader').style.display = 'none';
-            alert("Error loading data: " + err.message);
+            showAppAlert("Error loading data: " + err.message);
         })
         .getDashboardState();
     }
@@ -2372,9 +2472,9 @@
             const openIncs = (globalState.incidents || []).filter(i => i.rentalId === v.rentalId && !i.dateResolved);
             const tooltipLines = openIncs.length > 0
                 ? [`Open Issues (${openIncs.length}):`, ...openIncs.map(i => {
-                    const detail = (i.desc || i.issue || i.category || 'Service reported').trim();
+                    const shortReason = (i.category || i.impact || i.desc || i.issue || 'Service reported').trim();
                     const datePart = i.dateReported ? ` (${i.dateReported})` : '';
-                    return `• [${i.severity || 'Minor'}] ${detail}${datePart}`;
+                    return `• [${i.severity || 'Minor'}] ${shortReason}${datePart}`;
                 })]
                 : ['No open ticket details recorded.'];
 
@@ -2490,7 +2590,7 @@
 
 
 
-    function openVanModal(rentalId) {
+    function openVanModal(rentalId, forceNewDispatch = false) {
       const v = globalState.vehicles.find(x => x.rentalId === rentalId);
       if (!v) return;
       
@@ -2504,7 +2604,7 @@
       let dHtml = '';
       let footerHtml = `<button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Close</button>`;
 
-      if (v.status === 'Warehouse (Ready)') {
+      if (v.status === 'Warehouse (Ready)' || forceNewDispatch) {
         let shiftOpts = ['First Shift', 'Second Shift', 'Third Shift'].map(s => `<option value="${s}">${s}</option>`).join('');
         
         let zoneCheckboxes = (globalState.zones || []).map(z => 
@@ -2932,7 +3032,7 @@
     function openRestrictionManager() {
       const techName = document.getElementById('et_orig_name').value;
       if (!techName) {
-        alert('Please save this new tech profile first before adding a driving restriction.');
+        showAppAlert('Please save this new tech profile first before adding a driving restriction.');
         return;
       }
 
@@ -2988,7 +3088,7 @@
       const techName = document.getElementById('rm_tech_name').value;
       const reason = document.getElementById('rm_new_reason').value.trim();
       if (!reason) {
-        alert('You must provide a reason when placing a driver on restriction.');
+        showAppAlert('You must provide a reason when placing a driver on restriction.');
         return;
       }
 
@@ -3019,7 +3119,7 @@
         .withSuccessHandler(loadData)
         .withFailureHandler(err => {
           document.getElementById('global-loader').style.display = 'none';
-          alert('Error saving restriction: ' + err.message);
+          showAppAlert('Error saving restriction: ' + err.message);
           loadData();
         })
         .processRestrictionAction({ techName: techName, action: 'restrict', reason: reason });
@@ -3029,7 +3129,7 @@
       const techName = document.getElementById('rm_tech_name').value;
       const liftNote = document.getElementById('rm_lift_note').value.trim();
       if (!liftNote) {
-        alert('A resolution note is required to lift a restriction.');
+        showAppAlert('A resolution note is required to lift a restriction.');
         return;
       }
 
@@ -3054,7 +3154,7 @@
         .withSuccessHandler(loadData)
         .withFailureHandler(err => {
           document.getElementById('global-loader').style.display = 'none';
-          alert('Error lifting restriction: ' + err.message);
+          showAppAlert('Error lifting restriction: ' + err.message);
           loadData();
         })
         .processRestrictionAction({ techName: techName, action: 'lift', liftNote: liftNote });
@@ -3091,7 +3191,7 @@
 
       google.script.run
         .withSuccessHandler(loadData)
-        .withFailureHandler(err => alert("Error saving restriction lift: " + err.message))
+        .withFailureHandler(err => showAppAlert("Error saving restriction lift: " + err.message))
         .processRestrictionAction({ techName: techName, action: 'lift', liftNote: liftNote });
     }
 
@@ -3122,16 +3222,20 @@
     }
 
     function coachSamsaraViolation() {
-      const confirmCoach = confirm("Are you sure you want to clear this violation? This indicates the driver has been coached.");
-      if (!confirmCoach) return;
-      
-      const oldNotes = document.getElementById('et_notes').value;
-      const d = new Date().toLocaleDateString();
-      document.getElementById('et_notes').value = oldNotes ? oldNotes + ` | Samsara Coached on ${d}` : `Samsara Coached on ${d}`;
-      document.getElementById('et_samsara').value = 'false';
-      document.getElementById('et_flag').value = '';
-      updateManagerDisplays();
-      closeCurrentModal();
+      showAppConfirm(
+        'Are you sure you want to clear this violation? This indicates the driver has been coached.',
+        () => {
+          const oldNotes = document.getElementById('et_notes').value;
+          const d = new Date().toLocaleDateString();
+          document.getElementById('et_notes').value = oldNotes ? oldNotes + ` | Samsara Coached on ${d}` : `Samsara Coached on ${d}`;
+          document.getElementById('et_samsara').value = 'false';
+          document.getElementById('et_flag').value = '';
+          updateManagerDisplays();
+          closeCurrentModal();
+        },
+        '✅ Clear Samsara Violation',
+        'Yes, Clear'
+      );
     }
 
     function saveSamsaraManager() {
@@ -3139,7 +3243,7 @@
       const flag = document.getElementById('sm_flag').value;
       
       if (isSam && !flag.trim()) {
-        alert('Please provide a Flagged Issue summary for the violation.');
+        showAppAlert('Please provide a Flagged Issue summary for the violation.');
         return;
       }
       
@@ -3201,22 +3305,24 @@
     function markTechAbsentFromProfile(status) {
       const tName = document.getElementById('et_orig_name').value;
       if (!tName) return;
-      const note = prompt(`Enter notes for marking ${tName} as ${status} for today:`);
-      if (note === null) return;
-
-      const t = (globalState.techs || []).find(x => x.name === tName);
-      if (t) {
-        t.todayAttendance = { status: status, shift: t.shift || '', notes: note };
-        if (t.stagedInfo) t.stagedInfo.status = status;
-      }
-
-      google.script.run.withFailureHandler(err => alert(err.message)).updateTechStageAction({
-        techName: tName, action: 'absent', status: status, notes: note
-      });
-
-      closeCurrentModal();
-      renderTechRoster();
-      if (isCommandCenter) renderBullpen();
+      showAppPrompt(
+        `Enter notes for marking ${tName} as ${status} for today:`,
+        (note) => {
+          const t = (globalState.techs || []).find(x => x.name === tName);
+          if (t) {
+            t.todayAttendance = { status: status, shift: t.shift || '', notes: note };
+            if (t.stagedInfo) t.stagedInfo.status = status;
+          }
+          google.script.run.withFailureHandler(err => showAppAlert(err.message)).updateTechStageAction({
+            techName: tName, action: 'absent', status: status, notes: note
+          });
+          closeCurrentModal();
+          renderTechRoster();
+          if (isCommandCenter) renderBullpen();
+        },
+        `${status === 'Sick' ? '🤢' : '🚨'} Mark ${status} Today`,
+        'e.g. Called in before shift...'
+      );
     }
 
     function revertTechAbsentFromProfile() {
@@ -3229,7 +3335,7 @@
         if (t.stagedInfo) t.stagedInfo.status = 'Active';
       }
 
-      google.script.run.withFailureHandler(err => alert(err.message)).updateTechStageAction({
+      google.script.run.withFailureHandler(err => showAppAlert(err.message)).updateTechStageAction({
         techName: tName, action: 'revert'
       });
 
@@ -3283,7 +3389,7 @@
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => { 
             document.getElementById('global-loader').style.display='none'; 
-            alert("Error: "+err.message); 
+            showAppAlert("Error: "+err.message); 
             loadData();
         })
         .processEditTech(payload);
@@ -3458,7 +3564,7 @@
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => { 
             document.getElementById('global-loader').style.display = 'none'; 
-            alert("Error: " + err.message); 
+            showAppAlert("Error: " + err.message); 
             loadData(); 
         })
         .processAddVehicle(p);
@@ -3546,7 +3652,7 @@
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => { 
             document.getElementById('global-loader').style.display = 'none'; 
-            alert("Error updating specs: " + err.message); 
+            showAppAlert("Error updating specs: " + err.message); 
             loadData(); 
         })
         .updateVehicleDetails(payload);
@@ -3573,7 +3679,7 @@
     function submitDecomVan() {
       const sel = document.getElementById('dec_van');
       const rentalId = sel.value;
-      if (!rentalId) { alert('Please select a van.'); return; }
+      if (!rentalId) { showAppAlert('Please select a van.'); return; }
       
       const p = {
         rentalId: rentalId,
@@ -3584,7 +3690,7 @@
         reason: document.getElementById('dec_reason').value
       };
       
-      if (!p.reason) { alert('Please provide a reason for retirement.'); return; }
+      if (!p.reason) { showAppAlert('Please provide a reason for retirement.'); return; }
       
       closeCurrentModal();
       const vm = document.getElementById('van-modal');
@@ -3606,7 +3712,7 @@
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => { 
             document.getElementById('global-loader').style.display = 'none'; 
-            alert("Error: " + err.message); 
+            showAppAlert("Error: " + err.message); 
             loadData(); 
         })
         .decommissionVehicle(p);
@@ -3690,7 +3796,7 @@
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => { 
             document.getElementById('global-loader').style.display = 'none'; 
-            alert("Error: " + err.message); 
+            showAppAlert("Error: " + err.message); 
             loadData(); 
         })
         .unretireVehicle(payload);
@@ -3979,7 +4085,7 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
 
     function submitEditDispatch() {
       const tech = document.getElementById('ed-selected-tech').value;
-      if (!tech) { alert('Please select a valid primary driver.'); return; }
+      if (!tech) { showAppAlert('Please select a valid primary driver.'); return; }
       
       const zoneCheckboxes = document.getElementById('ed-zone-dropdown').querySelectorAll('input[type="checkbox"]:checked');
       const workZone = Array.from(zoneCheckboxes).map(cb => cb.value).join(', ');
@@ -4054,7 +4160,7 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => { 
             document.getElementById('global-loader').style.display = 'none'; 
-            alert("Error: " + err.message); 
+            showAppAlert("Error: " + err.message); 
             loadData(); 
         })
         .updateDeploymentRecord(payload);
@@ -4063,7 +4169,7 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
 
     function submitDispatch() {
       const tech = document.getElementById('vm-selected-tech').value;
-      if (!tech) { alert('Please select a primary driver.'); return; }
+      if (!tech) { showAppAlert('Please select a primary driver.'); return; }
       
       const rentalId = document.getElementById('vm-rental-id').value;
       
@@ -4082,7 +4188,7 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
                 goals: document.getElementById('sel-focus') ? document.getElementById('sel-focus').value : '',
         batteryTarget: (document.getElementById('sel-battery') && document.getElementById('sel-battery').value.trim() !== '') ? document.getElementById('sel-battery').value.trim() : '0',        dispatchNotes: document.getElementById('sel-notes').value,
         role: document.getElementById('sel-role') ? document.getElementById('sel-role').value : 'Technician',
-
+        forceReissue: !!window.pendingForceReissue,
         tgtDM: document.getElementById('tgt-dm').value,
         tgtER: document.getElementById('tgt-er').value,
         tgtIB: document.getElementById('tgt-ib').value,
@@ -4092,7 +4198,13 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
         tgtRT: document.getElementById('tgt-rt').value,
         tgtTK: document.getElementById('tgt-tk').value
       };
-      
+
+      if (payload.forceReissue) {
+        (globalState.deployments || []).forEach(d => {
+            if (d.rentalId === rentalId && d.status === 'Dispatched') d.status = 'Completed';
+            });
+      }
+
       const vm = document.getElementById('van-modal');
       if (vm) { 
           vm.dataset.dirty = 'false';
@@ -4134,7 +4246,7 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => { 
             document.getElementById('global-loader').style.display = 'none'; 
-            alert("Error: " + err.message); 
+            showAppAlert("Error: " + err.message); 
             loadData(); 
         })
         .processDispatchCheckout(payload);
@@ -4177,7 +4289,7 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
       const requireBattMatch = !!(globalState && globalState.config && globalState.config.requireBatteryMatch);
       if (requireBattMatch && battOut !== battIn) {
          if (!notes || notes.trim() === '') {
-             alert(`Battery Discrepancy! Battery Out: ${battOut}, Battery In: ${battIn}. You must provide a reason in the Check-In Notes.`);
+             showAppAlert(`Battery Discrepancy! Battery Out: ${battOut}, Battery In: ${battIn}. You must provide a reason in the Check-In Notes.`);
              return;
          }
          notes = `[BATT DISCREPANCY: Out ${battOut} / In ${battIn}] ` + notes;
@@ -4217,7 +4329,7 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => { 
             document.getElementById('global-loader').style.display = 'none'; 
-            alert("Error: " + err.message); 
+            showAppAlert("Error: " + err.message); 
             loadData(); 
         })
         .endShift(payload);
@@ -4254,7 +4366,7 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => { 
             document.getElementById('global-loader').style.display = 'none'; 
-            alert("Error: " + err.message); 
+            showAppAlert("Error: " + err.message); 
             loadData(); 
         })
         .processCheckInVehicle(payload);
@@ -4283,10 +4395,17 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
 
     
     function clearBullpen() {
-        if (!confirm("Are you sure you want to clear all staged techs from the bullpen?")) return;
-        stagedTechs = [];
-        google.script.run.withFailureHandler(err => console.error(err)).clearStagedTechs();
-        renderBullpen();
+        showAppConfirm(
+            'Are you sure you want to clear all staged techs from the bullpen?',
+            () => {
+                stagedTechs = [];
+                google.script.run.withFailureHandler(err => console.error(err)).clearStagedTechs();
+                renderBullpen();
+            },
+            '🗑️ Clear Bullpen',
+            'Clear All',
+            true
+        );
     }
 
     function toggleCommandCenter() {
@@ -4582,21 +4701,24 @@ function setCommandCenterMobileTab(mode) {
 
     function markTechAbsent(status) {
         const tName = document.getElementById('ta-tech-name').value;
-        const note = prompt(`Enter notes for marking ${tName} as ${status}:`);
-        if (note === null) return;
-
-        const t = (globalState.techs || []).find(x => x.name === tName);
-        if (t) {
-            t.todayAttendance = {
-                status: status,
-                shift: (t.stagedInfo && t.stagedInfo.shift) || t.shift || '',
-                notes: note
-            };
-        }
-
-        updateLocalTechStagedInfo(tName, { status: status });
-        google.script.run.withFailureHandler(err => console.error(err)).updateTechStageAction({ techName: tName, action: 'absent', status: status, notes: note });
-        closeCurrentModal();
+        showAppPrompt(
+            `Enter notes for marking ${tName} as ${status}:`,
+            (note) => {
+                const t = (globalState.techs || []).find(x => x.name === tName);
+                if (t) {
+                    t.todayAttendance = {
+                        status: status,
+                        shift: (t.stagedInfo && t.stagedInfo.shift) || t.shift || '',
+                        notes: note
+                    };
+                }
+                updateLocalTechStagedInfo(tName, { status: status });
+                google.script.run.withFailureHandler(err => console.error(err)).updateTechStageAction({ techName: tName, action: 'absent', status: status, notes: note });
+                closeCurrentModal();
+            },
+            `${status === 'Sick' ? '🤢' : '🚨'} Mark ${status}`,
+            'e.g. Called in before shift...'
+        );
     }
 
     function revertTechCalloff() {
@@ -4660,54 +4782,74 @@ function setCommandCenterMobileTab(mode) {
     }
 
     function initiateDispatchFromBullpen(techName, rentalId) {
-        const v = globalState.vehicles.find(x => x.rentalId === rentalId);
-        if (v && v.status === 'Dispatched') {
-            const dep = (globalState.deployments || []).find(d => d.rentalId === rentalId && d.status === 'Dispatched');
-            if (dep) {
-                openEditDispatchModal(dep.id, techName); // Open edit and pre-fill co-driver
-                return;
-            }
-        }
-        
-        openVanModal(rentalId);
-        
-        setTimeout(() => {
-            const t = (globalState.techs || []).find(x => x.name === techName);
-            
-            // Auto-fill pre-assigned zone if available
-            if (t && t.stagedInfo && t.stagedInfo.zone) {
-                const zArray = t.stagedInfo.zone.split(',').map(z=>z.trim());
-                const zDropdown = document.getElementById('zone-dropdown'); // Initial dispatch modal
-                if (zDropdown) {
-                   const cbs = zDropdown.querySelectorAll('input[type="checkbox"]');
-                   cbs.forEach(cb => {
-                      if (zArray.includes(cb.value)) cb.checked = true;
-                   });
-                   updateZoneDisplay();
-                }
-            }
+     const v = globalState.vehicles.find(x => x.rentalId === rentalId);
+     if (v && v.status === 'Dispatched') {
+         const dep = (globalState.deployments || []).find(d => d.rentalId === rentalId && d.status === 'Dispatched');
+         if (dep) {
+             document.getElementById('ddp-tech-name').value = techName;
+             document.getElementById('ddp-rental-id').value = rentalId;
+             document.getElementById('ddp-dep-id').value = dep.id;
+             document.getElementById('ddp-msg').innerHTML =
+                 `<strong>${v.cleanName}</strong> is currently out with <strong>${dep.tech || v.driver}</strong>.<br><br>How would you like to assign <strong>${techName}</strong>?`;
+             openStackModal('dispatched-drop-modal');
+             return;
+         }
+     }
+     launchBullpenDispatchForm(techName, rentalId, false);
+ }
 
-            if (t && t.restricted) {
-                document.getElementById('rd-tech-name').value = techName;
-                document.getElementById('rd-msg').innerText = `${techName} is restricted from operating a vehicle.`;
-                const activeR = getActiveRestriction(t.name);
-                document.getElementById('rd-reason').innerText = (activeR && activeR.reason) ? activeR.reason : (t.notes || "Administrative hold or Co-Driver only.");
-                document.getElementById('rd-lift-note').value = '';
-                openStackModal('restricted-driver-modal');
-                return;
-            }
-            
-            document.getElementById('vm-selected-tech').value = techName;
-            document.getElementById('live-driver-search').value = techName;
-            
-            if (t && t.shift) {
-                const shiftEl = document.getElementById('sel-shift');
-                if (shiftEl && Array.from(shiftEl.options).some(opt => opt.value === t.shift)) {
-                    shiftEl.value = t.shift;
-                }
-            }
-        }, 100);
-    }
+ function confirmDispatchedDrop(choice) {
+     const techName = document.getElementById('ddp-tech-name').value;
+     const rentalId = document.getElementById('ddp-rental-id').value;
+     const depId = document.getElementById('ddp-dep-id').value;
+     closeCurrentModal();
+
+     if (choice === 'codriver') {
+         openEditDispatchModal(depId, techName);
+     } else if (choice === 'reissue') {
+         window.pendingForceReissue = true;
+         launchBullpenDispatchForm(techName, rentalId, true);
+     }
+ }
+
+ function launchBullpenDispatchForm(techName, rentalId, forceNewDispatch) {
+     openVanModal(rentalId, forceNewDispatch);
+
+     setTimeout(() => {
+         const t = (globalState.techs || []).find(x => x.name === techName);
+
+         if (t && t.stagedInfo && t.stagedInfo.zone) {
+             const zArray = t.stagedInfo.zone.split(',').map(z => z.trim());
+             const zDropdown = document.getElementById('zone-dropdown');
+             if (zDropdown) {
+                 zDropdown.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                     if (zArray.includes(cb.value)) cb.checked = true;
+                 });
+                 updateZoneDisplay();
+             }
+         }
+
+         if (t && t.restricted) {
+             document.getElementById('rd-tech-name').value = techName;
+             document.getElementById('rd-msg').innerText = `${techName} is restricted from operating a vehicle.`;
+             const activeR = getActiveRestriction(t.name);
+             document.getElementById('rd-reason').innerText = (activeR && activeR.reason) ? activeR.reason : (t.notes || "Administrative hold or Co-Driver only.");
+             document.getElementById('rd-lift-note').value = '';
+             openStackModal('restricted-driver-modal');
+             return;
+         }
+
+         document.getElementById('vm-selected-tech').value = techName;
+         document.getElementById('live-driver-search').value = techName;
+
+         if (t && t.shift) {
+             const shiftEl = document.getElementById('sel-shift');
+             if (shiftEl && Array.from(shiftEl.options).some(opt => opt.value === t.shift)) {
+                 shiftEl.value = t.shift;
+             }
+         }
+     }, 100);
+ }
 
     // Override original submitDispatch to remove tech from bullpen
     const originalSubmitDispatch = submitDispatch;
@@ -4910,7 +5052,7 @@ function setCommandCenterMobileTab(mode) {
             
             const openIncs = (globalState.incidents || []).filter(i => i.rentalId === v.rentalId && !i.dateResolved);
             const safeCcTip = (openIncs.length > 0
-                ? openIncs.map(i => `• [${i.severity || 'Minor'}] ${(i.desc || i.issue || i.category || '').trim()}`).join('\n')
+                ? openIncs.map(i => `• [${i.severity || 'Minor'}] ${(i.category || i.impact || i.desc || i.issue || 'Service reported').trim()}`).join('\n')
                 : 'Maintenance needed')
                 .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '&#10;');
 
@@ -5234,7 +5376,7 @@ function setCommandCenterMobileTab(mode) {
 
     function exportShiftHistoryCSV() {
         if (!lastShiftHistoryRows || lastShiftHistoryRows.length === 0) {
-            alert('No shift history records to export.');
+            showAppAlert('No shift history records to export.');
             return;
         }
 
@@ -5284,7 +5426,7 @@ function setCommandCenterMobileTab(mode) {
 
     function exportShiftHistoryPDF() {
         if (!lastShiftHistoryRows || lastShiftHistoryRows.length === 0) {
-            alert('No shift history records to export.');
+            showAppAlert('No shift history records to export.');
             return;
         }
         window.print();
@@ -5436,7 +5578,7 @@ function setCommandCenterMobileTab(mode) {
         const previewEl = document.getElementById('exp-preview');
 
         if (rows.length === 0) {
-            alert('No active dispatches to export.');
+            showAppAlert('No active dispatches to export.');
             return;
         }
 
@@ -5507,8 +5649,11 @@ function setCommandCenterMobileTab(mode) {
       globalState.incidents.push({ 
           id: 'temp-' + Date.now(), 
           rentalId: rentalId, 
+          category: payload.category,
+          impact: payload.statusImpact,
           severity: payload.severity, 
-          issue: payload.description, 
+          issue: payload.description,
+          desc: payload.description,
           dateReported: new Date().toLocaleDateString() 
       });
       
@@ -5518,7 +5663,7 @@ function setCommandCenterMobileTab(mode) {
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => { 
             document.getElementById('global-loader').style.display = 'none'; 
-            alert("Error logging service: " + err.message); 
+            showAppAlert("Error logging service: " + err.message); 
             loadData(); 
         })
         .logNewServiceNeed(payload);
@@ -5526,7 +5671,7 @@ function setCommandCenterMobileTab(mode) {
 
     function closeService(incId, rentalId) {
       const notes = document.getElementById('res-' + incId).value;
-      if (!notes) { alert('Please enter resolution notes to close the issue.'); return; }
+      if (!notes) { showAppAlert('Please enter resolution notes to close the issue.'); return; }
       
       const vm = document.getElementById('van-modal');
       if(vm) {
@@ -5553,7 +5698,7 @@ function setCommandCenterMobileTab(mode) {
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => { 
             document.getElementById('global-loader').style.display = 'none'; 
-            alert("Error closing ticket: " + err.message); 
+            showAppAlert("Error closing ticket: " + err.message); 
             loadData(); 
         })
         .closeServiceIssue({ incidentId: incId, rentalId: rentalId, resolutionNotes: notes });
@@ -5569,6 +5714,8 @@ function setCommandCenterMobileTab(mode) {
         'manage-fleet-modal',
         'fleet-van-action-modal',
         'export-dispatch-modal',
+        'dispatched-drop-modal',
+        'app-dialog-modal',
         'unsaved-modal',
         'stage-shift-modal',
         'shift-report-modal',
@@ -5665,7 +5812,7 @@ function setCommandCenterMobileTab(mode) {
 
       document.getElementById('global-loader').style.display = 'block';
       google.script.run.withSuccessHandler(loadData)
-        .withFailureHandler(err => { document.getElementById('global-loader').style.display = 'none'; alert("Error saving maintenance: " + err.message); loadData(); })
+        .withFailureHandler(err => { document.getElementById('global-loader').style.display = 'none'; showAppAlert("Error saving maintenance: " + err.message); loadData(); })
         .logRoutineMaintenance(payload);
     }
 

@@ -21,6 +21,7 @@ function processDispatchCheckout(data) {
 
         // If the primary tech is already out in a DIFFERENT van, resolve it
         if (lead === targetLead && depRental !== targetRental) {
+
           deploySheet.getRange(j + 1, 10).setValue('Completed');
           deploySheet.getRange(j + 1, 12).setValue(now);
           
@@ -32,6 +33,12 @@ function processDispatchCheckout(data) {
               break;
             }
           }
+        }
+        // If re-issuing this van for a new shift, close the prior active shift on this van
+        if (data.forceReissue && depRental === targetRental) {
+          deploySheet.getRange(j + 1, 10).setValue('Completed');
+          deploySheet.getRange(j + 1, 12).setValue(now);
+          deploySheet.getRange(j + 1, 21).setValue('Shift ended — van re-issued to ' + data.assignedTech);
         }
       }
     }
