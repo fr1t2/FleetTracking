@@ -1009,6 +1009,7 @@
         border: 1px solid var(--border-color);
         color: var(--text-main);
         white-space: nowrap;
+        flex-shrink: 0;
     }
     .kpi-pill-cyan {
         background: rgba(0, 184, 204, 0.12);
@@ -1031,9 +1032,32 @@
         color: #fff;
     }
     .kpi-zones {
-        max-width: 420px;
+        flex-shrink: 1;
+        min-width: 0;
+        max-width: 460px;
         overflow: hidden;
         text-overflow: ellipsis;
+    }
+
+    @media (max-width: 768px) {
+        .kpi-strip {
+            padding: 6px 8px 2px 8px;
+            flex-wrap: wrap;
+            overflow-x: visible;
+            gap: 5px;
+        }
+        .kpi-pill {
+            font-size: 10.5px;
+            padding: 3px 7px;
+        }
+        .kpi-zones {
+            flex: 1 1 100%;
+            max-width: 100%;
+            white-space: normal;
+            line-height: 1.35;
+            overflow: visible;
+            text-overflow: clip;
+        }
     }
 
     @media (max-width: 768px) {
@@ -2425,6 +2449,7 @@
 
         let techsInField = 0;
         let batteriesOut = 0;
+        let allZonesCount = 0;
         const zoneSet = new Set();
 
         dispatchedVans.forEach(v => {
@@ -2440,7 +2465,9 @@
 
             const rawZone = (dep && dep.zone) ? dep.zone : (v.zone || '');
             if (rawZone && rawZone !== '—') {
-                rawZone.split(',').map(z => z.trim()).filter(Boolean).forEach(z => zoneSet.add(z));
+                const parts = rawZone.split(',').map(z => z.trim()).filter(Boolean);
+                if (parts.some(z => z.toLowerCase() === 'all zones')) allZonesCount++;
+                parts.forEach(z => zoneSet.add(z));
             }
         });
 
@@ -2448,11 +2475,11 @@
             .filter(z => z && z.toLowerCase() !== 'all zones' && !isOzZone(z));
         const totalStandardZones = allStandardZones.length;
 
-        const sortedZones = sortZoneList(Array.from(zoneSet));
-        const hasAllZones = sortedZones.some(z => z.toLowerCase() === 'all zones');
-        const coveredStandardCount = hasAllZones
-            ? totalStandardZones
-            : sortedZones.filter(z => !isOzZone(z)).length;
+        // Exclude "All Zones" from the specific zone list & coverage fraction
+        const specificZones = sortZoneList(
+            Array.from(zoneSet).filter(z => z.toLowerCase() !== 'all zones')
+        );
+        const coveredStandardCount = specificZones.filter(z => !isOzZone(z)).length;
 
         // Active (non-absent) drivers waiting in Bullpen
         const activeBullpenCount = (stagedTechs || []).filter(name => {
@@ -2485,11 +2512,12 @@
             inServiceVans,
             techsInField,
             batteriesOut,
-            sortedZones,
+            sortedZones: specificZones,
             coveredStandardCount,
             totalStandardZones,
             activeBullpenCount,
             doubleUpVans,
+            allZonesCount,
             shortageTechs
         };
     }
@@ -2497,8 +2525,9 @@
     function renderShiftMetrics() {
         if (!globalState) return;
         const m = computeShiftMetrics();
-        const zonesText = m.sortedZones.length > 0 ? m.sortedZones.join(', ') : 'None';
-
+        const zonesText = m.sortedZones.length > 0 ? m.sortedZones.join(', ') : (m.allZonesCount > 0 ? 'All Zones only' : 'None');
+        const allZonesTag = m.allZonesCount > 0 ? ` + ${m.allZonesCount} All` : '';
+        
         // Build Bullpen vs. Ready pairing pill
         let pairingPill = '';
         if (m.activeBullpenCount > 0) {
@@ -2516,7 +2545,7 @@
             <span class="kpi-pill" title="Dispatched vans out of total in-service fleet (Ready + Dispatched)">🚐 Vans: ${m.vansOut}/${m.inServiceVans} Out</span>
             <span class="kpi-pill" title="Total drivers + co-drivers currently dispatched in the field">👥 Field: ${m.techsInField}</span>
             <span class="kpi-pill" title="Total Battery Out across active shifts">🔋 Batt Out: ${m.batteriesOut}</span>
-            <span class="kpi-pill kpi-pill-cyan kpi-zones" title="Covered Zones (${m.coveredStandardCount}/${m.totalStandardZones}): ${zonesText}">📍 Zones (${m.coveredStandardCount}/${m.totalStandardZones}): ${zonesText}</span>
+            <span class="kpi-pill kpi-pill-cyan kpi-zones" title="Dedicated Zones (${m.coveredStandardCount}/${m.totalStandardZones})${allZonesTag}: ${zonesText}">📍 Zones (${m.coveredStandardCount}/${m.totalStandardZones}${allZonesTag}): ${zonesText}</span>
         `;
 
         const bullpenPillsHtml = `
@@ -2622,7 +2651,9 @@
              let zArray = rawZone.split(',').map(z => z.trim()).filter(Boolean);
              if (zArray.length === 1) {
                  let zText = zArray[0];
-                 if (!zText.toLowerCase().startsWith('zone')) zText = 'Zone ' + zText;
+                 if (!zText.toLowerCase().includes('zone') && !isOzZone(zText)) {
+                     zText = 'Zone ' + zText;
+                 }
                  displayZone = zText;
              } else if (zArray.length > 1) {
                  displayZone = zArray.join(', ');
