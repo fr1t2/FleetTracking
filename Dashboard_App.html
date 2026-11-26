@@ -3866,8 +3866,6 @@ function openZoneCoverageModal() {
 
     function renderTechRoster() {
       const q = document.getElementById('tr-search').value.toLowerCase();
-      let ts = [...(globalState.techs || [])];
-      
       const showInactive = !!(document.getElementById('tr-show-inactive')?.checked);
       let ts = [...(globalState.techs || [])].filter(t => showInactive || !isTechInactive(t));
 
@@ -5988,12 +5986,11 @@ function setCommandCenterMobileTab(mode) {
         const container = document.getElementById('stage-roster-list');
         
         const currentlyDispatched = (globalState.vehicles || [])
-            .filter(v => v.status === 'Dispatched' && !isTechInactive(t))
+            .filter(v => v.status === 'Dispatched')
             .map(v => v.driver || '');
         let available = (globalState.techs || [])
             .filter(t => t.status === 'Available' && !isTechInactive(t))
-            .sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
-        
+            .sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));        
         let html = '';
         available.forEach(t => {
             if (q && !t.name.toLowerCase().includes(q)) return;
