@@ -300,35 +300,58 @@
     .b-fail { background: #fee2e2; color: #991b1b; }
     .b-mute { filter: grayscale(100%); opacity: 0.5; }
 
-    /* The Universal Spec Grid (For Vans & Techs) */
-    .spec-grid { 
-        display: grid; 
-        grid-template-columns: 1fr 1fr; 
-        gap: 16px; 
-        font-size: 13px; 
-        margin-bottom: 20px; 
+    /* The Universal 2-Column Slender Spec Grid (Dispatch, Driver, Specs, Service) */
+    .vm-section-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--border-color);
     }
-
-    .spec-item { 
-        background: var(--bg-modal-head); 
-        padding: 12px; 
-        border-radius: 8px; 
-        border: 1px solid var(--border-color); 
+    .vm-section-head h4 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--text-main);
     }
-
-    .spec-label { 
-        color: var(--text-muted); 
-        font-size: 11px; 
-        text-transform: uppercase; 
-        font-weight: 700; 
-        margin-bottom: 4px; 
+    .spec-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 14px;
     }
-
-    .spec-val { 
-        color: var(--text-main); 
-        font-weight: 600; 
-        font-size: 14px; 
-        word-break: break-word; 
+    .spec-item {
+        background: var(--bg-modal-head);
+        padding: 8px 10px;
+        border-radius: 7px;
+        border: 1px solid var(--border-color);
+        min-width: 0;
+    }
+    .spec-item-full {
+        grid-column: 1 / -1;
+    }
+    .spec-item-action {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+    }
+    .spec-label {
+        color: var(--text-muted);
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        font-weight: 700;
+        margin-bottom: 2px;
+    }
+    .spec-val {
+        color: var(--text-main);
+        font-weight: 600;
+        font-size: 13px;
+        line-height: 1.3;
+        word-break: break-word;
     }
 
     #global-loader { 
@@ -836,6 +859,12 @@
     /* Ultra-small phones (<= 340px) */
     @media (max-width: 340px) {
         .grid-container {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 400px) {
+        .spec-grid {
             grid-template-columns: 1fr;
         }
     }
@@ -3333,35 +3362,68 @@ function openZoneCoverageModal() {
         ].filter(x => x[1] !== undefined && x[1] !== '' && x[1] !== '0');
 
         const baselineHtml = baselineItems.length > 0
-          ? `<div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border-color);">
-               <div style="font-size:11px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">Shift Baseline</div>
-               <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          ? `<div class="spec-item spec-item-full">
+               <div class="spec-label">Shift Baseline</div>
+               <div style="display:flex; flex-wrap:wrap; gap:5px; margin-top:4px;">
                  ${baselineItems.map(([lbl, val]) => `<span class="kpi-pill">${lbl}: <strong>${val}</strong></span>`).join('')}
                </div>
              </div>`
           : '';
 
         const progressionHtml = (dep && dep.changeLog)
-          ? `<div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border-color);">
-               <div style="font-size:11px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">Shift Progression</div>
-               <div style="font-size:11.5px; line-height:1.5; white-space:pre-line; background:var(--bg-panel); padding:8px 10px; border-radius:6px; border:1px solid var(--border-color); max-height:120px; overflow-y:auto;">${dep.changeLog}</div>
+          ? `<div class="spec-item spec-item-full">
+               <div class="spec-label">Shift Progression</div>
+               <div class="spec-val" style="font-weight:normal; font-size:11.5px; line-height:1.45; white-space:pre-line; max-height:110px; overflow-y:auto; margin-top:2px;">${dep.changeLog}</div>
              </div>`
           : '';
 
         const notesHtml = (dep && dep.dispatchNotes)
-          ? `<div style="margin-top:10px; font-size:12px; color:var(--text-muted);"><strong>Notes:</strong> ${dep.dispatchNotes}</div>`
+          ? `<div class="spec-item spec-item-full">
+               <div class="spec-label">Dispatch Notes</div>
+               <div class="spec-val" style="font-weight:normal; font-size:12.5px;">${dep.dispatchNotes}</div>
+             </div>`
           : '';
 
+        const roleVal = (dep && dep.role) ? dep.role : 'Technician';
+        const isRover = roleVal.toLowerCase() === 'rover';
+
         dHtml = `
-          <div style="background:rgba(0, 229, 255, 0.05); border:1px solid var(--veo-cyan); padding:16px; border-radius:8px;">
-            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size:13.5px;">
-              <div><strong>Tech:</strong> ${dep ? dep.tech : v.driver}${dep && dep.coDriver ? ` <span style="color:var(--text-muted);">+ ${dep.coDriver}</span>` : ''}</div>
-              <div><strong>Role:</strong> ${dep && dep.role ? dep.role : 'Technician'}</div>
-              <div><strong>Out Since:</strong> ${dep ? dep.departureTime : 'Unknown'}</div>
-              <div><strong>Zone(s):</strong> ${dep ? dep.zone : v.zone}</div>
-              <div><strong>Focus:</strong> ${dep && dep.goals ? dep.goals : '—'}</div>
-              <div><strong>Battery Out:</strong> ${dep && dep.battery ? dep.battery : '0'}</div>
-              <div style="grid-column: 1 / -1;"><strong>Dispatched By:</strong> ${dep && dep.dispatchedBy ? dep.dispatchedBy : '—'}</div>
+          <div class="vm-section-head">
+            <h4>Active Shift Details</h4>
+            <span class="role-pill ${isRover ? 'role-rover' : 'role-tech'}">${isRover ? '🧭' : '🔧'} ${roleVal}</span>
+          </div>
+          <div class="spec-grid">
+            <div class="spec-item">
+              <div class="spec-label">Driver${dep && dep.coDriver ? 's' : ''}</div>
+              <div class="spec-val">${dep ? dep.tech : v.driver}${dep && dep.coDriver ? ` <span style="color:var(--text-muted); font-weight:500;">+ ${dep.coDriver}</span>` : ''}</div>
+            </div>
+            <div class="spec-item">
+              <div class="spec-label">Zone(s)</div>
+              <div class="spec-val" style="color:var(--veo-cyan-dark);">${dep && dep.zone ? dep.zone : (v.zone || '—')}</div>
+            </div>
+            <div class="spec-item">
+              <div class="spec-label">Shift</div>
+              <div class="spec-val">${dep && dep.shift ? dep.shift : '—'}</div>
+            </div>
+            <div class="spec-item">
+              <div class="spec-label">Out Since</div>
+              <div class="spec-val">${dep ? dep.departureTime : 'Unknown'}</div>
+            </div>
+            <div class="spec-item">
+              <div class="spec-label">Shift Focus</div>
+              <div class="spec-val">${dep && dep.goals ? dep.goals : '—'}</div>
+            </div>
+            <div class="spec-item">
+              <div class="spec-label">Battery Out</div>
+              <div class="spec-val">${dep && dep.battery ? dep.battery : '0'}</div>
+            </div>
+            <div class="spec-item">
+              <div class="spec-label">E-Key #</div>
+              <div class="spec-val">${dep && dep.eKey ? dep.eKey : '—'}</div>
+            </div>
+            <div class="spec-item">
+              <div class="spec-label">Dispatched By</div>
+              <div class="spec-val">${dep && dep.dispatchedBy ? dep.dispatchedBy : '—'}</div>
             </div>
             ${notesHtml}
             ${baselineHtml}
@@ -3383,11 +3445,12 @@ function openZoneCoverageModal() {
       if (tech) {
         const cleanStart = formatTechTime(tech.start);
         const cleanEnd = formatTechTime(tech.end);
+        const safeTechName = (tech.name || '').replace(/'/g, "\\'");
 
         document.getElementById('driver-view').innerHTML = `
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-             <h4 style="margin:0; font-size:18px;">${tech.name}</h4>
-             <button class="btn btn-outline" style="padding:6px 12px; font-size:12px;" onclick="openEditTechModal('${tech.name}')">✏️ Edit Tech</button>
+          <div class="vm-section-head">
+            <h4>${tech.name}</h4>
+            <button class="btn btn-outline" style="padding:5px 10px; font-size:11.5px;" onclick="openEditTechModal('${safeTechName}')">✏️ Edit Tech</button>
           </div>
           <div class="spec-grid">
             <div class="spec-item"><div class="spec-label">Phone</div><div class="spec-val">${tech.phone || '—'}</div></div>
@@ -3396,25 +3459,22 @@ function openZoneCoverageModal() {
             <div class="spec-item"><div class="spec-label">Work Days</div><div class="spec-val">${tech.workDays || '—'}</div></div>
             <div class="spec-item"><div class="spec-label">HR Status</div><div class="spec-val">${tech.hrStatus || '—'}</div></div>
             <div class="spec-item"><div class="spec-label">Current Status</div><div class="spec-val">${tech.status || 'Available'}</div></div>
-            
             <div class="spec-item"><div class="spec-label">Drive Test</div><div class="spec-val">${tech.passedTest ? '✅ Pass' : '❌ Fail'}</div></div>
             <div class="spec-item"><div class="spec-label">Go-Fast Tech</div><div class="spec-val">${tech.goFast ? '⚡ Yes' : 'No'}</div></div>
             <div class="spec-item"><div class="spec-label">Coast Card</div><div class="spec-val">${tech.coastEnrolled ? '💳 Yes' : 'No'}</div></div>
             <div class="spec-item"><div class="spec-label">EVGo Enabled</div><div class="spec-val">${tech.evgo ? '🔋 Yes' : 'No'}</div></div>
             <div class="spec-item"><div class="spec-label">Trainer</div><div class="spec-val">${tech.trainer ? '🎓 Yes' : 'No'}</div></div>
-            <div class="spec-item"><div class="spec-label">Flagged Issues</div><div class="spec-val" style="color:var(--danger);">${tech.flagged || 'None'}</div></div>
+            <div class="spec-item"><div class="spec-label">Flagged Issues</div><div class="spec-val" style="color:${tech.flagged ? 'var(--danger)' : 'var(--text-main)'};">${tech.flagged || 'None'}</div></div>
+            <div class="spec-item spec-item-full">
+              <div class="spec-label">Admin Notes</div>
+              <div class="spec-val" style="font-weight:normal; font-size:12.5px;">${tech.notes || 'No admin notes recorded.'}</div>
+            </div>
           </div>
-          
-          <div class="spec-item" style="margin-top:16px;">
-            <div class="spec-label">Admin Notes</div>
-            <div class="spec-val" style="font-weight:normal; font-size:13px; line-height:1.4;">${tech.notes || 'No admin notes recorded.'}</div>
-          </div>
-          
-          ${tech.restricted ? `<div style="background:var(--oos); color:#fff; padding:8px; border-radius:6px; font-weight:bold; font-size:12px; margin-top:16px; text-align:center;">🛑 DRIVING RESTRICTED (CO-DRIVER ONLY)</div>` : ''}
-          ${tech.samsaraViolation ? `<div style="background:var(--warning); color:#000; padding:8px; border-radius:6px; font-weight:bold; font-size:12px; margin-top:8px; text-align:center;">🚨 SAMSARA VIOLATION ON RECORD</div>` : ''}
+          ${tech.restricted ? `<div style="background:var(--oos); color:#fff; padding:7px; border-radius:6px; font-weight:bold; font-size:11.5px; margin-top:8px; text-align:center;">🛑 DRIVING RESTRICTED (CO-DRIVER ONLY)</div>` : ''}
+          ${tech.samsaraViolation ? `<div style="background:var(--warning); color:#000; padding:7px; border-radius:6px; font-weight:bold; font-size:11.5px; margin-top:6px; text-align:center;">🚨 SAMSARA VIOLATION ON RECORD</div>` : ''}
         `;
       } else {
-        document.getElementById('driver-view').innerHTML = `<p style="color:var(--text-muted);">No active driver assigned to this vehicle.</p>`;
+        document.getElementById('driver-view').innerHTML = `<p style="color:var(--text-muted); font-size:13px;">No active driver assigned to this vehicle.</p>`;
       }
 
       const isCoastEnrolled = (v.coast && v.coast.toString().trim().toLowerCase() === 'yes');
@@ -3431,25 +3491,23 @@ function openZoneCoverageModal() {
 
       
       document.getElementById('specs-view').innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-          <h4 style="margin:0; font-size:16px;">Vehicle Specifications</h4>
-          <button class="btn btn-outline" style="padding:6px 12px; font-size:12px;" onclick="openEditVehicleModal('${v.rentalId}')">✏️ Edit Specs</button>
+        <div class="vm-section-head">
+          <h4>Vehicle Specifications</h4>
+          <button class="btn btn-outline" style="padding:5px 10px; font-size:11.5px;" onclick="openEditVehicleModal('${v.rentalId}')">✏️ Edit Specs</button>
         </div>
-        
         <div class="spec-grid">
           <div class="spec-item"><div class="spec-label">Owner / Agency</div><div class="spec-val">${v.agency || '—'}</div></div>
-          <div class="spec-item"><div class="spec-label">Make & Model</div><div class="spec-val">${v.makeModel || '—'}</div></div>
+          <div class="spec-item"><div class="spec-label">Make &amp; Model</div><div class="spec-val">${v.makeModel || '—'}</div></div>
           <div class="spec-item"><div class="spec-label">Vehicle Type</div><div class="spec-val">${v.type || '—'}</div></div>
-          <div class="spec-item"><div class="spec-label">VIN</div><div class="spec-val" style="font-family:monospace;">${v.vin || '—'}</div></div>
+          <div class="spec-item"><div class="spec-label">VIN</div><div class="spec-val" style="font-family:monospace; font-size:12px;">${v.vin || '—'}</div></div>
           <div class="spec-item"><div class="spec-label">License Plate</div><div class="spec-val">${v.plate || '—'} <span style="font-size:11px; color:var(--text-muted); font-weight:normal;">(Exp: ${v.plateExpDate || 'N/A'})</span></div></div>
           <div class="spec-item"><div class="spec-label">Samsara Gateway</div><div class="spec-val">${samsaraStr}</div></div>
           <div class="spec-item"><div class="spec-label">Coast Card</div><div class="spec-val">${coastStr}</div></div>
           <div class="spec-item"><div class="spec-label">Service / Contract #</div><div class="spec-val">${v.serviceNum || '—'}</div></div>
-        </div>
-        
-        <div class="spec-item" style="grid-column: 1 / -1;">
-          <div class="spec-label">Notes & Addons</div>
-          <div class="spec-val" style="font-weight:normal; font-size:13px; line-height:1.4;">${v.notes || 'No interior builds or notes recorded.'}</div>
+          <div class="spec-item spec-item-full">
+            <div class="spec-label">Notes &amp; Addons</div>
+            <div class="spec-val" style="font-weight:normal; font-size:12.5px;">${v.notes || 'No interior builds or notes recorded.'}</div>
+          </div>
         </div>
       `;
 
@@ -3480,46 +3538,53 @@ function openZoneCoverageModal() {
           lifecycleBtn = `<button class="btn btn-outline" style="color:var(--danger); border-color:var(--danger); padding:6px 12px; font-size:11px;" onclick="openDecomModal('${rentalId}')">🛑 Retire Vehicle</button>`;
       }
 
+      const safeVanName = (v.cleanName || '').replace(/'/g, "\\'");
+
       document.getElementById('service-view').innerHTML = `
-        <div style="background:var(--bg-modal-head); padding:16px; border-radius:8px; margin-bottom:16px; border:1px solid var(--border-color);">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="vm-section-head">
+          <h4>Routine Maintenance</h4>
+        </div>
+        <div class="spec-grid">
+          <div class="spec-item spec-item-action">
             <div>
-                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Last Oil Change</div>
-                <div style="font-size:14px; margin-top:2px;"><strong>${v.lastOil || 'N/A'}</strong> <span style="font-size:12px; color:var(--text-muted);">(${v.lastOilMiles ? v.lastOilMiles + ' mi' : 'No mileage logged'})</span></div>
+              <div class="spec-label">Last Oil Change</div>
+              <div class="spec-val">${v.lastOil || 'N/A'}</div>
+              <div style="font-size:11px; color:var(--text-muted);">${v.lastOilMiles && v.lastOilMiles !== 'N/A' ? v.lastOilMiles + ' mi' : 'No mileage'}</div>
             </div>
-            <button class="btn btn-outline" style="padding:6px 12px; font-size:11px;" onclick="openLogOilModal('${rentalId}')">🛢️ Log Oil Change</button>
+            <button class="btn btn-outline" style="padding:5px 8px; font-size:11px; flex-shrink:0;" onclick="openLogOilModal('${rentalId}')">🛢️ Log</button>
           </div>
-          <hr style="border:0; border-top:1px solid var(--border-color); margin:12px 0;">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div class="spec-item spec-item-action">
             <div>
-                <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Last Tires Replaced</div>
-                <div style="font-size:14px; margin-top:2px;"><strong>${v.lastTires || 'N/A'}</strong></div>
+              <div class="spec-label">Last Tires Replaced</div>
+              <div class="spec-val">${v.lastTires || 'N/A'}</div>
             </div>
-            <button class="btn btn-outline" style="padding:6px 12px; font-size:11px;" onclick="openLogTiresModal('${rentalId}')">🛞 Log Tires</button>
+            <button class="btn btn-outline" style="padding:5px 8px; font-size:11px; flex-shrink:0;" onclick="openLogTiresModal('${rentalId}')">🛞 Log</button>
           </div>
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:8px; margin-bottom:12px;">
-          <strong style="font-size:14px;">Open Tickets</strong>
-          <button class="btn btn-outline" style="padding:6px 12px; font-size:11px;" onclick="openLogService('${rentalId}', '${v.cleanName}')">➕ Report New Issue</button>
+
+        <div class="vm-section-head">
+          <h4>Open Tickets (${openIncidents.length})</h4>
+          <button class="btn btn-outline" style="padding:5px 10px; font-size:11.5px;" onclick="openLogService('${rentalId}', '${safeVanName}')">➕ Report Issue</button>
         </div>
-        <div style="margin-bottom:16px;">
-          ${incHtml || '<p style="font-size:13px; color:var(--text-muted);">No open service tickets.</p>'}
+        <div style="margin-bottom:14px;">
+          ${incHtml || '<div class="spec-item" style="color:var(--text-muted); font-size:12.5px;">No open service tickets.</div>'}
         </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:8px; margin-bottom:12px;">
-          <strong style="font-size:14px;">Service History</strong>
+
+        <div class="vm-section-head">
+          <h4>Service History (${closedIncidents.length})</h4>
         </div>
-        <div style="max-height:150px; overflow-y:auto; margin-bottom: 24px;">
-          ${histHtml || '<p style="font-size:13px; color:var(--text-muted);">No past service records.</p>'}
+        <div class="spec-item" style="max-height:130px; overflow-y:auto; margin-bottom:14px;">
+          ${histHtml || '<div style="font-size:12.5px; color:var(--text-muted);">No past service records.</div>'}
         </div>
-        
-        <!-- LIFECYCLE CONTROLS -->
-        <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border-color); padding-top:16px;">
-          <strong style="font-size:14px;">Vehicle Lifecycle</strong>
+
+        <div class="vm-section-head" style="margin-bottom:8px;">
+          <h4>Vehicle Lifecycle</h4>
           ${lifecycleBtn}
         </div>
         ${v.retiredNotes ? `
-          <div style="margin-top:10px; padding:10px; background:var(--bg-modal-head); border:1px solid var(--border-color); border-radius:6px; font-size:11px; color:var(--text-muted); white-space:pre-line; max-height:110px; overflow-y:auto;">
-            <strong style="color:var(--text-main); display:block; margin-bottom:4px;">Lifecycle Log</strong>${v.retiredNotes}
+          <div class="spec-item" style="font-size:11px; color:var(--text-muted); white-space:pre-line; max-height:100px; overflow-y:auto;">
+            <div class="spec-label">Lifecycle Log</div>
+            ${v.retiredNotes}
           </div>
         ` : ''}
       `;
