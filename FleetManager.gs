@@ -72,15 +72,19 @@ function logNewServiceNeed(data) {
     const vSheet = ss.getSheetByName('Vehicles');
     const now = new Date();
     const user = Session.getActiveUser().getEmail() || 'local-user';
+    const actor = data.loggedBy || user;
     const incidentId = 'INC-' + Utilities.getUuid().substring(0, 6).toUpperCase();
 
-    const statusImpact = data.statusImpact || '';
+    const issueSummary = data.statusImpact || '';
     const severity = data.severity || (data.isOos ? 'OOS' : 'Minor');
+    const weight = (data.impactWeight !== undefined && data.impactWeight !== '' && !isNaN(parseFloat(data.impactWeight)))
+      ? parseFloat(data.impactWeight)
+      : 10;
 
     iSheet.appendRow([
-      incidentId, now, data.cleanName, data.rentalId,
-      data.category, data.description, data.isOos ? 'YES' : 'NO',
-      statusImpact, '', '', '', user, now, severity
+      incidentId, now, data.cleanName || '', data.rentalId || '',
+      data.category || '', data.description || '', data.isOos ? 'YES' : 'NO',
+      issueSummary, '', '', '', actor, now, severity, weight, ''
     ]);
 
     if (data.isOos) {
@@ -88,19 +92,20 @@ function logNewServiceNeed(data) {
       for (let i = 1; i < vData.length; i++) {
         if (String(vData[i][1]).trim().toLowerCase() === String(data.rentalId).trim().toLowerCase()) {
           const row = i + 1;
-          vSheet.getRange(row, 10).setValue('Out of Service'); 
-          vSheet.getRange(row, 13).clearContent(); 
-          vSheet.getRange(row, 14).clearContent(); 
-          vSheet.getRange(row, 16).setValue(data.description); 
-          vSheet.getRange(row, 17).setValue(user); 
-          vSheet.getRange(row, 18).setValue(now);  
+          vSheet.getRange(row, 10).setValue('Out of Service');
+          vSheet.getRange(row, 13).clearContent();
+          vSheet.getRange(row, 14).clearContent();
+          vSheet.getRange(row, 16).setValue(data.description || issueSummary);
+          vSheet.getRange(row, 17).setValue(actor);
+          vSheet.getRange(row, 18).setValue(now);
           break;
         }
       }
     }
-    
-    logAudit('SERVICE_LOGGED', 'Incident', incidentId, `Category: ${data.category} | OOS Triggered: ${data.isOos} | Desc: ${data.description}`);
-    return { success: true };
+
+    SpreadsheetApp.flush();
+    logAudit('SERVICE_LOGGED', 'Incident', incidentId, `By: ${actor} | Van: ${data.rentalId} | Cat: ${data.category} | Weight: ${weight} | OOS: ${data.isOos}`);
+    return { success: true, incidentId: incidentId };
   } catch (err) {
     throw new Error('Log service failed: ' + err.message);
   }
@@ -699,5 +704,98 @@ function processRestrictionAction(payload) {
     throw new Error('Invalid restriction action.');
   } catch (err) {
     throw new Error('Restriction update failed: ' + err.message);
+  }
+}
+
+function appendServiceProgressNote(data) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const iSheet = ss.getSheetByName('Incidents_Service');
+    if (!iSheet) throw new Error('Incidents_Service sheet not found.');
+
+    const now = new Date();
+    const tz = Session.getScriptTimeZone();
+    const user = Session.getActiveUser().getEmail() || 'local-user';
+    const actor = data.loggedBy || user;
+    const noteText = String(data.note || '').trim();
+    if (!noteText) throw new Error('Note text cannot be empty.');
+
+    const iData = iSheet.getDataRange().getValues();
+    let found = false;
+    for (let i = 1; i < iData.length; i++) {
+      if (String(iData[i][0]).trim() === String(data.incidentId).trim()) {
+        const row = i + 1;
+        const stamp = Utilities.formatDate(now, tz, 'MM/dd HH:mm');
+        const entry = `[${stamp} - ${actor}] ${noteText}`;
+        const existing = String(iSheet.getRange(row, 16).getValue() || '').trim();
+        iSheet.getRange(row, 16).setValue(existing ? existing + '\n' + entry : entry);
+        found = true;
+        break;
+      }
+    }
+
+    if (!found) throw new Error('Service ticket not found.');
+    SpreadsheetApp.flush();
+    logAudit('SERVICE_NOTE', 'Incident', data.incidentId, `By: ${actor} | ${noteText}`);
+    return { success: true };
+  } catch (err) {
+    throw new Error('Add progress note failed: ' + err.message);
+  }
+}
+
+function logAccidentReport(data) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let accSheet = ss.getSheetByName('Accidents_Log');
+    if (!accSheet) {
+      accSheet = ss.insertSheet('Accidents_Log');
+      accSheet.appendRow([
+        'Accident ID', 'Date Reported', 'Vehicle Name', 'Rental ID', 'Driver',
+        'Report Filed', 'Report Number', 'Damage Location', 'Description',
+        'Service Ticket ID', 'Logged By', 'Created Timestamp'
+      ]);
+    }
+
+    const now = new Date();
+    const user = Session.getActiveUser().getEmail() || 'local-user';
+    const actor = data.loggedBy || user;
+    const accidentId = 'ACC-' + Utilities.getUuid().substring(0, 6).toUpperCase();
+
+    let linkedTicketId = '';
+    if (data.createServiceTicket) {
+      const svcRes = logNewServiceNeed({
+        rentalId: data.rentalId,
+        cleanName: data.cleanName,
+        category: 'Accident',
+        statusImpact: data.damageLocation || 'Accident Damage',
+        description: `[${accidentId}] Driver: ${data.driver || 'Unknown'} | Report: ${data.reportFiled}${data.reportNumber ? ' #' + data.reportNumber : ''} | ${data.description || ''}`,
+        isOos: !!data.isOos,
+        severity: data.isOos ? 'OOS' : 'Minor',
+        impactWeight: data.impactWeight !== undefined ? data.impactWeight : 20,
+        loggedBy: actor
+      });
+      if (svcRes && svcRes.incidentId) linkedTicketId = svcRes.incidentId;
+    }
+
+    accSheet.appendRow([
+      accidentId,
+      now,
+      data.cleanName || '',
+      data.rentalId || '',
+      data.driver || '',
+      data.reportFiled || 'No',
+      data.reportNumber || '',
+      data.damageLocation || '',
+      data.description || '',
+      linkedTicketId,
+      actor,
+      now
+    ]);
+
+    SpreadsheetApp.flush();
+    logAudit('ACCIDENT_LOGGED', 'Accident', accidentId, `By: ${actor} | Van: ${data.rentalId} | Driver: ${data.driver || 'Unknown'} | Report: ${data.reportFiled} ${data.reportNumber || ''}`);
+    return { success: true, accidentId: accidentId, serviceTicketId: linkedTicketId };
+  } catch (err) {
+    throw new Error('Accident report failed: ' + err.message);
   }
 }

@@ -357,11 +357,12 @@ function getDashboardState() {
     const incidents = [];
     if (iSheet && iSheet.getLastRow() > 1) {
       const iData = iSheet.getDataRange().getValues();
-      for (let i = 1; i < iData.length; i++) {
+        for (let i = 1; i < iData.length; i++) {
         const r = iData[i];
-        while (r.length < 14) r.push('');
+        while (r.length < 16) r.push('');
         if (!r[0]) continue;
         
+        const rawWeight = parseFloat(r[14]);
         incidents.push({
           id: String(r[0] || ''), 
           dateReported: (r[1] instanceof Date) ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd') : String(r[1]),
@@ -373,10 +374,13 @@ function getDashboardState() {
           impact: String(r[7] || ''), 
           resolution: String(r[8] || ''), 
           dateResolved: (r[9] instanceof Date) ? Utilities.formatDate(r[9], tz, 'yyyy-MM-dd') : String(r[9]),
-          severity: String(r[13] || 'Minor')
+          severity: String(r[13] || 'Minor'),
+          impactWeight: isNaN(rawWeight) ? config.health.defaultWeight : rawWeight,
+          progressNotes: String(r[15] || '').trim()
         });
       }
     }
+    
 
   // 6. Fetch Restriction History
     const restrictions = [];
@@ -402,6 +406,38 @@ function getDashboardState() {
       }
     }
 
+
+  // 7. Fetch Accidents Log
+    const accidents = [];
+    const accSheet = ss.getSheetByName('Accidents_Log');
+    if (accSheet && accSheet.getLastRow() > 1) {
+      const accData = accSheet.getDataRange().getValues();
+      for (let i = 1; i < accData.length; i++) {
+        const r = accData[i];
+        while (r.length < 12) r.push('');
+        if (!r[0]) continue;
+
+        accidents.push({
+          id: String(r[0] || '').trim(),
+          dateReported: (r[1] instanceof Date) ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd') : String(r[1] || ''),
+          vehicle: String(r[2] || '').trim(),
+          rentalId: String(r[3] || '').trim(),
+          driver: String(r[4] || '').trim(),
+          reportFiled: String(r[5] || 'No').trim(),
+          reportNumber: String(r[6] || '').trim(),
+          damageLocation: String(r[7] || '').trim(),
+          description: String(r[8] || '').trim(),
+          serviceTicketId: String(r[9] || '').trim(),
+          loggedBy: String(r[10] || '').trim()
+        });
+      }
+    }
+
+
+
+
+
+
     vehicles.forEach(v => {
       if (v.status === 'Out of Service') {
         v.safeToDrive = 'false';
@@ -412,7 +448,7 @@ function getDashboardState() {
     });
 
     return JSON.stringify({ 
-        vehicles, techs, incidents, deployments, zones, 
+        vehicles, techs, incidents, accidents, deployments, zones, 
         issueCategories, rentalAgencies, vehicleTypes,
         dispatchFocusOptions, shiftOptions, vehicleStatusOptions,
         dispatchers, config, restrictions 

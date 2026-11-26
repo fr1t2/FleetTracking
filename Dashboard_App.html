@@ -1834,10 +1834,18 @@
       <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
     </div>
     <div style="padding: 20px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap;">
-        <input type="text" id="mf-search" class="form-control" placeholder="🔍 Search van..." style="width:240px; margin:0;" onkeyup="renderFleetHub()">
-        <button type="button" class="btn btn-primary" onclick="openAddVanModal()">➕ Add New Van</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="mf-search" class="form-control" placeholder="🔍 Search van..." style="width:200px; margin:0;" onkeyup="renderFleetHub()">
+          <span id="mf-health-pill" class="kpi-pill kpi-pill-ok" title="Fleet Health Score">❤️ Health: --%</span>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline" style="padding:8px 10px; font-size:12px;" onclick="openLogService('', '')">🔧 Log Service</button>
+          <button type="button" class="btn btn-outline" style="padding:8px 10px; font-size:12px; color:var(--oos); border-color:var(--oos);" onclick="openLogAccident('', '')">🚨 Accident</button>
+          <button type="button" class="btn btn-primary" style="padding:8px 12px; font-size:12px;" onclick="openAddVanModal()">➕ Add New Van</button>
+        </div>
       </div>
+
       <div style="max-height: 60vh; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 8px;">
         <table style="width:100%; border-collapse:collapse; table-layout:fixed;">
           <tbody id="mf-table-body"></tbody>
@@ -1858,6 +1866,7 @@
 
       <button type="button" class="btn btn-primary" style="width:100%;" onclick="fleetActionEdit()">✏️ Update Van Details</button>
       <button type="button" id="fva-service-btn" class="btn btn-outline" style="width:100%;" onclick="fleetActionService()">🔧 Log Service Ticket</button>
+      <button type="button" id="fva-accident-btn" class="btn btn-outline" style="width:100%; color:var(--oos); border-color:var(--oos);" onclick="fleetActionAccident()">🚨 Report Accident</button>
       <button type="button" id="fva-retire-btn" class="btn btn-danger" style="width:100%;" onclick="fleetActionRetire()">🛑 Retire Vehicle</button>
       <button type="button" id="fva-unretire-btn" class="btn btn-success" style="width:100%; display:none;" onclick="fleetActionUnretire()">🔄 Bring Back to Service</button>
       <button type="button" class="btn btn-outline" style="width:100%;" onclick="closeCurrentModal(); openAddVanModal();">➕ Add New Van</button>
@@ -2316,35 +2325,118 @@
   </dialog>
 
   <!-- LOG MAINTENANCE MODAL -->
-  <dialog id="log-service-modal" style="max-width: 450px; z-index: 1001;">
-    <div class="modal-head">📝 Log Maintenance</div>
+  <dialog id="log-service-modal" style="max-width: 470px; z-index: 1004;">
+    <div class="modal-head">
+      <span>📝 Log Maintenance</span>
+      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+    </div>
     <div style="padding: 24px;">
       <input type="hidden" id="ls-rental-id">
       <input type="hidden" id="ls-clean-name">
-      
-      <div class="form-group">
-        <label style="font-size:12px; font-weight:700;">Issue Category</label>
-        <select id="ls-category" class="form-control"></select>
+
+      <div class="form-group" id="ls-van-select-group" style="display:none;">
+        <label style="font-size:12px; font-weight:700;">Select Vehicle *</label>
+        <select id="ls-van-select" class="form-control" onchange="onLogServiceVanPick(this.value)"></select>
       </div>
-      
-      <div class="form-group">
-          <label style="font-size:12px; font-weight:700;">Status Impact</label>
-          <input type="text" id="ls-impact" class="form-control" placeholder="e.g. Cannot operate, missing side mirror">
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Issue Category</label>
+          <select id="ls-category" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;" title="Points subtracted from this van's 100-pt health score while open">Impact Weight (0–100)</label>
+          <input type="number" id="ls-weight" class="form-control" min="0" max="100" value="10">
+        </div>
       </div>
 
       <div class="form-group">
-          <label style="font-size:12px; font-weight:700;">Description / Event Details</label>
-          <textarea id="ls-desc" class="form-control" rows="3" placeholder="Describe the issue..."></textarea>
+        <label style="font-size:12px; font-weight:700;">Issue *</label>
+        <input type="text" id="ls-impact" class="form-control" placeholder="e.g. Rear door latch broken, missing side mirror">
       </div>
-      
+
+      <div class="form-group">
+        <label style="font-size:12px; font-weight:700;">Description / Event Details</label>
+        <textarea id="ls-desc" class="form-control" rows="3" placeholder="Describe the issue, parts needed, or shop details..."></textarea>
+      </div>
+
       <label style="display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; margin-bottom:16px; cursor: pointer;">
-        <input type="checkbox" id="ls-oos" style="transform:scale(1.2);"> 🚨 Mark Vehicle Out of Service
+        <input type="checkbox" id="ls-oos" style="transform:scale(1.2);"> 🚨 Mark Vehicle Out of Service (0 Health)
       </label>
-      
+
       <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
         <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
         <button class="btn btn-danger" type="button" onclick="submitNewService()">Submit Ticket</button>
       </div>
+    </div>
+  </dialog>
+
+  <!-- LOG ACCIDENT MODAL -->
+  <dialog id="log-accident-modal" style="max-width: 500px; z-index: 1004; border-top: 5px solid var(--oos);">
+    <div class="modal-head" style="color:var(--oos);">
+      <span>🚨 Report Vehicle Accident</span>
+      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+    </div>
+    <div style="padding: 24px; max-height: 75vh; overflow-y: auto;">
+      <form onsubmit="submitAccidentReport(event)">
+        <input type="hidden" id="acc-rental-id">
+        <input type="hidden" id="acc-clean-name">
+
+        <div class="form-group" id="acc-van-select-group" style="display:none;">
+          <label style="font-size:12px; font-weight:700;">Select Vehicle *</label>
+          <select id="acc-van-select" class="form-control" onchange="onAccidentVanPick(this.value)"></select>
+        </div>
+
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700;">Who Was Driving? *</label>
+          <input type="text" id="acc-driver" list="acc-driver-list" class="form-control" placeholder="Select or type driver name..." required>
+          <datalist id="acc-driver-list"></datalist>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Accident Report Filed? *</label>
+            <select id="acc-report-filed" class="form-control" onchange="toggleAccidentReportNum()">
+              <option value="No">No</option>
+              <option value="Yes">Yes</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Report Number</label>
+            <input type="text" id="acc-report-num" class="form-control" placeholder="e.g. PD-2026-4410" disabled>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700;">Where Is Damage Located? *</label>
+          <input type="text" id="acc-damage-loc" class="form-control" placeholder="e.g. Front bumper, passenger sliding door, rear corner..." required>
+        </div>
+
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700;">Accident Details / Notes</label>
+          <textarea id="acc-desc" class="form-control" rows="3" placeholder="What happened, other parties involved, photos taken..."></textarea>
+        </div>
+
+        <div style="background:var(--bg-modal-head); border:1px solid var(--border-color); border-radius:8px; padding:12px; margin-bottom:14px;">
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; cursor:pointer;">
+            <input type="checkbox" id="acc-create-ticket" checked onchange="toggleAccidentTicketOpts()" style="transform:scale(1.15);"> 🔧 Also create linked Service Ticket
+          </label>
+          <div id="acc-ticket-opts" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-color); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+            <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; color:var(--oos); cursor:pointer;">
+              <input type="checkbox" id="acc-oos" style="transform:scale(1.15);"> 🚨 Mark Out of Service
+            </label>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <label style="font-size:11.5px; font-weight:700;">Weight:</label>
+              <input type="number" id="acc-weight" class="form-control" style="width:72px; padding:5px 8px; margin:0;" min="0" max="100" value="20">
+            </div>
+          </div>
+        </div>
+
+        <div class="dlg-footer" style="padding: 12px 0 0 0; background: transparent; border-top: none;">
+          <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+          <button class="btn btn-danger" type="submit">🚨 Submit Accident Report</button>
+        </div>
+      </form>
     </div>
   </dialog>
 
@@ -2918,9 +3010,52 @@
         };
     }
 
+    function computeFleetHealth() {
+        const vehicles = (globalState && globalState.vehicles) ? globalState.vehicles : [];
+        const incidents = (globalState && globalState.incidents) ? globalState.incidents : [];
+        const healthCfg = (globalState && globalState.config && globalState.config.health)
+            ? globalState.config.health
+            : { defaultWeight: 10, greenMin: 80, yellowMin: 60 };
+
+        const activeVans = vehicles.filter(v => v.status !== 'Decommissioned');
+        if (activeVans.length === 0) {
+            return { score: 100, activeCount: 0, oosCount: 0, minorTicketCount: 0, pillClass: 'kpi-pill-ok' };
+        }
+
+        let totalScore = 0;
+        let oosCount = 0;
+        let minorTicketCount = 0;
+
+        activeVans.forEach(v => {
+            if (v.status === 'Out of Service') {
+                oosCount++;
+                totalScore += 0;
+                return;
+            }
+            const openIncs = incidents.filter(i => i.rentalId === v.rentalId && !i.dateResolved);
+            let vanScore = 100;
+            openIncs.forEach(inc => {
+                minorTicketCount++;
+                const w = (inc.impactWeight !== undefined && !isNaN(parseFloat(inc.impactWeight)))
+                    ? parseFloat(inc.impactWeight)
+                    : (healthCfg.defaultWeight || 10);
+                vanScore -= w;
+            });
+            totalScore += Math.max(0, vanScore);
+        });
+
+        const score = Math.round(totalScore / activeVans.length);
+        const pillClass = score >= healthCfg.greenMin
+            ? 'kpi-pill-ok'
+            : (score >= healthCfg.yellowMin ? 'kpi-pill-warn' : 'kpi-pill-danger');
+
+        return { score, activeCount: activeVans.length, oosCount, minorTicketCount, pillClass };
+    }
+
     function renderShiftMetrics() {
         if (!globalState) return;
         const m = computeShiftMetrics();
+        const fh = computeFleetHealth();
         const zonesText = m.sortedZones.length > 0 ? m.sortedZones.join(', ') : (m.allZonesCount > 0 ? 'All Zones only' : 'None');
         const allZonesTag = m.allZonesCount > 0 ? ` + ${m.allZonesCount} All` : '';
 
@@ -2941,6 +3076,7 @@
             <span class="kpi-pill" title="Dispatched vans out of total in-service fleet (Ready + Dispatched)">🚐 Vans: ${m.vansOut}/${m.inServiceVans} Out</span>
             <span class="kpi-pill" title="Total drivers + co-drivers currently dispatched in the field">👥 Field: ${m.techsInField}</span>
             <span class="kpi-pill" title="Total Battery Out across active shifts">🔋 Batt Out: ${m.batteriesOut}</span>
+            <span class="kpi-pill ${fh.pillClass}" title="Fleet Health across ${fh.activeCount} active vans (${fh.oosCount} OOS, ${fh.minorTicketCount} open minor tickets)">❤️ Health: ${fh.score}%</span>
             <button type="button" class="kpi-pill kpi-pill-cyan kpi-zones-btn" onclick="openZoneCoverageModal()" title="Click to view active zone coverage breakdown">📍 Zones: ${m.coveredStandardCount}/${m.totalStandardZones}</button>
         `;
 
@@ -3515,30 +3651,57 @@ function openZoneCoverageModal() {
       let openIncidents = allIncidents.filter(i => !i.dateResolved);
       let closedIncidents = allIncidents.filter(i => i.dateResolved);
 
+      const safeVanName = (v.cleanName || '').replace(/'/g, "\\'");
+
       let incHtml = openIncidents.map(i => `
-        <div style="border:1px solid var(--border-color); padding:12px; border-radius:6px; margin-bottom:8px;">
-          <div style="font-weight:700; color:${i.severity === 'OOS' ? 'var(--oos)' : 'var(--warning)'};">${i.severity} Issue</div>
-          <div style="font-size:13px; margin:4px 0 8px 0;">${i.desc || i.issue}</div>
-          <input type="text" id="res-${i.id}" class="form-control" placeholder="Resolution notes..." style="padding:6px; font-size:12px; margin-bottom:8px;">
-          <button class="btn btn-outline" style="padding:6px 12px; font-size:11px;" onclick="closeService('${i.id}', '${rentalId}')">Close Ticket</button>
+        <div class="spec-item" style="margin-bottom:10px; border-left:4px solid ${i.severity === 'OOS' ? 'var(--oos)' : 'var(--warning)'};">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+            <strong style="font-size:13px; color:${i.severity === 'OOS' ? 'var(--oos)' : 'var(--warning)'};">${i.severity}: ${i.category || 'Maintenance'}${i.impact ? ' — ' + i.impact : ''}</strong>
+            <span style="font-size:10.5px; color:var(--text-muted); font-weight:700;">Weight: -${i.impactWeight !== undefined ? i.impactWeight : 10} pts • ${i.dateReported}</span>
+          </div>
+          <div style="font-size:12.5px; margin:5px 0 8px 0;">${i.desc || i.issue || ''}</div>
+          ${i.progressNotes ? `
+            <div style="background:var(--bg-panel); border:1px solid var(--border-color); border-radius:6px; padding:7px 9px; margin-bottom:8px; font-size:11px; color:var(--text-muted); white-space:pre-line; max-height:95px; overflow-y:auto;">
+              <strong style="color:var(--text-main); display:block; margin-bottom:2px;">Progress Notes</strong>${i.progressNotes}
+            </div>
+          ` : ''}
+          <div style="display:flex; gap:6px; margin-bottom:8px;">
+            <input type="text" id="pnote-${i.id}" class="form-control" placeholder="Add progress update (e.g. Shop appt Tuesday)..." style="padding:6px 8px; font-size:11.5px; margin-bottom:0; flex:1;">
+            <button class="btn btn-outline" type="button" style="padding:5px 10px; font-size:11px; white-space:nowrap;" onclick="addServiceNote('${i.id}', '${rentalId}')">💬 Add Note</button>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <input type="text" id="res-${i.id}" class="form-control" placeholder="Final resolution notes to close..." style="padding:6px 8px; font-size:11.5px; margin-bottom:0; flex:1;">
+            <button class="btn btn-success" type="button" style="padding:5px 10px; font-size:11px; white-space:nowrap;" onclick="closeService('${i.id}', '${rentalId}')">✅ Close Ticket</button>
+          </div>
         </div>
       `).join('');
 
       let histHtml = closedIncidents.map(i => `
         <div style="font-size:12px; color:var(--text-muted); border-bottom:1px solid var(--border-color); padding:6px 0;">
-          <strong>${i.dateReported}</strong>: ${i.desc || i.issue} <br>
+          <strong>${i.dateReported}</strong> (${i.category || 'Service'}${i.impact ? ' - ' + i.impact : ''}): ${i.desc || i.issue} <br>
+          ${i.progressNotes ? `<div style="font-size:11px; white-space:pre-line; margin:3px 0; padding-left:8px; border-left:2px solid var(--border-color);">${i.progressNotes}</div>` : ''}
           <em style="color:var(--ready);">Resolved: ${i.resolution}</em>
+        </div>
+      `).join('');
+
+      let vanAccidents = (globalState.accidents || []).filter(a => a.rentalId === rentalId).slice().reverse();
+      let accHtml = vanAccidents.map(a => `
+        <div style="font-size:12px; border-bottom:1px solid var(--border-color); padding:6px 0;">
+          <div style="display:flex; justify-content:space-between; gap:6px;">
+            <strong style="color:var(--oos);">🚨 ${a.dateReported} — ${a.driver || 'Unknown Driver'}</strong>
+            <span style="font-size:11px; color:var(--text-muted);">Report: ${a.reportFiled}${a.reportNumber ? ' (#' + a.reportNumber + ')' : ''}</span>
+          </div>
+          <div style="margin-top:2px;"><strong>Damage:</strong> ${a.damageLocation || '—'}</div>
+          ${a.description ? `<div style="color:var(--text-muted); margin-top:2px;">${a.description}</div>` : ''}
         </div>
       `).join('');
 
       let lifecycleBtn = '';
       if (v.status === 'Decommissioned') {
-          lifecycleBtn = `<button class="btn btn-outline" style="color:var(--ready); border-color:var(--ready); padding:6px 12px; font-size:11px;" onclick="openUnretireModal('${rentalId}')">🔄 Bring Back to Service</button>`;
+          lifecycleBtn = `<button class="btn btn-outline" style="color:var(--ready); border-color:var(--ready); padding:5px 10px; font-size:11px;" onclick="openUnretireModal('${rentalId}')">🔄 Bring Back to Service</button>`;
       } else {
-          lifecycleBtn = `<button class="btn btn-outline" style="color:var(--danger); border-color:var(--danger); padding:6px 12px; font-size:11px;" onclick="openDecomModal('${rentalId}')">🛑 Retire Vehicle</button>`;
+          lifecycleBtn = `<button class="btn btn-outline" style="color:var(--danger); border-color:var(--danger); padding:5px 10px; font-size:11px;" onclick="openDecomModal('${rentalId}')">🛑 Retire Vehicle</button>`;
       }
-
-      const safeVanName = (v.cleanName || '').replace(/'/g, "\\'");
 
       document.getElementById('service-view').innerHTML = `
         <div class="vm-section-head">
@@ -3564,7 +3727,10 @@ function openZoneCoverageModal() {
 
         <div class="vm-section-head">
           <h4>Open Tickets (${openIncidents.length})</h4>
-          <button class="btn btn-outline" style="padding:5px 10px; font-size:11.5px;" onclick="openLogService('${rentalId}', '${safeVanName}')">➕ Report Issue</button>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-outline" style="padding:5px 10px; font-size:11px;" onclick="openLogService('${rentalId}', '${safeVanName}')">➕ Service</button>
+            <button class="btn btn-outline" style="padding:5px 10px; font-size:11px; color:var(--oos); border-color:var(--oos);" onclick="openLogAccident('${rentalId}', '${safeVanName}')">🚨 Accident</button>
+          </div>
         </div>
         <div style="margin-bottom:14px;">
           ${incHtml || '<div class="spec-item" style="color:var(--text-muted); font-size:12.5px;">No open service tickets.</div>'}
@@ -3575,6 +3741,13 @@ function openZoneCoverageModal() {
         </div>
         <div class="spec-item" style="max-height:130px; overflow-y:auto; margin-bottom:14px;">
           ${histHtml || '<div style="font-size:12.5px; color:var(--text-muted);">No past service records.</div>'}
+        </div>
+
+        <div class="vm-section-head">
+          <h4>Accident Log (${vanAccidents.length})</h4>
+        </div>
+        <div class="spec-item" style="max-height:130px; overflow-y:auto; margin-bottom:14px;">
+          ${accHtml || '<div style="font-size:12.5px; color:var(--text-muted);">No accidents recorded for this vehicle.</div>'}
         </div>
 
         <div class="vm-section-head" style="margin-bottom:8px;">
@@ -4136,6 +4309,14 @@ function openZoneCoverageModal() {
       const tbody = document.getElementById('mf-table-body');
       if (!tbody || !globalState) return;
 
+      const fh = computeFleetHealth();
+      const healthEl = document.getElementById('mf-health-pill');
+      if (healthEl) {
+        healthEl.className = `kpi-pill ${fh.pillClass}`;
+        healthEl.innerText = `❤️ Health: ${fh.score}%`;
+        healthEl.title = `${fh.activeCount} active vans | ${fh.oosCount} OOS | ${fh.minorTicketCount} open minor tickets`;
+      }
+
       const q = (document.getElementById('mf-search')?.value || '').toLowerCase();
       let vans = [...(globalState.vehicles || [])].filter(v =>
         !q || (v.cleanName || '').toLowerCase().includes(q) || (v.rentalId || '').toLowerCase().includes(q)
@@ -4189,6 +4370,7 @@ function openZoneCoverageModal() {
 
       const isRetired = v.status === 'Decommissioned';
       document.getElementById('fva-service-btn').style.display = isRetired ? 'none' : 'block';
+      document.getElementById('fva-accident-btn').style.display = isRetired ? 'none' : 'block';
       document.getElementById('fva-retire-btn').style.display = isRetired ? 'none' : 'block';
       document.getElementById('fva-unretire-btn').style.display = isRetired ? 'block' : 'none';
 
@@ -4201,6 +4383,14 @@ function openZoneCoverageModal() {
       if (!v) return;
       closeCurrentModal();
       openLogService(v.rentalId, v.cleanName);
+    }
+
+    function fleetActionAccident() {
+      const rentalId = document.getElementById('fva-rental-id').value;
+      const v = (globalState.vehicles || []).find(x => x.rentalId === rentalId);
+      if (!v) return;
+      closeCurrentModal();
+      openLogAccident(v.rentalId, v.cleanName);
     }
 
     function fleetActionEdit() {
@@ -4414,6 +4604,9 @@ function openZoneCoverageModal() {
     }
 
     function submitDecomVan() {
+      
+      if (!requireActiveDispatcher()) return;
+      
       const sel = document.getElementById('dec_van');
       const rentalId = sel.value;
       if (!rentalId) { showAppAlert('Please select a van.'); return; }
@@ -4426,6 +4619,17 @@ function openZoneCoverageModal() {
         clean: document.getElementById('dec_chk_clean').checked,
         reason: document.getElementById('dec_reason').value
       };
+
+      const missingChecks = [];
+      if (!p.samRemoved)    missingChecks.push('Samsara Removed');
+      if (!p.assetsRemoved) missingChecks.push('Assets Removed');
+      if (!p.opsNotified)   missingChecks.push('Fleet Ops Notified');
+      if (!p.clean)         missingChecks.push('Cleaned');
+
+      if (missingChecks.length > 0) {
+        showAppAlert(`All retirement checklist items must be completed before retiring this vehicle.\n\nMissing: ${missingChecks.join(', ')}`, '🛑 Checklist Incomplete');
+        return;
+      }
       
       if (!p.reason) { showAppAlert('Please provide a reason for retirement.'); return; }
       
@@ -6444,77 +6648,292 @@ function setCommandCenterMobileTab(mode) {
 
     /* --- SERVICE ENGINE --- */
     function openLogService(rentalId, cleanName) {
-      document.getElementById('ls-rental-id').value = rentalId || ''; 
+      document.getElementById('ls-rental-id').value = rentalId || '';
       document.getElementById('ls-clean-name').value = cleanName || '';
-      document.getElementById('ls-impact').value = ''; 
+      document.getElementById('ls-impact').value = '';
       document.getElementById('ls-desc').value = '';
-      
+
+      const defaultW = (globalState && globalState.config && globalState.config.health)
+        ? globalState.config.health.defaultWeight : 10;
+      document.getElementById('ls-weight').value = defaultW;
+
+      const vanGroup = document.getElementById('ls-van-select-group');
+      const vanSel = document.getElementById('ls-van-select');
+      if (!rentalId) {
+        const activeVans = (globalState.vehicles || [])
+          .filter(v => v.status !== 'Decommissioned')
+          .sort((a, b) => (a.cleanName || '').localeCompare(b.cleanName || '', undefined, { numeric: true, sensitivity: 'base' }));
+        vanSel.innerHTML = '<option value="">-- Select Vehicle --</option>' +
+          activeVans.map(v => `<option value="${v.rentalId.replace(/"/g, '&quot;')}">${v.cleanName} (${v.rentalId})</option>`).join('');
+        vanGroup.style.display = 'block';
+      } else {
+        vanGroup.style.display = 'none';
+      }
+
       const catSelect = document.getElementById('ls-category');
       if (globalState.issueCategories && globalState.issueCategories.length > 0) {
         catSelect.innerHTML = globalState.issueCategories.map(cat => `<option value="${cat}">${cat}</option>`).join('');
       } else {
         catSelect.innerHTML = `<option value="Mechanical">Mechanical</option><option value="Body Damage">Body Damage</option><option value="Other">Other</option>`;
       }
-      
-      document.getElementById('ls-oos').checked = true; 
-      
+
+      document.getElementById('ls-oos').checked = false;
       const lsm = document.getElementById('log-service-modal');
-      lsm.dataset.dirty = 'false'; 
+      lsm.dataset.dirty = 'false';
       openStackModal('log-service-modal');
     }
 
+    function onLogServiceVanPick(rentalId) {
+      const v = (globalState.vehicles || []).find(x => x.rentalId === rentalId);
+      document.getElementById('ls-rental-id').value = v ? v.rentalId : '';
+      document.getElementById('ls-clean-name').value = v ? v.cleanName : '';
+    }
+
     function submitNewService() {
+      if (!requireActiveDispatcher()) return;
       const rentalId = document.getElementById('ls-rental-id').value;
+      if (!rentalId) { showAppAlert('Please select a vehicle.'); return; }
+
+      const issueText = document.getElementById('ls-impact').value.trim();
+      if (!issueText) { showAppAlert('Please enter a short Issue summary.'); return; }
+
       const isOos = document.getElementById('ls-oos').checked;
+      const rawWeight = parseFloat(document.getElementById('ls-weight').value);
+      const impactWeight = isNaN(rawWeight) ? 10 : Math.max(0, Math.min(100, rawWeight));
+
       const payload = {
-        rentalId: rentalId, 
+        rentalId: rentalId,
         cleanName: document.getElementById('ls-clean-name').value,
-        category: document.getElementById('ls-category').value, 
+        category: document.getElementById('ls-category').value,
         severity: isOos ? 'OOS' : 'Minor',
-        statusImpact: document.getElementById('ls-impact').value, 
-        description: document.getElementById('ls-desc').value, 
-        isOos: isOos
+        statusImpact: issueText,
+        description: document.getElementById('ls-desc').value,
+        isOos: isOos,
+        impactWeight: impactWeight,
+        loggedBy: getActiveDispatcherLabel()
       };
-      
+
       closeCurrentModal();
-      
+
       const v = globalState.vehicles.find(x => x.rentalId === rentalId);
       if (v) {
-          if (payload.isOos) {
-              v.status = 'Out of Service'; 
-              v.driver = '—'; 
-              v.zone = '—'; 
-              v.safeToDrive = 'false';
-              
-              const d = globalState.deployments.find(x => x.rentalId === rentalId && x.status === 'Dispatched');
-              if(d) d.status = 'Completed';
-          } else { 
-              v.safeToDrive = 'true'; 
-          }
+        if (payload.isOos) {
+          v.status = 'Out of Service';
+          v.driver = '—';
+          v.zone = '—';
+          v.safeToDrive = 'false';
+          const d = globalState.deployments.find(x => x.rentalId === rentalId && x.status === 'Dispatched');
+          if (d) d.status = 'Completed';
+        } else {
+          v.safeToDrive = 'true';
+        }
       }
-      
-      globalState.incidents.push({ 
-          id: 'temp-' + Date.now(), 
-          rentalId: rentalId, 
-          category: payload.category,
-          impact: payload.statusImpact,
-          severity: payload.severity, 
-          issue: payload.description,
-          desc: payload.description,
-          dateReported: new Date().toLocaleDateString() 
+
+      globalState.incidents.push({
+        id: 'temp-' + Date.now(),
+        rentalId: rentalId,
+        category: payload.category,
+        impact: payload.statusImpact,
+        severity: payload.severity,
+        impactWeight: payload.impactWeight,
+        progressNotes: '',
+        issue: payload.description,
+        desc: payload.description,
+        dateReported: new Date().toLocaleDateString()
       });
-      
+
       renderGrid();
       if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
-      
+      if (document.getElementById('van-modal')?.open) openVanModal(rentalId);
+
       document.getElementById('global-loader').style.display = 'block';
       google.script.run.withSuccessHandler(loadData)
-        .withFailureHandler(err => { 
-            document.getElementById('global-loader').style.display = 'none'; 
-            showAppAlert("Error logging service: " + err.message); 
-            loadData(); 
+        .withFailureHandler(err => {
+          document.getElementById('global-loader').style.display = 'none';
+          showAppAlert('Error logging service: ' + err.message);
+          loadData();
         })
         .logNewServiceNeed(payload);
+    }
+
+    function addServiceNote(incId, rentalId) {
+      if (!requireActiveDispatcher()) return;
+      const inputEl = document.getElementById('pnote-' + incId);
+      const noteText = inputEl ? inputEl.value.trim() : '';
+      if (!noteText) { showAppAlert('Please enter a progress note before saving.'); return; }
+
+      const actor = getActiveDispatcherLabel();
+      const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const inc = (globalState.incidents || []).find(i => i.id === incId);
+      if (inc) {
+        const entry = `[${stamp} - ${actor}] ${noteText}`;
+        inc.progressNotes = inc.progressNotes ? inc.progressNotes + '\n' + entry : entry;
+      }
+
+      openVanModal(rentalId);
+      setTimeout(() => {
+        const svcTab = document.querySelectorAll('.tab-btn')[3];
+        if (svcTab) svcTab.click();
+      }, 20);
+
+      document.getElementById('global-loader').style.display = 'block';
+      google.script.run.withSuccessHandler(loadData)
+        .withFailureHandler(err => {
+          document.getElementById('global-loader').style.display = 'none';
+          showAppAlert('Error adding progress note: ' + err.message);
+          loadData();
+        })
+        .appendServiceProgressNote({ incidentId: incId, note: noteText, loggedBy: actor });
+    }
+
+    function openLogAccident(rentalId, cleanName) {
+      document.getElementById('acc-rental-id').value = rentalId || '';
+      document.getElementById('acc-clean-name').value = cleanName || '';
+      document.getElementById('acc-driver').value = '';
+      document.getElementById('acc-report-filed').value = 'No';
+      document.getElementById('acc-report-num').value = '';
+      document.getElementById('acc-report-num').disabled = true;
+      document.getElementById('acc-damage-loc').value = '';
+      document.getElementById('acc-desc').value = '';
+      document.getElementById('acc-create-ticket').checked = true;
+      document.getElementById('acc-oos').checked = false;
+      document.getElementById('acc-weight').value = 20;
+      toggleAccidentTicketOpts();
+
+      // Populate driver datalist
+      const dl = document.getElementById('acc-driver-list');
+      if (dl) {
+        const names = (globalState.techs || []).map(t => t.name).filter(Boolean).sort();
+        dl.innerHTML = names.map(n => `<option value="${n.replace(/"/g, '&quot;')}">`).join('');
+      }
+
+      // Pre-fill current driver if van is dispatched
+      if (rentalId) {
+        const dep = (globalState.deployments || []).find(d => d.rentalId === rentalId && d.status === 'Dispatched');
+        if (dep && dep.tech) document.getElementById('acc-driver').value = dep.tech;
+      }
+
+      const vanGroup = document.getElementById('acc-van-select-group');
+      const vanSel = document.getElementById('acc-van-select');
+      if (!rentalId) {
+        const activeVans = (globalState.vehicles || [])
+          .filter(v => v.status !== 'Decommissioned')
+          .sort((a, b) => (a.cleanName || '').localeCompare(b.cleanName || '', undefined, { numeric: true, sensitivity: 'base' }));
+        vanSel.innerHTML = '<option value="">-- Select Vehicle --</option>' +
+          activeVans.map(v => `<option value="${v.rentalId.replace(/"/g, '&quot;')}">${v.cleanName} (${v.rentalId})</option>`).join('');
+        vanGroup.style.display = 'block';
+      } else {
+        vanGroup.style.display = 'none';
+      }
+
+      const modal = document.getElementById('log-accident-modal');
+      modal.dataset.dirty = 'false';
+      openStackModal('log-accident-modal');
+    }
+
+    function onAccidentVanPick(rentalId) {
+      const v = (globalState.vehicles || []).find(x => x.rentalId === rentalId);
+      document.getElementById('acc-rental-id').value = v ? v.rentalId : '';
+      document.getElementById('acc-clean-name').value = v ? v.cleanName : '';
+      if (v) {
+        const dep = (globalState.deployments || []).find(d => d.rentalId === rentalId && d.status === 'Dispatched');
+        if (dep && dep.tech) document.getElementById('acc-driver').value = dep.tech;
+      }
+    }
+
+    function toggleAccidentReportNum() {
+      const filed = document.getElementById('acc-report-filed').value === 'Yes';
+      const numEl = document.getElementById('acc-report-num');
+      numEl.disabled = !filed;
+      if (!filed) numEl.value = '';
+    }
+
+    function toggleAccidentTicketOpts() {
+      const show = document.getElementById('acc-create-ticket').checked;
+      document.getElementById('acc-ticket-opts').style.display = show ? 'flex' : 'none';
+    }
+
+    function submitAccidentReport(e) {
+      e.preventDefault();
+      if (!requireActiveDispatcher()) return;
+
+      const rentalId = document.getElementById('acc-rental-id').value;
+      if (!rentalId) { showAppAlert('Please select a vehicle.'); return; }
+
+      const reportFiled = document.getElementById('acc-report-filed').value;
+      const reportNumber = document.getElementById('acc-report-num').value.trim();
+      if (reportFiled === 'Yes' && !reportNumber) {
+        showAppAlert('Please enter the Accident Report Number.');
+        return;
+      }
+
+      const payload = {
+        rentalId: rentalId,
+        cleanName: document.getElementById('acc-clean-name').value,
+        driver: document.getElementById('acc-driver').value.trim(),
+        reportFiled: reportFiled,
+        reportNumber: reportNumber,
+        damageLocation: document.getElementById('acc-damage-loc').value.trim(),
+        description: document.getElementById('acc-desc').value.trim(),
+        createServiceTicket: document.getElementById('acc-create-ticket').checked,
+        isOos: document.getElementById('acc-oos').checked,
+        impactWeight: parseFloat(document.getElementById('acc-weight').value) || 20,
+        loggedBy: getActiveDispatcherLabel()
+      };
+
+      closeCurrentModal();
+
+      globalState.accidents = globalState.accidents || [];
+      globalState.accidents.push({
+        id: 'temp-' + Date.now(),
+        dateReported: new Date().toISOString().split('T')[0],
+        vehicle: payload.cleanName,
+        rentalId: payload.rentalId,
+        driver: payload.driver,
+        reportFiled: payload.reportFiled,
+        reportNumber: payload.reportNumber,
+        damageLocation: payload.damageLocation,
+        description: payload.description,
+        loggedBy: payload.loggedBy
+      });
+
+      if (payload.createServiceTicket) {
+        const v = (globalState.vehicles || []).find(x => x.rentalId === rentalId);
+        if (v) {
+          if (payload.isOos) {
+            v.status = 'Out of Service';
+            v.driver = '—';
+            v.zone = '—';
+            v.safeToDrive = 'false';
+          } else {
+            v.safeToDrive = 'true';
+          }
+        }
+        globalState.incidents.push({
+          id: 'temp-svc-' + Date.now(),
+          rentalId: rentalId,
+          category: 'Accident',
+          impact: payload.damageLocation,
+          severity: payload.isOos ? 'OOS' : 'Minor',
+          impactWeight: payload.impactWeight,
+          progressNotes: '',
+          desc: payload.description || payload.damageLocation,
+          dateReported: new Date().toLocaleDateString()
+        });
+      }
+
+      renderGrid();
+      if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
+      if (document.getElementById('van-modal')?.open) openVanModal(rentalId);
+
+      document.getElementById('global-loader').style.display = 'block';
+      google.script.run.withSuccessHandler(loadData)
+        .withFailureHandler(err => {
+          document.getElementById('global-loader').style.display = 'none';
+          showAppAlert('Error logging accident: ' + err.message);
+          loadData();
+        })
+        .logAccidentReport(payload);
     }
 
     function closeService(incId, rentalId) {
