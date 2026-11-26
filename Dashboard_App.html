@@ -142,6 +142,7 @@
         border-bottom-left-radius: 8px;
         white-space: nowrap;
     }
+    .ribbon-short { display: none; }
     .ribbon-warning {
         background: var(--warning); 
         color: #000; 
@@ -641,9 +642,15 @@
             font-size: 9px !important;
             padding: 2px 4px !important;
         }
-        .ribbon-warning {
-            font-size: 7.5px;
-            padding: 2px 5px;
+        .ribbon-warning,
+        .ribbon-oos {
+            font-size: 8.5px;
+            padding: 2px 6px;
+        }
+        .ribbon-full { display: none; }
+        .ribbon-short { display: inline; }
+        .van-card:has(.ribbon-warning, .ribbon-oos) .van-card-name {
+            padding-right: 42px;
         }
 
         /* 3. Command Center & Bullpen on Mobile */
@@ -2826,9 +2833,9 @@ function openZoneCoverageModal() {
                 .replace(/\n/g, '&#10;');
 
             if (v.status === 'Out of Service') {
-                ribbon = `<div class="ribbon-oos" title="${safeTooltip}">OUT OF SERVICE</div>`;
+                ribbon = `<div class="ribbon-oos" title="${safeTooltip}"><span class="ribbon-full">OUT OF SERVICE</span><span class="ribbon-short">OOS</span></div>`;
             } else if (String(v.safeToDrive) === 'true' || openIncs.length > 0) {
-                ribbon = `<div class="ribbon-warning" title="${safeTooltip}">MAINT NEEDED (SAFE)</div>`;
+                ribbon = `<div class="ribbon-warning" title="${safeTooltip}"><span class="ribbon-full">MAINT NEEDED (SAFE)</span><span class="ribbon-short">MAINT</span></div>`;
             }
         }
         
