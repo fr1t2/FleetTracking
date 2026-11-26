@@ -30,7 +30,6 @@ function getDashboardState() {
     const dispatchers = [];
     const configMap = {};
 
-    const configMap = {};
     if (cSheet && cSheet.getLastRow() > 1) {
       const cData = cSheet.getDataRange().getValues();
       const headers = cData[0].map(h => String(h || '').trim().toLowerCase());
