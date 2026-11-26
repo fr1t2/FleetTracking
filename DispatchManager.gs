@@ -34,12 +34,6 @@ function processDispatchCheckout(data) {
             }
           }
         }
-        // If re-issuing this van for a new shift, close the prior active shift on this van
-        if (data.forceReissue && depRental === targetRental) {
-          deploySheet.getRange(j + 1, 10).setValue('Completed');
-          deploySheet.getRange(j + 1, 12).setValue(now);
-          deploySheet.getRange(j + 1, 21).setValue('Shift ended — van re-issued to ' + data.assignedTech);
-        }
       }
     }
 
@@ -109,14 +103,16 @@ function processDispatchCheckout(data) {
       }
     }
     
-    // 4. REMOVE DISPATCHED TECH FROM BULLPEN
+    // 4. REMOVE DISPATCHED TECH(S) FROM BULLPEN
     const tSheet = ss.getSheetByName('Tech_Profiles');
     if (tSheet) {
+      const dispatchedNames = [data.assignedTech, data.coDriver]
+        .map(n => String(n || '').trim().toLowerCase())
+        .filter(Boolean);
       const tData = tSheet.getDataRange().getValues();
       for (let t = 1; t < tData.length; t++) {
-        if (String(tData[t][0]).trim().toLowerCase() === String(data.assignedTech).trim().toLowerCase()) {
+        if (dispatchedNames.includes(String(tData[t][0]).trim().toLowerCase())) {
           tSheet.getRange(t + 1, 19).clearContent();
-          break;
         }
       }
     }
@@ -270,52 +266,27 @@ function updateDeploymentRecord(data) {
       }
     }
 
+
+    // 3. REMOVE NEW CO-DRIVER FROM BULLPEN IF STAGED
+    if (data.coDriver) {
+      const tSheet = ss.getSheetByName('Tech_Profiles');
+      if (tSheet) {
+        const targetCo = String(data.coDriver).trim().toLowerCase();
+        const tData = tSheet.getDataRange().getValues();
+        for (let t = 1; t < tData.length; t++) {
+          if (String(tData[t][0]).trim().toLowerCase() === targetCo) {
+            tSheet.getRange(t + 1, 19).clearContent();
+            break;
+          }
+        }
+      }
+    }
+
     SpreadsheetApp.flush();
     logAudit('EDIT_SHIFT', 'Deployment', data.id, `By: ${actor} | ${deltas.join(' ; ') || 'Notes/Baseline updated'}`);
     return { success: true };
   } catch (err) {
     throw new Error('Update failed: ' + err.toString());
-  }
-}
-
-
-function getShiftReportData(dateStr, shiftVal) {
-  try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const dSheet = ss.getSheetByName('Deployments');
-    if (!dSheet) return [];
-    
-    const data = dSheet.getDataRange().getValues();
-    const results = [];
-    const tz = Session.getScriptTimeZone();
-    
-    for (let i = 1; i < data.length; i++) {
-      const r = data[i];
-      if (!r[0]) continue;
-      
-      let rDate = (r[1] instanceof Date) ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd') : String(r[1]).split(' ')[0];
-      let rShift = String(r[2] || '').trim();
-      
-      if (rDate === dateStr && (shiftVal === 'All' || rShift === shiftVal)) {
-        let tOut = (r[10] instanceof Date) ? Utilities.formatDate(r[10], tz, 'hh:mm a') : String(r[10]);
-        let tIn = (r[11] instanceof Date) ? Utilities.formatDate(r[11], tz, 'hh:mm a') : String(r[11]);
-        
-        results.push({
-          timeOut: tOut,
-          timeIn: tIn || 'Active',
-          vehicle: String(r[3]),
-          rentalId: String(r[4]),
-          tech: String(r[5]),
-          coDriver: String(r[14]),
-          zone: String(r[6]),
-          goals: String(r[7]),
-          battery: String(r[8])
-        });
-      }
-    }
-    return results;
-  } catch (err) {
-    throw new Error('Failed to fetch report: ' + err.message);
   }
 }
 

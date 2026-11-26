@@ -1549,8 +1549,10 @@
   <dialog id="van-modal">
     <div class="modal-head">
       <span id="vm-title">Van Name</span>
-      <button type="button" class="help-btn" onclick="openHelpModal('van-modal')" title="Help">?</button>
-      <button onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      <div class="modal-head-right">
+          <button type="button" class="help-btn" onclick="openHelpModal('van-modal')" title="Help">?</button>
+          <button onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      </div>
     </div>
     
     <div class="modal-tabs">
@@ -1737,8 +1739,10 @@
         <div class="no-print" style="display:flex; gap:8px; align-items:center;">
           <button type="button" class="btn btn-outline" style="padding:6px 12px; font-size:12px;" onclick="exportShiftHistoryCSV()">📥 CSV</button>
           <button type="button" class="btn btn-primary" style="padding:6px 12px; font-size:12px;" onclick="exportShiftHistoryPDF()">🖨️ PDF</button>
-        <button type="button" class="help-btn" onclick="openHelpModal('shift-history')" title="Help">?</button>
-          <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+          <div class="modal-head-right">
+              <button type="button" class="help-btn" onclick="openHelpModal('shift-history')" title="Help">?</button>
+              <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+          </div>
         </div>
       </div>
 
@@ -1784,7 +1788,10 @@
   <dialog id="tech-roster-modal" style="max-width: 900px; z-index: 1001;">
     <div class="modal-head">
       <span>👥 Tech Roster Hub</span>
-      <button onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      <div class="modal-head-right">
+          <button type="button" class="help-btn" onclick="openHelpModal('tech-roster')" title="Help">?</button>
+          <button onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      </div>
     </div>
     <div style="padding: 24px;">
        <div style="display:flex; justify-content:space-between; margin-bottom:20px; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -1804,8 +1811,10 @@
   <dialog id="edit-tech-modal" style="max-width: 600px; z-index: 1002;">
     <div class="modal-head">
         <span>⚙️ Edit Tech Profile</span>
-        <button type="button" class="help-btn" onclick="openHelpModal('tech-edit')" title="Help">?</button>
-        <button onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+        <div class="modal-head-right">
+            <button type="button" class="help-btn" onclick="openHelpModal('tech-edit')" title="Help">?</button>
+            <button onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+        </div>
     </div>
     <div style="padding: 24px;">
     <div id="et-daily-attendance-bar" style="background:var(--bg-modal-head); border:1px solid var(--border-color); border-radius:8px; padding:12px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
@@ -1914,8 +1923,10 @@
   <dialog id="manage-fleet-modal" style="max-width: 780px; z-index: 1001;">
     <div class="modal-head">
       <span>⚙️ Fleet Roster Hub</span>
-      <button type="button" class="help-btn" onclick="openHelpModal('fleet-hub')" title="Help">?</button>
-      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      <div class="modal-head-right">        
+          <button type="button" class="help-btn" onclick="openHelpModal('fleet-hub')" title="Help">?</button>
+          <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      </div>      
     </div>
     <div style="padding: 20px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
@@ -1965,8 +1976,10 @@
   <dialog id="add-van-modal" style="max-width: 600px; z-index: 1002;">
     <div class="modal-head">
         <span>➕ Add New Van</span>
-        <button type="button" class="help-btn" onclick="openHelpModal('TOPIC')" title="Help">?</button>
-        <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+        <div class="modal-head-right">
+            <button type="button" class="help-btn" onclick="openHelpModal('van-add')" title="Help">?</button>
+            <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+        </div>
     </div>
     <div style="padding: 24px;">
       <form onsubmit="submitAddVan(event)">
@@ -2058,7 +2071,9 @@
   <dialog id="decom-van-modal" style="max-width: 450px; z-index: 1002;">
     <div class="modal-head" style="color:var(--danger)">
         <span>🛑 Retire Vehicle</span>
-        <button type="button" class="help-btn" onclick="openHelpModal('retire-van')" title="Help">?</button>
+        <div class="modal-head-right">
+            <button type="button" class="help-btn" onclick="openHelpModal('retire-van')" title="Help">?</button>
+        </div>
     </div>
     <div style="padding: 24px;">
       <div class="form-group">
@@ -2208,7 +2223,9 @@
   <dialog id="edit-vehicle-modal" style="max-width: 600px; z-index: 1003;">
     <div class="modal-head">
         <span>✏️ Edit Vehicle Specs</span>
-        <button type="button" class="help-btn" onclick="openHelpModal('van-edit')" title="Help">?</button>
+        <div class="modal-head-right">
+            <button type="button" class="help-btn" onclick="openHelpModal('van-edit')" title="Help">?</button>
+        </div>
     </div>
     <div style="padding: 24px;">
       <form onsubmit="submitEditVehicle(event)">
@@ -2285,8 +2302,10 @@
   <dialog id="edit-dispatch-modal" style="max-width: 600px; z-index: 1005;">
     <div class="modal-head">
       <span>✏️ Edit Active Shift</span>
-      <button type="button" class="help-btn" onclick="openHelpModal('edit-dispatch')" title="Help">?</button>
-      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      <div class="modal-head-right">
+          <button type="button" class="help-btn" onclick="openHelpModal('edit-dispatch')" title="Help">?</button>
+          <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      </div>
     </div>
     <div style="padding: 24px;">
       <input type="hidden" id="ed-dep-id">
@@ -2423,8 +2442,10 @@
   <dialog id="log-service-modal" style="max-width: 470px; z-index: 1004;">
     <div class="modal-head">
       <span>📝 Log Maintenance</span>
-      <button type="button" class="help-btn" onclick="openHelpModal('log-service')" title="Help">?</button>
-      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      <div class="modal-head-right">
+          <button type="button" class="help-btn" onclick="openHelpModal('log-service')" title="Help">?</button>
+          <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      </div>
     </div>
     <div style="padding: 24px;">
       <input type="hidden" id="ls-rental-id">
@@ -2471,8 +2492,10 @@
   <dialog id="log-accident-modal" style="max-width: 500px; z-index: 1004; border-top: 5px solid var(--oos);">
     <div class="modal-head" style="color:var(--oos);">
       <span>🚨 Report Vehicle Accident</span>
-      <button type="button" class="help-btn" onclick="openHelpModal('log-accident')" title="Help">?</button>
-      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      <div class="modal-head-right">
+          <button type="button" class="help-btn" onclick="openHelpModal('log-accident')" title="Help">?</button>
+          <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      </div>
     </div>
     <div style="padding: 24px; max-height: 75vh; overflow-y: auto;">
       <form onsubmit="submitAccidentReport(event)">
@@ -2659,8 +2682,10 @@
   <dialog id="end-shift-modal" style="max-width: 440px; z-index: 1015;">
     <div class="modal-head">
       <span>🛑 End Shift Details</span>
-      <button type="button" class="help-btn" onclick="openHelpModal('end-shift')" title="Help">?</button>
-      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      <div class="modal-head-right">
+          <button type="button" class="help-btn" onclick="openHelpModal('end-shift')" title="Help">?</button>
+          <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      </div>
     </div>
     <div style="padding: 24px;">
       <form onsubmit="submitEndShift(event)">
@@ -3334,8 +3359,6 @@
         if (!globalState) return;
         const m = computeShiftMetrics();
         const fh = computeFleetHealth();
-        const zonesText = m.sortedZones.length > 0 ? m.sortedZones.join(', ') : (m.allZonesCount > 0 ? 'All Zones only' : 'None');
-        const allZonesTag = m.allZonesCount > 0 ? ` + ${m.allZonesCount} All` : '';
 
         // Build Bullpen vs. Ready pairing pill
         let pairingPill = '';
@@ -3632,6 +3655,7 @@ function openZoneCoverageModal() {
       });
       document.getElementById('fleet-grid').innerHTML = html;
       renderShiftMetrics();
+      if (isCommandCenter) renderCommandCenter();
     }
 
     function switchTab(tab) {
@@ -3675,7 +3699,11 @@ function openZoneCoverageModal() {
       let footerHtml = `<button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Close</button>`;
 
       if (v.status === 'Warehouse (Ready)' || forceNewDispatch) {
-        let shiftOpts = ['First Shift', 'Second Shift', 'Third Shift'].map(s => `<option value="${s}">${s}</option>`).join('');
+        const cfgShifts = (globalState.config && globalState.config.shifts && globalState.config.shifts.length > 0)
+          ? globalState.config.shifts.map(s => s.name).filter(Boolean)
+          : ['First Shift', 'Second Shift', 'Third Shift'];
+        const currentShiftName = getCurrentMarketShift().activeShift;
+        let shiftOpts = cfgShifts.map(s => `<option value="${s.replace(/"/g, '&quot;')}"${s === currentShiftName ? ' selected' : ''}>${s}</option>`).join('');
         
         let zoneCheckboxes = (globalState.zones || []).map(z => 
             `<label class="multi-select-option"><input type="checkbox" value="${z}" onchange="updateZoneDisplay(this)" style="margin-right:8px; transform:scale(1.2);"> ${z}</label>`
@@ -4781,6 +4809,7 @@ function openZoneCoverageModal() {
 
     function submitAddVan(e) {
       e.preventDefault(); 
+      if (!requireActiveDispatcher()) return;
       const p = {
         vanName: document.getElementById('av_name').value, 
         rentalId: document.getElementById('av_rental').value,
@@ -5050,6 +5079,7 @@ function openZoneCoverageModal() {
 
     function submitUnretireVan(e) {
       e.preventDefault();
+      if (!requireActiveDispatcher()) return;
 
       const payload = {
         rentalId: document.getElementById('ur_rental_id').value,
@@ -5504,7 +5534,6 @@ function openZoneCoverageModal() {
         goals: document.getElementById('sel-focus') ? document.getElementById('sel-focus').value : '',
         batteryTarget: (document.getElementById('sel-battery') && document.getElementById('sel-battery').value.trim() !== '') ? document.getElementById('sel-battery').value.trim() : '0',        dispatchNotes: document.getElementById('sel-notes').value,
         role: document.getElementById('sel-role') ? document.getElementById('sel-role').value : 'Technician',
-        forceReissue: !!window.pendingForceReissue,
         tgtDM: document.getElementById('tgt-dm').value,
         tgtER: document.getElementById('tgt-er').value,
         tgtIB: document.getElementById('tgt-ib').value,
@@ -5560,6 +5589,12 @@ function openZoneCoverageModal() {
       });
       
       renderGrid(); 
+
+      [payload.assignedTech, payload.coDriver].filter(Boolean).forEach(name => {
+        const idx = stagedTechs.indexOf(name);
+        if (idx > -1) stagedTechs.splice(idx, 1);
+      });
+      if (isCommandCenter) renderBullpen();
 
       document.getElementById('global-loader').style.display = 'block';
       google.script.run.withSuccessHandler(loadData)
@@ -6211,21 +6246,6 @@ function setCommandCenterMobileTab(mode) {
      }, 100);
  }
 
-    // Override original submitDispatch to remove tech from bullpen
-    const originalSubmitDispatch = submitDispatch;
-    submitDispatch = function() {
-        const techName = document.getElementById('vm-selected-tech').value;
-        originalSubmitDispatch();
-        
-        if (techName) {
-            const idx = stagedTechs.indexOf(techName);
-            if (idx > -1) {
-                stagedTechs.splice(idx, 1);
-                renderBullpen();
-            }
-        }
-    };
-
     // --- STAGE SHIFT LOGIC ---
     let tempStagedSelection = new Set();
 
@@ -6475,14 +6495,7 @@ function setCommandCenterMobileTab(mode) {
         renderBullpen();
     }
 
-    // Hijack renderGrid
-    const originalRenderGrid = renderGrid;
-    renderGrid = function() {
-        originalRenderGrid();
-        if (isCommandCenter) {
-            renderCommandCenter();
-        }
-    };
+
     
     // --- SHIFT HISTORY & REPORTS LOGIC (READ-ONLY) ---
     let shiftHistoryMode = 'day';
@@ -7361,6 +7374,12 @@ function setCommandCenterMobileTab(mode) {
       const health = cfg.health || {};
       const n = cfg.notifications || {};
 
+      // Case-Sensitivity
+      const normMode = (val) => {
+        const m = String(val || 'Off').trim().toLowerCase();
+        return m === 'immediate' ? 'Immediate' : (m === 'digest' ? 'Digest' : (m === 'both' ? 'Both' : 'Off'));
+      };
+
       document.getElementById('cfg-market-id').value = cfg.marketId || '';
       document.getElementById('cfg-market-name').value = cfg.marketName || '';
       document.getElementById('cfg-timezone').value = cfg.timezone || '';
@@ -7381,11 +7400,11 @@ function setCommandCenterMobileTab(mode) {
       document.getElementById('cfg-health-green').value  = health.greenMin ?? 80;
       document.getElementById('cfg-health-yellow').value = health.yellowMin ?? 60;
 
-      document.getElementById('cfg-n-svc-mode').value   = n.serviceMode || 'Off';
+      document.getElementById('cfg-n-svc-mode').value = normMode(n.serviceMode);
       document.getElementById('cfg-n-svc-emails').value = n.serviceEmails || '';
-      document.getElementById('cfg-n-flt-mode').value   = n.fleetMode || 'Off';
+      document.getElementById('cfg-n-flt-mode').value = normMode(n.fleetMode);
       document.getElementById('cfg-n-flt-emails').value = n.fleetEmails || '';
-      document.getElementById('cfg-n-acc-mode').value   = n.accidentMode || 'Off';
+      document.getElementById('cfg-n-acc-mode').value = normMode(n.accidentMode);
       document.getElementById('cfg-n-acc-emails').value = n.accidentEmails || '';
       document.getElementById('cfg-n-digest-hr').value  = n.digestHour ?? 7;
 
