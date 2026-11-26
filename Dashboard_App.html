@@ -1267,32 +1267,127 @@
         }
     }
 
+    /* --- LIVE DATE/SHIFT & ACTIVE DISPATCHER BAR --- */
+    .topbar-shift-meta {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--text-muted);
+        background: var(--bg-main);
+        border: 1px solid var(--border-color);
+        padding: 5px 10px;
+        border-radius: 6px;
+        white-space: nowrap;
+    }
+    .topbar-shift-pill {
+        color: var(--veo-cyan-dark);
+        font-weight: 800;
+    }
+    .dispatcher-wrap {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(0, 184, 204, 0.12);
+        border: 1.5px solid var(--veo-cyan-dark);
+        border-radius: 6px;
+        padding: 3px 8px;
+        transition: all 0.2s;
+    }
+    .dispatcher-wrap.dispatcher-missing {
+        background: rgba(255, 59, 48, 0.14);
+        border-color: var(--oos);
+        animation: pulseWarn 2s infinite;
+    }
+    @keyframes pulseWarn {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.35); }
+        50% { box-shadow: 0 0 0 4px rgba(255, 59, 48, 0); }
+    }
+    .dispatcher-select {
+        border: none;
+        background: transparent;
+        color: var(--text-main);
+        font-family: 'Inter', sans-serif;
+        font-size: 12px;
+        font-weight: 800;
+        cursor: pointer;
+        outline: none;
+        max-width: 175px;
+    }
+    .dispatcher-select option {
+        background: var(--bg-panel);
+        color: var(--text-main);
+    }
+    #dispatcher-warn-banner {
+        display: none;
+        background: var(--oos);
+        color: #fff;
+        padding: 6px 16px;
+        font-size: 12px;
+        font-weight: 700;
+        text-align: center;
+    }
+
+    @media (max-width: 768px) {
+        .topbar-shift-meta {
+            font-size: 10.5px;
+            padding: 4px 8px;
+            width: 100%;
+            justify-content: space-between;
+        }
+        .dispatcher-wrap {
+            width: 100%;
+            justify-content: space-between;
+            padding: 5px 8px;
+        }
+        .dispatcher-select {
+            max-width: none;
+            flex: 1;
+        }
+    }
+
   </style>
 </head>
 <body>
   <div id="global-loader"></div>
 
-    <div class="topbar">
+    <div id="dispatcher-warn-banner">
+      ⚠️ No Active Dispatcher selected — please choose your name in the top bar before making changes.
+    </div>
 
+    <div class="topbar">
       <div class="topbar-brand-row">
-        <div class="topbar-brand">VEO Dispatch</div>
+        <div class="topbar-brand" id="topbar-brand-title">VEO Dispatch</div>
+        <div class="topbar-shift-meta" id="topbar-shift-meta" title="Market Date &amp; Current Shift">
+          <span id="live-date-display">--</span>
+          <span>•</span>
+          <span id="live-shift-display" class="topbar-shift-pill">--</span>
+        </div>
         <div style="display:flex; gap:8px; align-items:center;">
           <button class="btn btn-outline" style="padding:6px 10px; font-size:12px;" onclick="openExportDispatchModal()" title="Export Active Dispatch">📋 Export</button>
           <button class="theme-btn" onclick="toggleTheme()" id="theme-toggle">🌙</button>
         </div>
       </div>
 
-        <div class="topbar-controls">
-          <div class="topbar-actions">
-            <button class="btn btn-outline" onclick="openTechRoster()">👥 Roster</button>
-            <button class="btn btn-outline" onclick="openFleetHub()">⚙️ Fleet</button>
-            <button class="btn btn-primary" onclick="toggleCommandCenter()" id="cc-toggle-btn">🚀 Command Center</button>
-            <label class="topbar-retired-label" style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap;">
-              <input type="checkbox" id="show-retired-toggle" onchange="renderGrid()"> Show Retired
-            </label>
-          </div>
+      <div class="topbar-controls">
+        <div id="dispatcher-wrap" class="dispatcher-wrap dispatcher-missing" title="Select who is currently dispatching on this computer">
+          <span style="font-size:11px; font-weight:800; color:var(--text-muted); white-space:nowrap;">👤 On Desk:</span>
+          <select id="active-dispatcher-select" class="dispatcher-select" onchange="onDispatcherChange(this.value)">
+            <option value="">⚠️ Select Dispatcher...</option>
+          </select>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="btn btn-outline" onclick="openTechRoster()">👥 Roster</button>
+          <button class="btn btn-outline" onclick="openFleetHub()">⚙️ Fleet</button>
+          <button class="btn btn-primary" onclick="toggleCommandCenter()" id="cc-toggle-btn">🚀 Staging</button>
+          <label class="topbar-retired-label" style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap;">
+            <input type="checkbox" id="show-retired-toggle" onchange="renderGrid()"> Show Retired
+          </label>
         </div>
       </div>
+    </div>
 
   <div id="main-view">
     <div id="main-kpi-strip" class="kpi-strip"></div>
@@ -2394,6 +2489,135 @@
     let modalStack = []; 
     let appDialogCallback = null;
 
+    // --- ACTIVE DISPATCHER & PERSONALIZED MESSAGING ---
+    let activeDispatcher = null; // { name, title, label }
+
+    function getDispatcherFirstName() {
+      if (!activeDispatcher || !activeDispatcher.name) return '';
+      return activeDispatcher.name.trim().split(/\s+/)[0];
+    }
+
+    function getActiveDispatcherLabel() {
+      return activeDispatcher ? activeDispatcher.label : '';
+    }
+
+    function personalizeMessage(msg) {
+      const firstName = getDispatcherFirstName();
+      if (!firstName || !msg) return msg;
+      // Avoid double-prefixing if already personalized
+      if (msg.toLowerCase().startsWith(firstName.toLowerCase() + ',')) return msg;
+      return `${firstName}, ${msg.charAt(0).toLowerCase() + msg.slice(1)}`;
+    }
+
+    function initDispatcherSelector() {
+      const sel = document.getElementById('active-dispatcher-select');
+      if (!sel) return;
+      const list = (globalState && globalState.dispatchers) ? globalState.dispatchers : [];
+      const savedName = localStorage.getItem('veo_active_dispatcher') || '';
+
+      sel.innerHTML = '<option value="">⚠️ Select Dispatcher...</option>' + list.map(d => {
+        const safeName = d.name.replace(/"/g, '&quot;');
+        return `<option value="${safeName}">${d.label}</option>`;
+      }).join('');
+
+      if (savedName && list.some(d => d.name === savedName)) {
+        sel.value = savedName;
+        activeDispatcher = list.find(d => d.name === savedName);
+      } else {
+        sel.value = '';
+        activeDispatcher = null;
+      }
+      updateDispatcherUI();
+    }
+
+    function onDispatcherChange(val) {
+      const list = (globalState && globalState.dispatchers) ? globalState.dispatchers : [];
+      activeDispatcher = list.find(d => d.name === val) || null;
+      if (activeDispatcher) {
+        localStorage.setItem('veo_active_dispatcher', activeDispatcher.name);
+      } else {
+        localStorage.removeItem('veo_active_dispatcher');
+      }
+      updateDispatcherUI();
+    }
+
+    function updateDispatcherUI() {
+      const wrap = document.getElementById('dispatcher-wrap');
+      const banner = document.getElementById('dispatcher-warn-banner');
+      const hasDisp = !!activeDispatcher;
+      if (wrap) wrap.classList.toggle('dispatcher-missing', !hasDisp);
+      if (banner) banner.style.display = hasDisp ? 'none' : 'block';
+    }
+
+    function requireActiveDispatcher() {
+      if (activeDispatcher) return true;
+      showAppAlert(
+        'Please select your name in the "On Desk" dropdown at the top of the screen before performing this action.',
+        '👤 Who is Dispatching?',
+        'warning'
+      );
+      return false;
+    }
+
+    // --- LIVE MARKET DATE & CURRENT SHIFT CLOCK ---
+    function getCurrentMarketShift() {
+      const cfg = (globalState && globalState.config) ? globalState.config : {};
+      const tz = cfg.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const shifts = (cfg.shifts && cfg.shifts.length > 0) ? cfg.shifts : [
+        { name: 'First Shift', start: '05:00', end: '13:30' },
+        { name: 'Second Shift', start: '13:30', end: '22:00' },
+        { name: 'Third Shift', start: '22:00', end: '05:00' }
+      ];
+
+      const now = new Date();
+      let dateText = '';
+      let nowMins = 0;
+      try {
+        dateText = new Intl.DateTimeFormat('en-US', {
+          timeZone: tz, weekday: 'short', month: 'short', day: 'numeric'
+        }).format(now);
+        const timeParts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false
+        }).formatToParts(now);
+        const hh = parseInt(timeParts.find(p => p.type === 'hour')?.value || '0', 10);
+        const mm = parseInt(timeParts.find(p => p.type === 'minute')?.value || '0', 10);
+        nowMins = hh * 60 + mm;
+      } catch (e) {
+        dateText = now.toLocaleDateString();
+        nowMins = now.getHours() * 60 + now.getMinutes();
+      }
+
+      const toMins = (str) => {
+        const [h, m] = String(str || '00:00').split(':').map(n => parseInt(n, 10) || 0);
+        return h * 60 + m;
+      };
+
+      let activeShift = shifts[0].name;
+      for (const s of shifts) {
+        const startM = toMins(s.start);
+        const endM = toMins(s.end);
+        if (startM < endM) {
+          if (nowMins >= startM && nowMins < endM) { activeShift = s.name; break; }
+        } else {
+          // Overnight shift (e.g., 22:00 to 05:00)
+          if (nowMins >= startM || nowMins < endM) { activeShift = s.name; break; }
+        }
+      }
+
+      return { dateText, activeShift, timezone: tz };
+    }
+
+    function updateLiveDateShiftHeader() {
+      const info = getCurrentMarketShift();
+      const dateEl = document.getElementById('live-date-display');
+      const shiftEl = document.getElementById('live-shift-display');
+      const brandEl = document.getElementById('topbar-brand-title');
+      if (dateEl) dateEl.innerText = info.dateText;
+      if (shiftEl) shiftEl.innerText = info.activeShift;
+      if (brandEl && globalState?.config?.marketName) {
+        brandEl.title = `${globalState.config.marketName} (${globalState.config.marketId || ''}) — ${info.timezone}`;
+      }
+    }
     function showAppDialog({ title = 'Notice', message = '', mode = 'alert', type = 'info', okText = 'OK', cancelText = 'Cancel', placeholder = '', onConfirm = null }) {
       const dlg = document.getElementById('app-dialog-modal');
       const titleEl = document.getElementById('ad-title');
@@ -2423,11 +2647,11 @@
     }
 
     function showAppAlert(message, title = '⚠️ Notice', type = 'error') {
-      showAppDialog({ title, message, mode: 'alert', type, okText: 'OK' });
+      showAppDialog({ title, message: personalizeMessage(message), mode: 'alert', type, okText: 'OK' });
     }
 
     function showAppConfirm(message, onConfirm, title = '⚠️ Confirm Action', okText = 'Confirm', isDanger = false) {
-      showAppDialog({ title, message, mode: 'confirm', type: isDanger ? 'error' : 'info', okText, onConfirm });
+      showAppDialog({ title, message: personalizeMessage(message), mode: 'confirm', type: isDanger ? 'error' : 'info', okText, onConfirm });
     }
 
     function showAppPrompt(message, onSubmit, title = '📝 Enter Notes', placeholder = 'Optional notes...') {
@@ -2469,6 +2693,11 @@
       google.script.run
         .withSuccessHandler(state => { 
             globalState = JSON.parse(state); 
+            initDispatcherSelector();
+            updateLiveDateShiftHeader();
+            if (!window._shiftClockInterval) {
+              window._shiftClockInterval = setInterval(updateLiveDateShiftHeader, 60000);
+            }
             stagedTechs = (globalState.techs || []).filter(t => t.stagedInfo && (t.stagedInfo.shift || t.stagedInfo === 'Staged')).map(t => t.name);
             renderGrid(); 
             if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
@@ -4823,12 +5052,12 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
         const btn = document.getElementById('cc-toggle-btn');
         if (isCommandCenter) {
             document.body.classList.add('command-center-active');
-            btn.innerText = '🔙 Exit Command Center';
+            btn.innerText = '🔙 Exit Staging';
             btn.classList.replace('btn-primary', 'btn-outline');
             renderCommandCenter();
         } else {
             document.body.classList.remove('command-center-active');
-            btn.innerText = '🚀 Command Center';
+            btn.innerText = '🚀 Staging';
             btn.classList.replace('btn-outline', 'btn-primary');
         }
     }

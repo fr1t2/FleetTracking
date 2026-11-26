@@ -45,6 +45,7 @@ function getDashboardState() {
       const colFocus  = findCol(['dispatch focus', 'shift focus'], 7);   // Col H
       const colAgency = findCol(['rental agenc', 'owner', 'agency'], 8); // Col I
       const colVType  = findCol(['vehicle type'], 10);                   // Col K
+      const colDisp   = findCol(['dispatcher', 'manager'], 11);          // Col L
 
       const pushUnique = (arr, val) => {
         const clean = String(val || '').trim();
@@ -67,7 +68,21 @@ function getDashboardState() {
         if (colFocus  < row.length) pushUnique(dispatchFocusOptions, row[colFocus]);
         if (colAgency < row.length) pushUnique(rentalAgencies, row[colAgency]);
         if (colVType  < row.length) pushUnique(vehicleTypes, row[colVType]);
-
+        if (colDisp < row.length) {
+          const rawDisp = String(row[colDisp] || '').trim();
+          if (rawDisp) {
+            const parts = rawDisp.split('|').map(p => p.trim());
+            const dName = parts[0] || '';
+            const dTitle = parts[1] || '';
+            if (dName && !dispatchers.some(d => d.name.toLowerCase() === dName.toLowerCase())) {
+              dispatchers.push({
+                name: dName,
+                title: dTitle,
+                label: dTitle ? `${dName} (${dTitle})` : dName
+              });
+            }
+          }
+        }
         if (colZone < row.length) {
           const z = String(row[colZone] || '').trim();
           if (z && z.toLowerCase() !== 'all zones') {
@@ -86,9 +101,57 @@ function getDashboardState() {
       zones.push('All Zones', ...normalZones, ...ozGroups);
     }
 
-    const rawBattMatch = String(configMap['Require_Battery_Match'] || '').trim().toLowerCase();
+    const cfgStr = (k, def = '') => {
+      const v = configMap[k];
+      return (v !== undefined && v !== null && String(v).trim() !== '') ? String(v).trim() : def;
+    };
+    const cfgNum = (k, def) => {
+      const n = parseFloat(configMap[k]);
+      return isNaN(n) ? def : n;
+    };
+
+    const rawBattMatch = cfgStr('Require_Battery_Match', 'false').toLowerCase();
+
+    // Check if active user has Sheet edit authorization (works on Google Workspace)
+    let canEditSettings = false;
+    let activeUserEmail = '';
+    try {
+      activeUserEmail = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
+      if (activeUserEmail) {
+        const ownerEmail = String(ss.getOwner()?.getEmail() || '').trim().toLowerCase();
+        const editorEmails = (ss.getEditors() || []).map(u => String(u.getEmail() || '').trim().toLowerCase());
+        canEditSettings = (activeUserEmail === ownerEmail) || editorEmails.includes(activeUserEmail);
+      }
+    } catch (e) {
+      canEditSettings = false;
+    }
+
     const config = {
-      requireBatteryMatch: rawBattMatch === 'true' || rawBattMatch === 'yes'
+      marketId: cfgStr('Market_ID', 'MKT-01'),
+      marketName: cfgStr('Market_Name', 'VEO Dispatch'),
+      timezone: cfgStr('Timezone', tz),
+      requireBatteryMatch: rawBattMatch === 'true' || rawBattMatch === 'yes',
+      shifts: [
+        { name: cfgStr('Shift_1_Name', 'First Shift'),  start: cfgStr('Shift_1_Start', '05:00'), end: cfgStr('Shift_1_End', '13:30') },
+        { name: cfgStr('Shift_2_Name', 'Second Shift'), start: cfgStr('Shift_2_Start', '13:30'), end: cfgStr('Shift_2_End', '22:00') },
+        { name: cfgStr('Shift_3_Name', 'Third Shift'),  start: cfgStr('Shift_3_Start', '22:00'), end: cfgStr('Shift_3_End', '05:00') }
+      ],
+      health: {
+        defaultWeight: cfgNum('Health_Default_Weight', 10),
+        greenMin: cfgNum('Health_Green_Min', 80),
+        yellowMin: cfgNum('Health_Yellow_Min', 60)
+      },
+      notifications: {
+        serviceMode: cfgStr('Notify_Service_Mode', 'Off'),
+        serviceEmails: cfgStr('Notify_Service_Emails', ''),
+        fleetMode: cfgStr('Notify_Fleet_Mode', 'Off'),
+        fleetEmails: cfgStr('Notify_Fleet_Emails', ''),
+        accidentMode: cfgStr('Notify_Accident_Mode', 'Off'),
+        accidentEmails: cfgStr('Notify_Accident_Emails', ''),
+        digestHour: cfgNum('Notify_Digest_Hour', 7)
+      },
+      hasAdminPin: cfgStr('Settings_Admin_PIN', '') !== '',
+      canEditSettings: canEditSettings
     };
 
     // 2. Fetch Vehicles
@@ -336,7 +399,7 @@ function getDashboardState() {
         vehicles, techs, incidents, deployments, zones, 
         issueCategories, rentalAgencies, vehicleTypes,
         dispatchFocusOptions, shiftOptions, vehicleStatusOptions,
-        config, restrictions 
+        dispatchers, config, restrictions 
     });
   } catch (err) {
     throw new Error("Backend Crash: " + err.message);
