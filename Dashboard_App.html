@@ -1484,8 +1484,7 @@
 
         <div class="topbar-actions">
           <button class="btn btn-outline" onclick="openTechRoster()">👥 Roster</button>
-          <button class="btn btn-outline" onclick="openFleetHub()">⚙️ Fleet</button>
-          <button class="btn btn-primary" onclick="toggleCommandCenter()" id="cc-toggle-btn">🚀 Staging</button>
+          <button class="btn btn-outline" onclick="openFleetHub()">🚐 Fleet</button>          <button class="btn btn-primary" onclick="toggleCommandCenter()" id="cc-toggle-btn">🚀 Staging</button>
           <label class="topbar-retired-label" style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap;">
             <input type="checkbox" id="show-retired-toggle" onchange="renderGrid()"> Show Retired
           </label>
@@ -1922,7 +1921,7 @@
 <!-- FLEET MANAGEMENT HUB MODAL -->
   <dialog id="manage-fleet-modal" style="max-width: 780px; z-index: 1001;">
     <div class="modal-head">
-      <span>⚙️ Fleet Roster Hub</span>
+      <span>🚐 Fleet Roster Hub</span>
       <div class="modal-head-right">        
           <button type="button" class="help-btn" onclick="openHelpModal('fleet-hub')" title="Help">?</button>
           <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
@@ -7092,9 +7091,17 @@ function setCommandCenterMobileTab(mode) {
       });
 
       renderGrid();
-      if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
-      if (document.getElementById('van-modal')?.open) openVanModal(rentalId);
 
+      const vm = document.getElementById('van-modal');
+      if (vm && vm.open) {
+        vm.dataset.dirty = 'false';
+        vm.close();
+      }
+      const mfm = document.getElementById('manage-fleet-modal');
+      if (mfm && mfm.open) {
+        mfm.dataset.dirty = 'false';
+        mfm.close();
+      }
       document.getElementById('global-loader').style.display = 'block';
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => {
