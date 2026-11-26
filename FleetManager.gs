@@ -250,34 +250,35 @@ function decommissionVehicle(data) {
     const vSheet = ss.getSheetByName('Vehicles');
     const now = new Date();
     const user = Session.getActiveUser().getEmail() || 'local-user';
-    
+    const actor = data.loggedBy || user;
+
     const vData = vSheet.getDataRange().getValues();
+    let found = false;
+
     for (let i = 1; i < vData.length; i++) {
       if (String(vData[i][1]).trim().toLowerCase() === String(data.rentalId).trim().toLowerCase()) {
         const row = i + 1;
-        vSheet.getRange(row, 10).setValue('Decommissioned'); 
-        vSheet.getRange(row, 13).clearContent(); 
-        vSheet.getRange(row, 14).clearContent(); 
-        
+        vSheet.getRange(row, 10).setValue('Decommissioned');
+        vSheet.getRange(row, 13).clearContent();
+        vSheet.getRange(row, 14).clearContent();
+
         const tz = Session.getScriptTimeZone();
         const dateStr = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
         const decomNotes = `RETIRED (${dateStr}) - Reason: ${data.reason} | Samsara Removed: ${data.samRemoved ? 'Yes' : 'No'} | Assets Removed: ${data.assetsRemoved ? 'Yes' : 'No'} | Ops Notified: ${data.opsNotified ? 'Yes' : 'No'} | Cleaned: ${data.clean ? 'Yes' : 'No'}`;
-        
+
         const existingNotes = vSheet.getRange(row, 25).getValue();
         vSheet.getRange(row, 25).setValue((existingNotes ? existingNotes + '\n' : '') + decomNotes);
-        
-        vSheet.getRange(row, 17).setValue(user);
+
+        vSheet.getRange(row, 17).setValue(actor);
         vSheet.getRange(row, 18).setValue(now);
+        found = true;
         break;
       }
     }
-    
-    logAudit('RETIRE_VEHICLE', 'Vehicle', data.rentalId, `Retired from Fleet. Reason: ${data.reason}`);
-    // Inside decommissionVehicle(data) — add `let found = false;` before the loop,
-    // set `found = true;` inside the `if` match, then right after the loop:
+
     if (!found) throw new Error(`Vehicle ${data.rentalId} not found in Vehicles sheet.`);
     SpreadsheetApp.flush();
-    logAudit('RETIRE_VEHICLE', 'Vehicle', data.rentalId, `Reason: ${data.reason}`);
+    logAudit('RETIRE_VEHICLE', 'Vehicle', data.rentalId, `By: ${actor} | Reason: ${data.reason}`);
     return { success: true };
   } catch (err) {
     throw new Error('Decommission failed: ' + err.message);
@@ -362,8 +363,11 @@ function unretireVehicle(data) {
     const vSheet = ss.getSheetByName('Vehicles');
     const now = new Date();
     const user = Session.getActiveUser().getEmail() || 'local-user';
+    const actor = data.loggedBy || user;
 
     const vData = vSheet.getDataRange().getValues();
+    let found = false;
+
     for (let i = 1; i < vData.length; i++) {
       if (String(vData[i][1]).trim().toLowerCase() === String(data.rentalId).trim().toLowerCase()) {
         const row = i + 1;
@@ -393,17 +397,16 @@ function unretireVehicle(data) {
         const existingNotes = vSheet.getRange(row, 25).getValue();
         vSheet.getRange(row, 25).setValue((existingNotes ? existingNotes + '\n' : '') + unretireLog);
 
-        vSheet.getRange(row, 17).setValue(user);
+        vSheet.getRange(row, 17).setValue(actor);
         vSheet.getRange(row, 18).setValue(now);
+        found = true;
         break;
       }
     }
 
-    // Inside unretireVehicle(data) — add `let found = false;` before the loop,
-    // set `found = true;` inside the `if` match, then right after the loop:
     if (!found) throw new Error(`Vehicle ${data.rentalId} not found in Vehicles sheet.`);
     SpreadsheetApp.flush();
-    logAudit('UNRETIRE_VEHICLE', 'Vehicle', data.rentalId, `Reason: ${data.reason}`);
+    logAudit('UNRETIRE_VEHICLE', 'Vehicle', data.rentalId, `By: ${actor} | Reason: ${data.reason}`);
     return { success: true };
   } catch (err) {
     throw new Error('Un-retire failed: ' + err.message);
