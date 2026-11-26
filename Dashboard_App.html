@@ -1714,8 +1714,13 @@
       <button onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
     </div>
     <div style="padding: 24px;">
-       <div style="display:flex; justify-content:space-between; margin-bottom:20px; align-items:center;">
-          <input type="text" id="tr-search" placeholder="🔍 Search tech..." class="form-control" style="width:250px; margin:0;" onkeyup="renderTechRoster()" />
+       <div style="display:flex; justify-content:space-between; margin-bottom:20px; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <input type="text" id="tr-search" placeholder="🔍 Search tech..." class="form-control" style="width:230px; margin:0;" onkeyup="renderTechRoster()" />
+            <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:var(--text-muted); cursor:pointer; white-space:nowrap;">
+              <input type="checkbox" id="tr-show-inactive" onchange="renderTechRoster()"> Show Inactive
+            </label>
+          </div>
           <button class="btn btn-primary" onclick="openEditTechModal('')">➕ Add New Tech</button>
        </div>
        <div id="tr-grid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:16px; max-height:60vh; overflow-y:auto; padding-right:8px;"></div>
@@ -1756,6 +1761,7 @@
             <select id="et_status" class="form-control">
               <option value="Available">🟢 Available</option>
               <option value="Off-Duty">⚪ Off-Duty</option>
+              <option value="Inactive">⛔ Inactive / Terminated</option>
               <option value="Sick">🤢 Sick (OOS)</option>
               <option value="NCNS">🚨 NCNS (OOS)</option>
               <option value="PTO">🌴 PTO (Scheduled)</option>
@@ -1815,9 +1821,12 @@
             <input type="text" id="et_flag" class="form-control" placeholder="e.g. Speeding 10/12">
         </div>
         
-        <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
-          <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
-          <button class="btn btn-primary" type="submit">Save Profile</button>
+        <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none; justify-content: space-between; align-items: center;">
+          <button id="et-btn-deactivate" class="btn btn-danger" type="button" style="display:none; padding:8px 12px; font-size:12px;" onclick="promptDeactivateTech()">🚫 Deactivate / Terminate</button>
+          <div style="display:flex; gap:10px; margin-left:auto;">
+            <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+            <button class="btn btn-primary" type="submit">Save Profile</button>
+          </div>
         </div>
       </form>
     </div>
@@ -2865,7 +2874,7 @@
             if (!window._shiftClockInterval) {
               window._shiftClockInterval = setInterval(updateLiveDateShiftHeader, 60000);
             }
-            stagedTechs = (globalState.techs || []).filter(t => t.stagedInfo && (t.stagedInfo.shift || t.stagedInfo === 'Staged')).map(t => t.name);
+            stagedTechs = (globalState.techs || []).filter(t => !isTechInactive(t) && t.stagedInfo && (t.stagedInfo.shift || t.stagedInfo === 'Staged')).map(t => t.name);
             renderGrid(); 
             if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
             if (document.getElementById('tech-roster-modal')?.open) renderTechRoster();
@@ -3847,10 +3856,21 @@ function openZoneCoverageModal() {
       return '';
     }
 
+
+    function isTechInactive(t) {
+      if (!t) return false;
+      const st = String(t.status || '').trim().toLowerCase();
+      const hr = String(t.hrStatus || '').trim().toLowerCase();
+      return st === 'inactive' || st === 'terminated' || hr === 'inactive' || hr === 'terminated' || hr === 'fired';
+    }
+
     function renderTechRoster() {
       const q = document.getElementById('tr-search').value.toLowerCase();
       let ts = [...(globalState.techs || [])];
       
+      const showInactive = !!(document.getElementById('tr-show-inactive')?.checked);
+      let ts = [...(globalState.techs || [])].filter(t => showInactive || !isTechInactive(t));
+
       // Strict alphabetical order by name
       ts.sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
 
@@ -4197,6 +4217,11 @@ function openZoneCoverageModal() {
         attBar.style.display = 'none';
       }
 
+      const deactBtn = document.getElementById('et-btn-deactivate');
+      if (deactBtn) {
+        deactBtn.style.display = (t && !isTechInactive(t)) ? 'inline-block' : 'none';
+      }
+
       openStackModal('edit-tech-modal'); 
     }
 
@@ -4292,6 +4317,48 @@ function openZoneCoverageModal() {
         })
         .processEditTech(payload);
     }
+
+    function promptDeactivateTech() {
+      if (!requireActiveDispatcher()) return;
+      const tName = document.getElementById('et_orig_name').value;
+      if (!tName) return;
+
+      showAppPrompt(
+        `Mark ${tName} as Inactive / Terminated? They will be removed from the active roster, Staging, and driver search while keeping all past shift history.\n\nEnter reason (e.g. Resigned, Terminated, Transferred):`,
+        (reason) => {
+          const t = (globalState.techs || []).find(x => x.name === tName);
+          if (t) {
+            t.status = 'Inactive';
+            t.hrStatus = 'Terminated';
+            t.stagedInfo = null;
+          }
+          stagedTechs = stagedTechs.filter(n => n !== tName);
+
+          closeCurrentModal(); // closes edit-tech-modal
+          renderTechRoster();
+          if (isCommandCenter) renderBullpen();
+
+          document.getElementById('global-loader').style.display = 'block';
+          google.script.run
+            .withSuccessHandler(loadData)
+            .withFailureHandler(err => {
+              document.getElementById('global-loader').style.display = 'none';
+              showAppAlert('Error deactivating tech: ' + err.message);
+              loadData();
+            })
+            .deactivateTech({
+              techName: tName,
+              hrStatus: 'Terminated',
+              reason: (reason || '').trim(),
+              loggedBy: getActiveDispatcherLabel()
+            });
+        },
+        `🚫 Deactivate ${tName}`,
+        'Reason for deactivation / termination...'
+      );
+    }
+
+
 
     /* --- FLEET MANAGEMENT --- */
 
@@ -4459,6 +4526,7 @@ function openZoneCoverageModal() {
         notes: document.getElementById('av_notes').value,
         lastOil: document.getElementById('av_oil_date').value,      
         lastOilMiles: document.getElementById('av_oil_miles').value, 
+        loggedBy: getActiveDispatcherLabel(),
         lastTires: document.getElementById('av_tires_date').value    
       };
       
@@ -4614,6 +4682,7 @@ function openZoneCoverageModal() {
         assetsRemoved: document.getElementById('dec_chk_assets').checked,
         opsNotified: document.getElementById('dec_chk_ops').checked,
         clean: document.getElementById('dec_chk_clean').checked,
+        loggedBy: getActiveDispatcherLabel(),
         reason: document.getElementById('dec_reason').value
       };
 
@@ -4733,6 +4802,7 @@ function openZoneCoverageModal() {
         assetsReady: document.getElementById('ur_chk_assets').checked,
         safetyPassed: document.getElementById('ur_chk_insp').checked,
         clean: document.getElementById('ur_chk_clean').checked,
+        loggedBy: getActiveDispatcherLabel(),
         reason: document.getElementById('ur_reason').value
       };
 
@@ -4790,7 +4860,7 @@ function openZoneCoverageModal() {
           // Allow empty click to show dropdown
       }
 
-      const matches = (globalState.techs || []).filter(t => t.status === 'Available' && t.name.toLowerCase().includes(q));
+      const matches = (globalState.techs || []).filter(t => t.status === 'Available' && t.name.toLowerCase().includes(q) && !isTechInactive(t));
       
       let html = '';
       if(matches.length > 0) {
@@ -4881,7 +4951,7 @@ function openZoneCoverageModal() {
       dd.style.display = (dd.style.display === 'none' || !dd.style.display) ? 'block' : 'none';
     }
     
-function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
+    function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
         const dd = document.getElementById(dropdownId);
         if (!dd) return;
         const allCbs = Array.from(dd.querySelectorAll('input[type="checkbox"]'));
@@ -4925,7 +4995,7 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
       const container = document.getElementById(resultId);
       container.style.display = 'block';
 
-      const matches = (globalState.techs || []).filter(t => t.name.toLowerCase().includes(q));
+      const matches = (globalState.techs || []).filter(t => t.name.toLowerCase().includes(q) && !isTechInactive(t));
       
       let h = '';
       if(matches.length > 0) {
@@ -5918,10 +5988,10 @@ function setCommandCenterMobileTab(mode) {
         const container = document.getElementById('stage-roster-list');
         
         const currentlyDispatched = (globalState.vehicles || [])
-            .filter(v => v.status === 'Dispatched')
+            .filter(v => v.status === 'Dispatched' && !isTechInactive(t))
             .map(v => v.driver || '');
         let available = (globalState.techs || [])
-            .filter(t => t.status === 'Available')
+            .filter(t => t.status === 'Available' && !isTechInactive(t))
             .sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
         
         let html = '';

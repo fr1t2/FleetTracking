@@ -105,6 +105,9 @@ function logNewServiceNeed(data) {
 
     SpreadsheetApp.flush();
     logAudit('SERVICE_LOGGED', 'Incident', incidentId, `By: ${actor} | Van: ${data.rentalId} | Cat: ${data.category} | Weight: ${weight} | OOS: ${data.isOos}`);
+    if (!data.suppressEmail && typeof notifyServiceEvent === 'function') {
+      notifyServiceEvent(data, incidentId);
+    }
     return { success: true, incidentId: incidentId };
   } catch (err) {
     throw new Error('Log service failed: ' + err.message);
@@ -206,6 +209,7 @@ function processAddVehicle(data) {
     vSheet.appendRow(rowData);
     
     logAudit('ADD_VEHICLE', 'Vehicle', data.rentalId, `Name: ${data.vanName} | Model: ${data.makeModel} | Type: ${data.type}`);
+    if (typeof notifyFleetEvent === 'function') notifyFleetEvent('ADDED', data);
     return { success: true };
   } catch (err) { throw new Error('Add vehicle failed: ' + err.message); }
 }
@@ -279,6 +283,8 @@ function decommissionVehicle(data) {
     if (!found) throw new Error(`Vehicle ${data.rentalId} not found in Vehicles sheet.`);
     SpreadsheetApp.flush();
     logAudit('RETIRE_VEHICLE', 'Vehicle', data.rentalId, `By: ${actor} | Reason: ${data.reason}`);
+    if (typeof notifyFleetEvent === 'function') notifyFleetEvent('RETIRED', data);
+
     return { success: true };
   } catch (err) {
     throw new Error('Decommission failed: ' + err.message);
@@ -407,6 +413,7 @@ function unretireVehicle(data) {
     if (!found) throw new Error(`Vehicle ${data.rentalId} not found in Vehicles sheet.`);
     SpreadsheetApp.flush();
     logAudit('UNRETIRE_VEHICLE', 'Vehicle', data.rentalId, `By: ${actor} | Reason: ${data.reason}`);
+    if (typeof notifyFleetEvent === 'function') notifyFleetEvent('REACTIVATED', data);
     return { success: true };
   } catch (err) {
     throw new Error('Un-retire failed: ' + err.message);
@@ -775,6 +782,7 @@ function logAccidentReport(data) {
         isOos: !!data.isOos,
         severity: data.isOos ? 'OOS' : 'Minor',
         impactWeight: data.impactWeight !== undefined ? data.impactWeight : 20,
+        suppressEmail: true,
         loggedBy: actor
       });
       if (svcRes && svcRes.incidentId) linkedTicketId = svcRes.incidentId;
@@ -797,8 +805,50 @@ function logAccidentReport(data) {
 
     SpreadsheetApp.flush();
     logAudit('ACCIDENT_LOGGED', 'Accident', accidentId, `By: ${actor} | Van: ${data.rentalId} | Driver: ${data.driver || 'Unknown'} | Report: ${data.reportFiled} ${data.reportNumber || ''}`);
+    if (typeof notifyAccidentEvent === 'function') {
+      notifyAccidentEvent(data, accidentId, linkedTicketId);
+    }
     return { success: true, accidentId: accidentId, serviceTicketId: linkedTicketId };
   } catch (err) {
     throw new Error('Accident report failed: ' + err.message);
+  }
+}
+
+function deactivateTech(payload) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('Tech_Profiles');
+    if (!sheet) throw new Error('Tech_Profiles sheet not found.');
+
+    const tData = sheet.getDataRange().getValues();
+    const now = new Date();
+    const tz = Session.getScriptTimeZone();
+    const dateStr = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
+    const user = Session.getActiveUser().getEmail() || 'local-user';
+    const actor = payload.loggedBy || user;
+
+    const target = String(payload.techName || '').trim().toLowerCase();
+    let row = -1;
+    for (let i = 1; i < tData.length; i++) {
+      if (String(tData[i][0]).trim().toLowerCase() === target) {
+        row = i + 1;
+        break;
+      }
+    }
+    if (row === -1) throw new Error(`Tech "${payload.techName}" not found.`);
+
+    sheet.getRange(row, 10).setValue('Inactive');                           // Col J: Status
+    sheet.getRange(row, 12).setValue(payload.hrStatus || 'Terminated');     // Col L: HR Status
+    sheet.getRange(row, 19).clearContent();                                 // Col S: Remove from Bullpen
+
+    const existingNotes = String(sheet.getRange(row, 11).getValue() || '').trim();
+    const noteEntry = `[DEACTIVATED ${dateStr} by ${actor}] ${payload.reason || 'Removed from roster'}`;
+    sheet.getRange(row, 11).setValue(existingNotes ? existingNotes + ' | ' + noteEntry : noteEntry);
+
+    SpreadsheetApp.flush();
+    logAudit('DEACTIVATE_TECH', 'Tech Profile', payload.techName, `By: ${actor} | HR: ${payload.hrStatus || 'Terminated'} | Reason: ${payload.reason || 'N/A'}`);
+    return { success: true };
+  } catch (err) {
+    throw new Error('Deactivate tech failed: ' + err.message);
   }
 }
