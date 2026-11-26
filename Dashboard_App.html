@@ -1381,6 +1381,72 @@
         }
     }
 
+
+    /* --- CONTEXTUAL HELP (?) & ENTERPRISE SETTINGS --- */
+    .help-btn {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: 1px solid var(--border-color);
+        background: var(--bg-main);
+        color: var(--text-muted);
+        font-family: 'Inter', sans-serif;
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: all 0.15s;
+    }
+    .help-btn:hover {
+        border-color: var(--veo-cyan-dark);
+        color: var(--veo-cyan-dark);
+        background: rgba(0, 184, 204, 0.1);
+    }
+    .modal-head-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .settings-section {
+        background: var(--bg-modal-head);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 14px;
+        margin-bottom: 14px;
+    }
+    .settings-section-title {
+        font-size: 12px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        color: var(--veo-cyan-dark);
+        margin: 0 0 10px 0;
+    }
+    .help-card {
+        background: var(--bg-modal-head);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+    }
+    .help-card h4 {
+        margin: 0 0 6px 0;
+        font-size: 13.5px;
+        color: var(--text-main);
+    }
+    .help-card p, .help-card li {
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: var(--text-muted);
+    }
+    .help-card ul, .help-card ol {
+        margin: 4px 0 0 18px;
+        padding: 0;
+    }
+
   </style>
 </head>
 <body>
@@ -1392,7 +1458,10 @@
 
     <div class="topbar">
       <div class="topbar-brand-row">
-        <div class="topbar-brand" id="topbar-brand-title">VEO Dispatch</div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div class="topbar-brand" id="topbar-brand-title">VEO Dispatch</div>
+          <button type="button" class="help-btn" onclick="openHelpModal('dashboard')" title="VEO Dispatch Guide &amp; SOPs">?</button>
+        </div>
         <div class="topbar-shift-meta" id="topbar-shift-meta" title="Market Date &amp; Current Shift">
           <span id="live-date-display">--</span>
           <span>•</span>
@@ -1400,6 +1469,7 @@
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
           <button class="btn btn-outline" style="padding:6px 10px; font-size:12px;" onclick="openExportDispatchModal()" title="Export Active Dispatch">📋 Export</button>
+          <button class="theme-btn" onclick="openSettingsModal()" title="Enterprise Settings &amp; Config" style="font-size:14px;">⚙️</button>
           <button class="theme-btn" onclick="toggleTheme()" id="theme-toggle">🌙</button>
         </div>
       </div>
@@ -1446,6 +1516,7 @@
         <div class="cc-pane-header">
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                 <h2 style="margin:0;">Active Fleet</h2>
+                <button type="button" class="help-btn" onclick="openHelpModal('staging')" title="Help">?</button>
                 <div id="cc-fleet-kpis" class="cc-inline-kpis"></div>
             </div>
             <div style="display:flex; gap:8px;">
@@ -1478,6 +1549,7 @@
   <dialog id="van-modal">
     <div class="modal-head">
       <span id="vm-title">Van Name</span>
+      <button type="button" class="help-btn" onclick="openHelpModal('van-modal')" title="Help">?</button>
       <button onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
     </div>
     
@@ -1665,6 +1737,7 @@
         <div class="no-print" style="display:flex; gap:8px; align-items:center;">
           <button type="button" class="btn btn-outline" style="padding:6px 12px; font-size:12px;" onclick="exportShiftHistoryCSV()">📥 CSV</button>
           <button type="button" class="btn btn-primary" style="padding:6px 12px; font-size:12px;" onclick="exportShiftHistoryPDF()">🖨️ PDF</button>
+        <button type="button" class="help-btn" onclick="openHelpModal('shift-history')" title="Help">?</button>
           <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
         </div>
       </div>
@@ -1729,7 +1802,11 @@
 
   <!-- EDIT TECH PROFILE MODAL -->
   <dialog id="edit-tech-modal" style="max-width: 600px; z-index: 1002;">
-    <div class="modal-head">⚙️ Edit Tech Profile</div>
+    <div class="modal-head">
+        <span>⚙️ Edit Tech Profile</span>
+        <button type="button" class="help-btn" onclick="openHelpModal('tech-edit')" title="Help">?</button>
+        <button onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+    </div>
     <div style="padding: 24px;">
     <div id="et-daily-attendance-bar" style="background:var(--bg-modal-head); border:1px solid var(--border-color); border-radius:8px; padding:12px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
         <span id="et-attendance-label" style="font-size:12px; font-weight:700; color:var(--text-muted);">Today's Attendance: Active</span>
@@ -1837,6 +1914,7 @@
   <dialog id="manage-fleet-modal" style="max-width: 780px; z-index: 1001;">
     <div class="modal-head">
       <span>⚙️ Fleet Roster Hub</span>
+      <button type="button" class="help-btn" onclick="openHelpModal('fleet-hub')" title="Help">?</button>
       <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
     </div>
     <div style="padding: 20px;">
@@ -1885,7 +1963,11 @@
 
   <!-- ADD VAN MODAL -->
   <dialog id="add-van-modal" style="max-width: 600px; z-index: 1002;">
-    <div class="modal-head">➕ Add New Van</div>
+    <div class="modal-head">
+        <span>➕ Add New Van</span>
+        <button type="button" class="help-btn" onclick="openHelpModal('TOPIC')" title="Help">?</button>
+        <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+    </div>
     <div style="padding: 24px;">
       <form onsubmit="submitAddVan(event)">
         <div class="row">
@@ -1974,7 +2056,10 @@
 
   <!-- DECOMMISSION MODAL -->
   <dialog id="decom-van-modal" style="max-width: 450px; z-index: 1002;">
-    <div class="modal-head" style="color:var(--danger)">🛑 Retire Vehicle</div>
+    <div class="modal-head" style="color:var(--danger)">
+        <span>🛑 Retire Vehicle</span>
+        <button type="button" class="help-btn" onclick="openHelpModal('retire-van')" title="Help">?</button>
+    </div>
     <div style="padding: 24px;">
       <div class="form-group">
         <label style="font-size:12px; font-weight:700;">Select Vehicle *</label>
@@ -2121,7 +2206,10 @@
 
   <!-- EDIT VEHICLE MODAL -->
   <dialog id="edit-vehicle-modal" style="max-width: 600px; z-index: 1003;">
-    <div class="modal-head">✏️ Edit Vehicle Specs</div>
+    <div class="modal-head">
+        <span>✏️ Edit Vehicle Specs</span>
+        <button type="button" class="help-btn" onclick="openHelpModal('van-edit')" title="Help">?</button>
+    </div>
     <div style="padding: 24px;">
       <form onsubmit="submitEditVehicle(event)">
         <input type="hidden" id="ev_rental_id">
@@ -2197,6 +2285,7 @@
   <dialog id="edit-dispatch-modal" style="max-width: 600px; z-index: 1005;">
     <div class="modal-head">
       <span>✏️ Edit Active Shift</span>
+      <button type="button" class="help-btn" onclick="openHelpModal('edit-dispatch')" title="Help">?</button>
       <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
     </div>
     <div style="padding: 24px;">
@@ -2334,6 +2423,7 @@
   <dialog id="log-service-modal" style="max-width: 470px; z-index: 1004;">
     <div class="modal-head">
       <span>📝 Log Maintenance</span>
+      <button type="button" class="help-btn" onclick="openHelpModal('log-service')" title="Help">?</button>
       <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
     </div>
     <div style="padding: 24px;">
@@ -2381,6 +2471,7 @@
   <dialog id="log-accident-modal" style="max-width: 500px; z-index: 1004; border-top: 5px solid var(--oos);">
     <div class="modal-head" style="color:var(--oos);">
       <span>🚨 Report Vehicle Accident</span>
+      <button type="button" class="help-btn" onclick="openHelpModal('log-accident')" title="Help">?</button>
       <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
     </div>
     <div style="padding: 24px; max-height: 75vh; overflow-y: auto;">
@@ -2568,6 +2659,7 @@
   <dialog id="end-shift-modal" style="max-width: 440px; z-index: 1015;">
     <div class="modal-head">
       <span>🛑 End Shift Details</span>
+      <button type="button" class="help-btn" onclick="openHelpModal('end-shift')" title="Help">?</button>
       <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
     </div>
     <div style="padding: 24px;">
@@ -2643,6 +2735,186 @@
       </div>
     </div>
   </dialog>
+
+
+  <!-- ENTERPRISE SETTINGS MODAL -->
+  <dialog id="settings-modal" style="max-width: 760px; z-index: 1035;">
+    <div class="modal-head">
+      <span>⚙️ Enterprise Settings</span>
+      <div class="modal-head-right">
+        <button type="button" class="help-btn" onclick="openHelpModal('settings')" title="Settings Help">?</button>
+        <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      </div>
+    </div>
+
+    <div class="modal-tabs">
+      <button type="button" class="tab-btn active" id="set-tab-btn-general" onclick="switchSettingsTab('general')">🏢 Market &amp; Shifts</button>
+      <button type="button" class="tab-btn" id="set-tab-btn-notify" onclick="switchSettingsTab('notify')">📧 Health &amp; Alerts</button>
+      <button type="button" class="tab-btn" id="set-tab-btn-lists" onclick="switchSettingsTab('lists')">📋 Dropdown Lists</button>
+    </div>
+
+    <div style="padding: 18px 22px; max-height: 62vh; overflow-y: auto;">
+      <!-- TAB 1: MARKET & SHIFTS -->
+      <div id="set-pane-general">
+        <div class="settings-section">
+          <div class="settings-section-title">Market &amp; Operations</div>
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">Market ID</label>
+              <input type="text" id="cfg-market-id" class="form-control" placeholder="e.g. DEN-01">
+            </div>
+            <div class="form-group">
+              <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">Market Name</label>
+              <input type="text" id="cfg-market-name" class="form-control" placeholder="e.g. Denver Central">
+            </div>
+            <div class="form-group">
+              <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">Timezone (IANA)</label>
+              <input type="text" id="cfg-timezone" class="form-control" placeholder="America/Denver">
+            </div>
+          </div>
+          <div class="form-grid-2" style="margin-bottom:0;">
+            <label class="form-check-box">
+              <input type="checkbox" id="cfg-req-batt" style="transform:scale(1.15);"> Require Battery Match on Check-In
+            </label>
+            <div class="form-group" style="margin-bottom:0;">
+              <input type="password" id="cfg-new-pin" class="form-control" placeholder="New Admin PIN (leave blank to keep current)" style="margin-bottom:0;">
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section" style="margin-bottom:0;">
+          <div class="settings-section-title">Shift Windows (24-Hour HH:mm)</div>
+          <div class="form-grid-3">
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Shift 1 Name</label><input type="text" id="cfg-s1-name" class="form-control"></div>
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Start</label><input type="time" id="cfg-s1-start" class="form-control"></div>
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">End</label><input type="time" id="cfg-s1-end" class="form-control"></div>
+          </div>
+          <div class="form-grid-3">
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Shift 2 Name</label><input type="text" id="cfg-s2-name" class="form-control"></div>
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Start</label><input type="time" id="cfg-s2-start" class="form-control"></div>
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">End</label><input type="time" id="cfg-s2-end" class="form-control"></div>
+          </div>
+          <div class="form-grid-3" style="margin-bottom:0;">
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Shift 3 Name</label><input type="text" id="cfg-s3-name" class="form-control"></div>
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Start</label><input type="time" id="cfg-s3-start" class="form-control"></div>
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">End</label><input type="time" id="cfg-s3-end" class="form-control"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: FLEET HEALTH & EMAIL ALERTS -->
+      <div id="set-pane-notify" style="display:none;">
+        <div class="settings-section">
+          <div class="settings-section-title">Fleet Health Scoring</div>
+          <div class="form-grid-3" style="margin-bottom:0;">
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Default Ticket Weight</label><input type="number" id="cfg-health-weight" class="form-control" min="0" max="100"></div>
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Green Threshold (≥ %)</label><input type="number" id="cfg-health-green" class="form-control" min="0" max="100"></div>
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Yellow Threshold (≥ %)</label><input type="number" id="cfg-health-yellow" class="form-control" min="0" max="100"></div>
+          </div>
+        </div>
+
+        <div class="settings-section" style="margin-bottom:0;">
+          <div class="settings-section-title">Automated Email Notifications</div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label style="font-size:11px; font-weight:700;">Service Alerts Mode</label>
+              <select id="cfg-n-svc-mode" class="form-control"><option>Off</option><option>Immediate</option><option>Digest</option><option>Both</option></select>
+            </div>
+            <div class="form-group">
+              <label style="font-size:11px; font-weight:700;">Service Recipients (comma-separated)</label>
+              <input type="text" id="cfg-n-svc-emails" class="form-control" placeholder="fleet@company.com">
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label style="font-size:11px; font-weight:700;">Fleet Add/Retire Mode</label>
+              <select id="cfg-n-flt-mode" class="form-control"><option>Off</option><option>Immediate</option><option>Digest</option><option>Both</option></select>
+            </div>
+            <div class="form-group">
+              <label style="font-size:11px; font-weight:700;">Fleet Recipients</label>
+              <input type="text" id="cfg-n-flt-emails" class="form-control" placeholder="ops@company.com">
+            </div>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label style="font-size:11px; font-weight:700;">Accident Alerts Mode</label>
+              <select id="cfg-n-acc-mode" class="form-control"><option>Off</option><option>Immediate</option><option>Digest</option><option>Both</option></select>
+            </div>
+            <div class="form-group">
+              <label style="font-size:11px; font-weight:700;">Accident Recipients</label>
+              <input type="text" id="cfg-n-acc-emails" class="form-control" placeholder="safety@company.com, hr@company.com">
+            </div>
+          </div>
+          <div class="form-group" style="max-width:220px; margin-bottom:0;">
+            <label style="font-size:11px; font-weight:700;">Daily Digest Hour (0–23)</label>
+            <input type="number" id="cfg-n-digest-hr" class="form-control" min="0" max="23" style="margin-bottom:0;">
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: DROPDOWN LISTS -->
+      <div id="set-pane-lists" style="display:none;">
+        <p style="margin-top:0; font-size:12px; color:var(--text-muted);">Enter <strong>one item per line</strong>. For Dispatchers, use the format <code>Full Name | Title</code> (e.g. <code>Jane Doe | OS</code>).</p>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">👤 Dispatchers (Name | Title)</label>
+            <textarea id="cfg-list-dispatchers" class="form-control" rows="5" style="font-family:monospace; font-size:12px;"></textarea>
+          </div>
+          <div class="form-group">
+            <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">📍 Zones</label>
+            <textarea id="cfg-list-zones" class="form-control" rows="5" style="font-family:monospace; font-size:12px;"></textarea>
+          </div>
+          <div class="form-group">
+            <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">🎯 Shift Focus Options</label>
+            <textarea id="cfg-list-focus" class="form-control" rows="4" style="font-family:monospace; font-size:12px;"></textarea>
+          </div>
+          <div class="form-group">
+            <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">🔧 Service Issue Categories</label>
+            <textarea id="cfg-list-issues" class="form-control" rows="4" style="font-family:monospace; font-size:12px;"></textarea>
+          </div>
+          <div class="form-group">
+            <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">🏢 Rental Agencies / Owners</label>
+            <textarea id="cfg-list-agencies" class="form-control" rows="4" style="font-family:monospace; font-size:12px;"></textarea>
+          </div>
+          <div class="form-group">
+            <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">🚐 Vehicle Types</label>
+            <textarea id="cfg-list-vtypes" class="form-control" rows="4" style="font-family:monospace; font-size:12px;"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dlg-footer">
+      <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+      <button class="btn btn-primary" type="button" onclick="submitEnterpriseSettings()">💾 Save Settings</button>
+    </div>
+  </dialog>
+
+  <!-- CONTEXTUAL HELP & MAIN SOP MODAL -->
+  <dialog id="help-modal" style="max-width: 720px; z-index: 2050;">
+    <div class="modal-head">
+      <span id="help-title">❓ System Help</span>
+      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+    </div>
+
+    <!-- Search & 3-Perspective Tabs (Shown for Main Dashboard SOP) -->
+    <div id="help-dashboard-controls" style="display:none; padding:12px 20px; background:var(--bg-modal-head); border-bottom:1px solid var(--border-color);">
+      <input type="text" id="help-search" class="form-control" placeholder="🔍 Search instructions, workflows, or terms..." style="margin-bottom:10px;" onkeyup="renderDashboardHelp()">
+      <div class="sh-mode-tabs">
+        <button type="button" id="help-tab-dispatcher" class="sh-mode-btn active" onclick="setHelpRole('dispatcher')">🚀 Dispatcher</button>
+        <button type="button" id="help-tab-fleet" class="sh-mode-btn" onclick="setHelpRole('fleet')">🔧 Fleet Manager</button>
+        <button type="button" id="help-tab-admin" class="sh-mode-btn" onclick="setHelpRole('admin')">🛡️ Ops Manager / Admin</button>
+      </div>
+    </div>
+
+    <div id="help-body" style="padding: 18px 22px; max-height: 60vh; overflow-y: auto;"></div>
+
+    <div class="dlg-footer">
+      <button class="btn btn-outline" type="button" id="help-full-sop-btn" style="display:none; margin-right:auto;" onclick="openHelpModal('dashboard')">📘 Open Full System Guide</button>
+      <button class="btn btn-primary" type="button" onclick="closeCurrentModal()">Got It</button>
+    </div>
+  </dialog>
+
 
 <!-- UNIVERSAL THEMED ALERT / CONFIRM / PROMPT MODAL -->
   <dialog id="app-dialog-modal" style="max-width: 420px; z-index: 2000;">
@@ -7035,6 +7307,369 @@ function setCommandCenterMobileTab(mode) {
         .closeServiceIssue({ incidentId: incId, rentalId: rentalId, resolutionNotes: notes });
     }
 
+    // =========================================================================
+    // ENTERPRISE SETTINGS ENGINE
+    // =========================================================================
+    let verifiedSettingsPin = '';
+
+    function switchSettingsTab(tab) {
+      ['general', 'notify', 'lists'].forEach(t => {
+        document.getElementById('set-pane-' + t).style.display = (t === tab) ? 'block' : 'none';
+        document.getElementById('set-tab-btn-' + t).classList.toggle('active', t === tab);
+      });
+    }
+
+    function openSettingsModal() {
+      if (!globalState) return;
+      const cfg = globalState.config || {};
+
+      // Gate with Admin PIN if user is not automatically authorized as a Workspace Sheet Editor
+      if (!cfg.canEditSettings && cfg.hasAdminPin && !verifiedSettingsPin) {
+        showAppPrompt(
+          'Enter the Settings Admin PIN to modify system configuration:',
+          (pin) => {
+            if (!pin || !pin.trim()) return;
+            document.getElementById('global-loader').style.display = 'block';
+            google.script.run
+              .withSuccessHandler(res => {
+                document.getElementById('global-loader').style.display = 'none';
+                if (res && res.authorized) {
+                  verifiedSettingsPin = pin.trim();
+                  populateAndOpenSettings_();
+                } else {
+                  showAppAlert('Incorrect Admin PIN. Access denied.', '🔒 Access Denied', 'error');
+                }
+              })
+              .withFailureHandler(err => {
+                document.getElementById('global-loader').style.display = 'none';
+                showAppAlert('Error verifying PIN: ' + err.message);
+              })
+              .verifySettingsPin(pin.trim());
+          },
+          '🔒 Admin Authorization Required',
+          'Enter Admin PIN...'
+        );
+        return;
+      }
+
+      populateAndOpenSettings_();
+    }
+
+    function populateAndOpenSettings_() {
+      const cfg = globalState.config || {};
+      const shifts = cfg.shifts || [];
+      const health = cfg.health || {};
+      const n = cfg.notifications || {};
+
+      document.getElementById('cfg-market-id').value = cfg.marketId || '';
+      document.getElementById('cfg-market-name').value = cfg.marketName || '';
+      document.getElementById('cfg-timezone').value = cfg.timezone || '';
+      document.getElementById('cfg-req-batt').checked = !!cfg.requireBatteryMatch;
+      document.getElementById('cfg-new-pin').value = '';
+
+      document.getElementById('cfg-s1-name').value  = shifts[0]?.name || 'First Shift';
+      document.getElementById('cfg-s1-start').value = shifts[0]?.start || '05:00';
+      document.getElementById('cfg-s1-end').value   = shifts[0]?.end || '13:30';
+      document.getElementById('cfg-s2-name').value  = shifts[1]?.name || 'Second Shift';
+      document.getElementById('cfg-s2-start').value = shifts[1]?.start || '13:30';
+      document.getElementById('cfg-s2-end').value   = shifts[1]?.end || '22:00';
+      document.getElementById('cfg-s3-name').value  = shifts[2]?.name || 'Third Shift';
+      document.getElementById('cfg-s3-start').value = shifts[2]?.start || '22:00';
+      document.getElementById('cfg-s3-end').value   = shifts[2]?.end || '05:00';
+
+      document.getElementById('cfg-health-weight').value = health.defaultWeight ?? 10;
+      document.getElementById('cfg-health-green').value  = health.greenMin ?? 80;
+      document.getElementById('cfg-health-yellow').value = health.yellowMin ?? 60;
+
+      document.getElementById('cfg-n-svc-mode').value   = n.serviceMode || 'Off';
+      document.getElementById('cfg-n-svc-emails').value = n.serviceEmails || '';
+      document.getElementById('cfg-n-flt-mode').value   = n.fleetMode || 'Off';
+      document.getElementById('cfg-n-flt-emails').value = n.fleetEmails || '';
+      document.getElementById('cfg-n-acc-mode').value   = n.accidentMode || 'Off';
+      document.getElementById('cfg-n-acc-emails').value = n.accidentEmails || '';
+      document.getElementById('cfg-n-digest-hr').value  = n.digestHour ?? 7;
+
+      const dispLines = (globalState.dispatchers || []).map(d => d.title ? `${d.name} | ${d.title}` : d.name);
+      const zoneLines = (globalState.zones || []).filter(z => z.toLowerCase() !== 'all zones');
+      document.getElementById('cfg-list-dispatchers').value = dispLines.join('\n');
+      document.getElementById('cfg-list-zones').value       = zoneLines.join('\n');
+      document.getElementById('cfg-list-focus').value       = (globalState.dispatchFocusOptions || []).join('\n');
+      document.getElementById('cfg-list-issues').value      = (globalState.issueCategories || []).join('\n');
+      document.getElementById('cfg-list-agencies').value    = (globalState.rentalAgencies || []).join('\n');
+      document.getElementById('cfg-list-vtypes').value      = (globalState.vehicleTypes || []).join('\n');
+
+      switchSettingsTab('general');
+      const dlg = document.getElementById('settings-modal');
+      dlg.dataset.dirty = 'false';
+      openStackModal('settings-modal');
+    }
+
+    function submitEnterpriseSettings() {
+      const parseLines = (id) => document.getElementById(id).value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+
+      const payload = {
+        adminPin: verifiedSettingsPin,
+        updatedBy: getActiveDispatcherLabel() || 'Admin',
+        kv: {
+          Market_ID:              document.getElementById('cfg-market-id').value.trim(),
+          Market_Name:            document.getElementById('cfg-market-name').value.trim(),
+          Timezone:               document.getElementById('cfg-timezone').value.trim(),
+          Require_Battery_Match:  document.getElementById('cfg-req-batt').checked ? 'TRUE' : 'FALSE',
+          Settings_Admin_PIN:     document.getElementById('cfg-new-pin').value.trim(),
+          Shift_1_Name:           document.getElementById('cfg-s1-name').value.trim(),
+          Shift_1_Start:          document.getElementById('cfg-s1-start').value,
+          Shift_1_End:            document.getElementById('cfg-s1-end').value,
+          Shift_2_Name:           document.getElementById('cfg-s2-name').value.trim(),
+          Shift_2_Start:          document.getElementById('cfg-s2-start').value,
+          Shift_2_End:            document.getElementById('cfg-s2-end').value,
+          Shift_3_Name:           document.getElementById('cfg-s3-name').value.trim(),
+          Shift_3_Start:          document.getElementById('cfg-s3-start').value,
+          Shift_3_End:            document.getElementById('cfg-s3-end').value,
+          Health_Default_Weight:  document.getElementById('cfg-health-weight').value,
+          Health_Green_Min:       document.getElementById('cfg-health-green').value,
+          Health_Yellow_Min:      document.getElementById('cfg-health-yellow').value,
+          Notify_Service_Mode:    document.getElementById('cfg-n-svc-mode').value,
+          Notify_Service_Emails:  document.getElementById('cfg-n-svc-emails').value.trim(),
+          Notify_Fleet_Mode:      document.getElementById('cfg-n-flt-mode').value,
+          Notify_Fleet_Emails:    document.getElementById('cfg-n-flt-emails').value.trim(),
+          Notify_Accident_Mode:   document.getElementById('cfg-n-acc-mode').value,
+          Notify_Accident_Emails: document.getElementById('cfg-n-acc-emails').value.trim(),
+          Notify_Digest_Hour:     document.getElementById('cfg-n-digest-hr').value
+        },
+        lists: {
+          dispatchers:          parseLines('cfg-list-dispatchers'),
+          zones:                parseLines('cfg-list-zones'),
+          dispatchFocusOptions: parseLines('cfg-list-focus'),
+          issueCategories:      parseLines('cfg-list-issues'),
+          rentalAgencies:       parseLines('cfg-list-agencies'),
+          vehicleTypes:         parseLines('cfg-list-vtypes')
+        }
+      };
+
+      if (payload.kv.Settings_Admin_PIN) {
+        verifiedSettingsPin = payload.kv.Settings_Admin_PIN;
+      }
+
+      closeCurrentModal();
+      document.getElementById('global-loader').style.display = 'block';
+      google.script.run
+        .withSuccessHandler(res => {
+          loadData();
+          showAppAlert(`Settings saved (${res.changesCount || 0} change(s) logged to Audit_Log).`, '✅ Settings Updated', 'info');
+        })
+        .withFailureHandler(err => {
+          document.getElementById('global-loader').style.display = 'none';
+          showAppAlert('Error saving settings: ' + err.message);
+        })
+        .saveEnterpriseSettings(payload);
+    }
+
+    // =========================================================================
+    // CONTEXTUAL HELP & 3-PERSPECTIVE DASHBOARD SOP ENGINE
+    // =========================================================================
+    let activeHelpRole = 'dispatcher';
+
+    const DASHBOARD_SOP_SECTIONS = {
+      dispatcher: [
+        { title: '1. Sitting Down at the Desk (On Desk Selector)', body: 'Always select your name in the topbar <strong>On Desk</strong> dropdown before dispatching, editing shifts, or closing tickets. Your name stamps all dispatches, shift progressions, and audit logs.' },
+        { title: '2. Staging a Shift (The Bullpen)', body: 'Click <strong>🚀 Staging</strong> to open the split fleet + bullpen workspace. Click <strong>➕ Stage Shift</strong> to check in incoming techs, pre-assign their zone(s), and see live <strong>Solo vs. Double-Up</strong> van math.' },
+        { title: '3. Dispatching a Vehicle', body: 'Drag a tech from the Bullpen onto any Ready van (or click a Ready van card). Enter Co-Driver (if any), Role (Technician/Rover), E-Key, Zone(s), Shift Focus, Battery Out, and the <strong>Shift Baseline</strong> snapshot.' },
+        { title: '4. Mid-Shift Edits & Progression', body: 'Click any Dispatched van → <strong>✏️ Edit Shift</strong> to change zones, focus, or co-driver. Primary Driver is locked—if a new primary driver takes the van, end the shift first. Every mid-shift change is automatically logged in <strong>Shift Progression</strong>.' },
+        { title: '5. Ending a Shift & Safety Confirmation', body: 'Click <strong>🛑 End Shift</strong>, enter Batteries In, E-Key return, and check Tools/Clean. Check <strong>Report a Van Issue</strong> if damage occurred. Confirm the <strong>Safe Operation & Loading</strong> popup to return the van to Ready.' },
+        { title: '6. Zone Coverage & Exports', body: 'Click the <strong>📍 Zones</strong> KPI pill for a 1-second table of who is in each zone and which standard zones are open. Use <strong>📋 Export</strong> to copy CSV/JSON with Van IDs, Dispatched By, and Shift Progression.' }
+      ],
+      fleet: [
+        { title: '1. Monitoring Fleet Health', body: 'The <strong>❤️ Health</strong> pill scores every active van from 100 pts, subtracting each open minor ticket\'s Impact Weight (default 10) and scoring OOS vans at 0. Green ≥ 80%, Yellow 60–79%, Red < 60%.' },
+        { title: '2. Logging Maintenance & Progress Notes', body: 'Open any van\'s <strong>Service</strong> tab (or use <strong>⚙️ Fleet → 🔧 Log Service</strong>). Choose Category, Weight, Issue, and OOS status. While a ticket stays open, use <strong>💬 Add Note</strong> to log shop appointments or parts updates.' },
+        { title: '3. Reporting Vehicle Accidents', body: 'Use the red <strong>🚨 Accident</strong> button in Fleet Hub or on a van\'s Service tab. Capture the driver, police/incident report #, and damage location. Optionally auto-create a linked Service Ticket and trigger safety/HR emails.' },
+        { title: '4. Routine Oil & Tire Tracking', body: 'Use the <strong>🛢️ Log</strong> and <strong>🛞 Log</strong> buttons on a van\'s Service tab to keep Last Oil Date/Miles and Last Tires Date current.' },
+        { title: '5. Retiring & Reactivating Vehicles', body: 'Retiring a van requires completing all 4 checklist items (Samsara, Assets, Fleet Ops Notified, Cleaned) plus a reason. To bring a retired van back, toggle <strong>Show Retired</strong> (or open Fleet Hub) and verify all pre-filled specs before returning it to Warehouse.' }
+      ],
+      admin: [
+        { title: '1. Managing Roster, Restrictions & Deactivations', body: 'Open <strong>👥 Roster</strong> to add techs, update Drive Test/Coast/EVGo certifications, log Samsara violations, or place/lift Driving Restrictions (Co-Driver Only) with a full ledger. Use <strong>🚫 Deactivate / Terminate</strong> to remove former employees while preserving historical shift records.' },
+        { title: '2. Configuring Market Settings & Lists', body: 'Click <strong>⚙️</strong> in the topbar to update Market ID, Timezone, Shift Windows, Health Thresholds, Notification Emails/Modes, and dropdown lists (Dispatchers, Zones, Focus, Issue Categories, Agencies, Types).' },
+        { title: '3. Automated Email Notifications', body: 'In Settings → <strong>Health & Alerts</strong>, configure Service, Fleet, and Accident notifications to <em>Immediate</em>, <em>Digest</em>, <em>Both</em>, or <em>Off</em> with separate recipient lists per department.' },
+        { title: '4. Auditing & Shift History Reports', body: 'In <strong>🚀 Staging → 📄 Shift Reports</strong>, view all 3 shifts side-by-side for any date or inspect a single driver\'s history (including call-offs, Dispatched By, and Shift Progression), then export to CSV or print to PDF. All admin changes are logged to <code>Audit_Log</code>.' }
+      ]
+    };
+
+    const CONTEXT_HELP_TOPICS = {
+      'staging': {
+        title: '🚀 Staging & Bullpen Help',
+        cards: [
+          { title: 'Staging Techs', body: 'Click <strong>➕ Stage Shift</strong> to select incoming techs for the upcoming shift. They appear in the bottom Bullpen track sorted with active techs first and call-offs at the end.' },
+          { title: 'Assigning to Vans', body: '<strong>Desktop:</strong> Drag a tech card onto any van. <strong>Mobile/Touch:</strong> Tap a tech card → <strong>🚀 Assign to Van</strong>, then tap a van. Dropping onto an already-dispatched van lets you add them as a Co-Driver or End Shift & Re-Issue.' },
+          { title: 'Call-Offs & Pre-Assigned Zones', body: 'Click any tech in the Bullpen to pre-assign zones, mark them Sick/NCNS (logged to <code>Attendance_Log</code> for today only), or revert a call-off if they arrive.' }
+        ]
+      },
+      'van-modal': {
+        title: '🚐 Vehicle 360 Modal Help',
+        cards: [
+          { title: 'Dispatch Tab', body: 'Shows the New Dispatch form when Ready, or the full Active Shift card (Driver, Zone, Shift Baseline, Dispatched By, and Shift Progression) when Dispatched.' },
+          { title: 'Driver & Specs Tabs', body: 'Quickly inspect driver certifications/restrictions and full vehicle specs (VIN, Plate, Samsara link, Coast status) with one-click Edit buttons.' },
+          { title: 'Service Tab', body: 'Log Oil/Tires, add progress notes to open tickets, report Accidents, close resolved tickets, or Retire/Reactivate the vehicle.' }
+        ]
+      },
+      'edit-dispatch': {
+        title: '✏️ Edit Active Shift Help',
+        cards: [
+          { title: 'Primary Driver Locked', body: 'Primary Driver cannot be changed mid-shift to preserve accountability. If a different primary driver takes the van, end the current shift first.' },
+          { title: 'Shift Progression Tracking', body: 'Every change to Zone(s), Shift Focus, Co-Driver, Role, or Battery Out is automatically timestamped and appended to the shift\'s <strong>Shift Progression</strong> log.' },
+          { title: 'Shift Baseline', body: 'Records the starting counts (Damaged, Error, IoT Batt, Idle, Low Batt, Offline, Retrieval, Ticket) for the assigned zone(s) at the start of the shift.' }
+        ]
+      },
+      'end-shift': {
+        title: '🛑 End Shift Help',
+        cards: [
+          { title: 'Check-In Verification', body: 'Enter Batteries In, E-Key return status, and verify Tools/Tool Bag and Van Cleanliness. If Require Battery Match is enabled and counts differ, a Check-In Note is required.' },
+          { title: 'Report a Van Issue', body: 'Check <strong>Report a Van Issue after Check-In</strong> to immediately launch the Maintenance modal for this van once the shift closes.' },
+          { title: 'Safety Confirmation', body: 'Clicking Complete Shift opens a final <strong>Safe Operation & Loading</strong> confirmation step before returning the van to Warehouse (Ready).' }
+        ]
+      },
+      'tech-roster': {
+        title: '👥 Tech Roster Hub Help',
+        cards: [
+          { title: 'Active vs. Inactive Techs', body: 'Only active techs are shown by default. Check <strong>Show Inactive</strong> to view deactivated/terminated employees.' },
+          { title: 'Adding & Editing', body: 'Click any tech card to update schedule, certifications, Driving Restrictions, Samsara violations, today\'s attendance, or to deactivate them.' }
+        ]
+      },
+      'tech-edit': {
+        title: '⚙️ Add / Edit Tech Profile Help',
+        cards: [
+          { title: 'Certifications & Flags', body: 'Drive Test, Coast, EVGo, Go-Fast, and Trainer checkboxes control the badges shown in Staging and Driver Search.' },
+          { title: 'Restrictions & Samsara', body: 'Use <strong>Manage Driving Restriction</strong> to place a Co-Driver Only hold with a required reason and permanent history ledger.' },
+          { title: 'Deactivate / Terminate', body: 'Removes the tech from active rosters, Bullpen, and driver pickers while keeping all past shifts intact in Shift History.' }
+        ]
+      },
+      'fleet-hub': {
+        title: '⚙️ Fleet Roster Hub Help',
+        cards: [
+          { title: 'Quick Actions', body: 'View live <strong>❤️ Fleet Health</strong>, log Service or Accidents for any van directly from the toolbar, or click any vehicle tile to Edit, Service, Report Accident, or Retire/Un-Retire.' }
+        ]
+      },
+      'van-add': {
+        title: '➕ Add New Van Help',
+        cards: [
+          { title: 'Required Fields', body: 'Van Name, Van ID (Rental/Fleet ID), and License Plate are required. Adding a van immediately places it in Warehouse (Ready) and triggers Fleet notifications if enabled.' }
+        ]
+      },
+      'van-edit': {
+        title: '✏️ Edit Vehicle Specs Help',
+        cards: [
+          { title: 'Updating Specifications', body: 'Van ID is read-only to preserve historical links. All field edits are automatically diffed and recorded in <code>Audit_Log</code>.' }
+        ]
+      },
+      'retire-van': {
+        title: '🛑 Retire Vehicle Help',
+        cards: [
+          { title: 'Mandatory Checklist', body: 'All 4 items (<strong>Samsara Removed</strong>, <strong>Assets Removed</strong>, <strong>Fleet Ops Notified</strong>, and <strong>Cleaned</strong>) plus a Reason must be completed before retiring a van.' },
+          { title: 'Reversing Later', body: 'Retired vans can be viewed via <strong>Show Retired</strong> or Fleet Hub and brought back into service after verifying all specs.' }
+        ]
+      },
+      'log-service': {
+        title: '📝 Log Maintenance Help',
+        cards: [
+          { title: 'Issue & Impact Weight', body: 'Enter a short <strong>Issue</strong> label and an <strong>Impact Weight</strong> (default 10). Minor tickets subtract their weight from the van\'s 100-pt Fleet Health score; OOS tickets drop the van to 0 pts and pull it off the active board.' },
+          { title: 'Progress Notes', body: 'After submitting, open the van\'s Service tab anytime to append timestamped progress updates while awaiting parts or shop appointments.' }
+        ]
+      },
+      'log-accident': {
+        title: '🚨 Report Accident Help',
+        cards: [
+          { title: 'Dedicated Accident Ledger', body: 'Logs the event to <code>Accidents_Log</code> with Driver, Police/Incident Report #, and Damage Location, visible on the van\'s Service tab.' },
+          { title: 'Linked Service Ticket', body: 'Leave <strong>Also create linked Service Ticket</strong> checked if the van needs repair or must be placed Out of Service. Only one consolidated Accident email alert is sent.' }
+        ]
+      },
+      'shift-history': {
+        title: '📜 Shift History & Reports Help',
+        cards: [
+          { title: 'Day vs. Driver View', body: 'Use <strong>Day / Shift View</strong> to see all 3 shifts side-by-side (including call-offs and Shift Progression), or switch to <strong>Driver History</strong> to audit one employee over 30/90 days or All Time.' },
+          { title: 'Exports', body: 'Click <strong>📥 CSV</strong> to download a full spreadsheet or <strong>🖨️ PDF</strong> to print a clean formatted report.' }
+        ]
+      },
+      'settings': {
+        title: '⚙️ Enterprise Settings Help',
+        cards: [
+          { title: 'Access Control & Audit Trail', body: 'Protected by Google Workspace Sheet Editor detection or the optional <strong>Settings Admin PIN</strong>. Every change is logged to <code>Audit_Log</code>.' },
+          { title: 'Dropdown Lists', body: 'Enter one item per line. Format Dispatchers as <code>Full Name | Title</code> (e.g. <code>Jane Doe | OS</code>). Updating Digest Hour or Timezone automatically updates the daily email schedule.' }
+        ]
+      }
+    };
+
+    function openHelpModal(topic = 'dashboard') {
+      const dashCtrl = document.getElementById('help-dashboard-controls');
+      const fullBtn = document.getElementById('help-full-sop-btn');
+      const titleEl = document.getElementById('help-title');
+      const bodyEl = document.getElementById('help-body');
+
+      if (topic === 'dashboard') {
+        titleEl.innerText = '📘 VEO Dispatch — System Guide & SOP';
+        dashCtrl.style.display = 'block';
+        fullBtn.style.display = 'none';
+        document.getElementById('help-search').value = '';
+        setHelpRole(activeHelpRole || 'dispatcher');
+      } else {
+        const info = CONTEXT_HELP_TOPICS[topic] || { title: '❓ Help', cards: [{ title: 'Overview', body: 'Use the Full System Guide for complete instructions.' }] };
+        titleEl.innerText = info.title;
+        dashCtrl.style.display = 'none';
+        fullBtn.style.display = 'inline-block';
+        bodyEl.innerHTML = info.cards.map(c => `
+          <div class="help-card">
+            <h4>${c.title}</h4>
+            <p style="margin:0;">${c.body}</p>
+          </div>
+        `).join('');
+      }
+
+      const dlg = document.getElementById('help-modal');
+      if (!dlg.open) openStackModal('help-modal');
+    }
+
+    function setHelpRole(role) {
+      activeHelpRole = role;
+      ['dispatcher', 'fleet', 'admin'].forEach(r => {
+        const btn = document.getElementById('help-tab-' + r);
+        if (btn) btn.classList.toggle('active', r === role);
+      });
+      renderDashboardHelp();
+    }
+
+    function renderDashboardHelp() {
+      const q = (document.getElementById('help-search')?.value || '').trim().toLowerCase();
+      const bodyEl = document.getElementById('help-body');
+      let items = [];
+
+      if (q) {
+        // Search across ALL 3 perspectives when typing
+        const roleLabels = { dispatcher: '🚀 Dispatcher', fleet: '🔧 Fleet Manager', admin: '🛡️ Ops Manager / Admin' };
+        Object.keys(DASHBOARD_SOP_SECTIONS).forEach(r => {
+          DASHBOARD_SOP_SECTIONS[r].forEach(sec => {
+            if (sec.title.toLowerCase().includes(q) || sec.body.toLowerCase().includes(q)) {
+              items.push({ ...sec, badge: roleLabels[r] });
+            }
+          });
+        });
+      } else {
+        items = DASHBOARD_SOP_SECTIONS[activeHelpRole] || [];
+      }
+
+      if (items.length === 0) {
+        bodyEl.innerHTML = `<div style="padding:24px; text-align:center; color:var(--text-muted); font-style:italic;">No help topics matched "${q}".</div>`;
+        return;
+      }
+
+      bodyEl.innerHTML = items.map(sec => `
+        <div class="help-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+            <h4 style="margin:0;">${sec.title}</h4>
+            ${sec.badge ? `<span class="kpi-pill" style="font-size:10px;">${sec.badge}</span>` : ''}
+          </div>
+          <p style="margin:0;">${sec.body}</p>
+        </div>
+      `).join('');
+    }
+
+
     /* --- NATIVE MODAL CLICK-OFF PROTECTION --- */
     let pendingCloseDialog = null;
 
@@ -7052,7 +7687,8 @@ function setCommandCenterMobileTab(mode) {
         'stage-shift-modal',
         'shift-report-modal',
         'tech-action-modal',
-        'end-shift-confirm-modal'
+        'end-shift-confirm-modal',
+        'help-modal'
       ].includes(dlg.id);
 
       if (!isHubModal) {
