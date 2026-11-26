@@ -1104,6 +1104,73 @@
         }
     }
 
+/* --- RESPONSIVE MODAL FORM GRIDS --- */
+    .form-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+    .form-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+    .form-grid-4 {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        align-items: end;
+        margin-bottom: 12px;
+    }
+    .form-grid-2 .form-control,
+    .form-grid-3 .form-control,
+    .form-grid-4 .form-control {
+        margin-bottom: 0;
+    }
+    .form-check-box {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 38px;
+        padding: 0 10px;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        background: var(--bg-main);
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    /* Half-screen & Tablet (<= 768px) */
+    @media (max-width: 768px) {
+        /* Prevent any legacy .row with align-items:flex-end from right-aligning */
+        .row {
+            align-items: stretch !important;
+        }
+        .form-grid-4 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .form-grid-3 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .form-grid-3 > :first-child {
+            grid-column: 1 / -1; /* Zone(s) full width, Focus + Battery side-by-side */
+        }
+    }
+
+    /* Narrow Phones (<= 480px) */
+    @media (max-width: 480px) {
+        .form-grid-2,
+        .form-grid-3 {
+            grid-template-columns: 1fr;
+        }
+    }
+
   </style>
 </head>
 <body>
@@ -1868,59 +1935,63 @@
 
   <!-- EDIT DISPATCH MODAL -->
   <dialog id="edit-dispatch-modal" style="max-width: 600px; z-index: 1005;">
-    <div class="modal-head">✏️ Edit Active Shift</div>
+    <div class="modal-head">
+      <span>✏️ Edit Active Shift</span>
+      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+    </div>
     <div style="padding: 24px;">
       <input type="hidden" id="ed-dep-id">
       <input type="hidden" id="ed-rental-id">
       
-      <div class="row" style="margin-bottom:12px;">
-        <div class="col form-group" style="position:relative;">
-          <label style="font-size:12px; font-weight:700;">Primary Driver *</label>
+      <div class="form-grid-2">
+        <div class="form-group" style="position:relative;">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Primary Driver *</label>
           <input type="hidden" id="ed-selected-tech">
           <input type="text" id="ed-live-driver-search" class="form-control" placeholder="Search primary..." autocomplete="off" 
                  onkeyup="searchDriverEdit('primary')" onfocus="searchDriverEdit('primary')" onblur="handleDriverBlurEdit('primary')">
-          <div id="ed-driver-result-card" style="position:absolute; top:65px; left:0; right:0; z-index:1000; max-height:200px; overflow-y:auto; background:var(--bg-panel); border-radius:6px; box-shadow:0 8px 24px rgba(0,0,0,0.15); display:none; border:1px solid var(--border-color); padding:4px;"></div>
+          <div id="ed-driver-result-card" style="position:absolute; top:100%; left:0; right:0; z-index:1000; max-height:200px; overflow-y:auto; background:var(--bg-panel); border-radius:6px; box-shadow:0 8px 24px rgba(0,0,0,0.15); display:none; border:1px solid var(--border-color); padding:4px;"></div>
         </div>
         
-        <div class="col form-group" style="position:relative;">
-          <label style="font-size:12px; font-weight:700;">Co-Driver / Trainee</label>
+        <div class="form-group" style="position:relative;">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Co-Driver / Trainee</label>
           <input type="hidden" id="ed-selected-codriver">
           <input type="text" id="ed-live-codriver-search" class="form-control" placeholder="Search co-driver..." autocomplete="off"
                  onkeyup="searchDriverEdit('codriver')" onfocus="searchDriverEdit('codriver')" onblur="handleDriverBlurEdit('codriver')">
-          <div id="ed-codriver-result-card" style="position:absolute; top:65px; left:0; right:0; z-index:1000; max-height:200px; overflow-y:auto; background:var(--bg-panel); border-radius:6px; box-shadow:0 8px 24px rgba(0,0,0,0.15); display:none; border:1px solid var(--border-color); padding:4px;"></div>
+          <div id="ed-codriver-result-card" style="position:absolute; top:100%; left:0; right:0; z-index:1000; max-height:200px; overflow-y:auto; background:var(--bg-panel); border-radius:6px; box-shadow:0 8px 24px rgba(0,0,0,0.15); display:none; border:1px solid var(--border-color); padding:4px;"></div>
         </div>
       </div>
 
-      <div class="row" style="align-items:flex-end;">
-        <div class="col form-group">
-          <label style="font-size:12px; font-weight:700;">Shift</label>
-          <select id="ed-shift" class="form-control" style="margin-bottom:0;">
+      <div class="form-grid-4">
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Shift</label>
+          <select id="ed-shift" class="form-control">
             <option value="First Shift">First Shift</option>
             <option value="Second Shift">Second Shift</option>
             <option value="Third Shift">Third Shift</option>
           </select>
         </div>
-        <div class="col form-group">
-          <label style="font-size:12px; font-weight:700;">E-Key Number</label>
-          <input type="text" id="ed-ekey" class="form-control" placeholder="e.g. 1234" style="margin-bottom:0;">
-        </div>
-        <div class="col form-group">
-          <label style="font-size:12px; font-weight:700;">Role</label>
-          <select id="ed-role" class="form-control" style="margin-bottom:0;">
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Role</label>
+          <select id="ed-role" class="form-control">
             <option value="Technician">🔧 Technician</option>
             <option value="Rover">🧭 Rover</option>
           </select>
         </div>
-        <div class="col form-group" style="padding-bottom:12px;">
-          <label style="display:flex; align-items:center; gap:6px; font-size:13px; font-weight:700; cursor:pointer;">
-            <input type="checkbox" id="ed-training" style="transform:scale(1.2);"> Training Shift
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">E-Key Number</label>
+          <input type="text" id="ed-ekey" class="form-control" placeholder="e.g. 1234">
+        </div>
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Training</label>
+          <label class="form-check-box">
+            <input type="checkbox" id="ed-training" style="transform:scale(1.15);"> Training Shift
           </label>
         </div>
       </div>
 
-      <div class="row" style="margin-top:12px;">
-        <div class="col form-group">
-          <label style="font-size:12px; font-weight:700;">Zone(s)</label>
+      <div class="form-grid-3">
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Zone(s)</label>
           <div class="multi-select-container" style="position:relative;">
             <div class="form-control" style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; user-select:none;" onclick="toggleZoneDropdownEdit()">
               <span id="ed-zone-display-text" style="color:var(--text-muted);">-- Select Zones --</span>
@@ -1931,19 +2002,15 @@
             </div>
           </div>
         </div>
-        <div class="col form-group">
-          <label style="font-size:12px; font-weight:700;">Shift Focus</label>
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Shift Focus</label>
           <select id="ed-focus" class="form-control">
             <option value="">-- Select --</option>
-            <option value="Battery Swap">Battery Swap</option>
-            <option value="Rebalance">Rebalance</option>
-            <option value="Retrieval">Retrieval</option>
-            <option value="Standard Route">Standard Route</option>
           </select>
         </div>
-        <div class="col form-group">
-          <label style="font-size:12px; font-weight:700;">Battery Out</label>
-          <input type="number" id="ed-battery" class="form-control" placeholder="e.g. 30">
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Battery Out</label>
+          <input type="number" id="ed-battery" class="form-control" placeholder="0">
         </div>
       </div>
 
@@ -1960,8 +2027,8 @@
       </div>
       
       <div class="form-group">
-        <label style="font-size:12px; font-weight:700;">Dispatch Notes</label>
-        <textarea id="ed-notes" class="form-control" rows="2" placeholder="e.g. Special instructions, access codes..."></textarea>
+        <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Dispatch Notes</label>
+        <textarea id="ed-notes" class="form-control" rows="2" placeholder="e.g. Special instructions, access codes..." style="margin-bottom:0;"></textarea>
       </div>
 
       <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
@@ -2654,50 +2721,51 @@
         ).join('');
 
         dHtml = `
-          <div class="row" style="margin-bottom:12px;">
-            <div class="col form-group" style="position:relative;">
-              <label style="font-size:12px; font-weight:700;">Primary Driver *</label>
+          <div class="form-grid-2">
+            <div class="form-group" style="position:relative;">
+              <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Primary Driver *</label>
               <input type="hidden" id="vm-selected-tech">
               <input type="text" id="live-driver-search" class="form-control" placeholder="Search primary..." autocomplete="off" 
                      onkeyup="searchDriver('primary')" onfocus="searchDriver('primary')" onblur="handleDriverBlur('primary')">
-              <div id="driver-result-card" style="position:absolute; top:65px; left:0; right:0; z-index:1000; max-height:200px; overflow-y:auto; background:var(--bg-panel); border-radius:6px; box-shadow:0 8px 24px rgba(0,0,0,0.15); display:none; border:1px solid var(--border-color); padding:4px;"></div>
+              <div id="driver-result-card" style="position:absolute; top:100%; left:0; right:0; z-index:1000; max-height:200px; overflow-y:auto; background:var(--bg-panel); border-radius:6px; box-shadow:0 8px 24px rgba(0,0,0,0.15); display:none; border:1px solid var(--border-color); padding:4px;"></div>
             </div>
             
-            <div class="col form-group" style="position:relative;">
-              <label style="font-size:12px; font-weight:700;">Co-Driver / Trainee</label>
+            <div class="form-group" style="position:relative;">
+              <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Co-Driver / Trainee</label>
               <input type="hidden" id="vm-selected-codriver">
               <input type="text" id="live-codriver-search" class="form-control" placeholder="Search co-driver..." autocomplete="off"
                      onkeyup="searchDriver('codriver')" onfocus="searchDriver('codriver')" onblur="handleDriverBlur('codriver')">
-              <div id="codriver-result-card" style="position:absolute; top:65px; left:0; right:0; z-index:1000; max-height:200px; overflow-y:auto; background:var(--bg-panel); border-radius:6px; box-shadow:0 8px 24px rgba(0,0,0,0.15); display:none; border:1px solid var(--border-color); padding:4px;"></div>
+              <div id="codriver-result-card" style="position:absolute; top:100%; left:0; right:0; z-index:1000; max-height:200px; overflow-y:auto; background:var(--bg-panel); border-radius:6px; box-shadow:0 8px 24px rgba(0,0,0,0.15); display:none; border:1px solid var(--border-color); padding:4px;"></div>
             </div>
           </div>
 
-          <div class="row" style="align-items:flex-end;">
-            <div class="col form-group">
-              <label style="font-size:12px; font-weight:700;">Shift</label>
-              <select id="sel-shift" class="form-control" style="margin-bottom:0;">${shiftOpts}</select>
+          <div class="form-grid-4">
+            <div class="form-group">
+              <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Shift</label>
+              <select id="sel-shift" class="form-control">${shiftOpts}</select>
             </div>
-            <div class="col form-group">
-              <label style="font-size:12px; font-weight:700;">Role</label>
-              <select id="sel-role" class="form-control" style="margin-bottom:0;">
+            <div class="form-group">
+              <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Role</label>
+              <select id="sel-role" class="form-control">
                 <option value="Technician" selected>🔧 Technician</option>
                 <option value="Rover">🧭 Rover</option>
               </select>
             </div>
-            <div class="col form-group">
-              <label style="font-size:12px; font-weight:700;">E-Key Number</label>
-              <input type="text" id="sel-ekey" class="form-control" placeholder="e.g. 1234" style="margin-bottom:0;">
+            <div class="form-group">
+              <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">E-Key Number</label>
+              <input type="text" id="sel-ekey" class="form-control" placeholder="e.g. 1234">
             </div>
-            <div class="col form-group" style="padding-bottom:12px;">
-              <label style="display:flex; align-items:center; gap:6px; font-size:13px; font-weight:700; cursor:pointer;">
-                <input type="checkbox" id="sel-training" style="transform:scale(1.2);"> Training Shift
+            <div class="form-group">
+              <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Training</label>
+              <label class="form-check-box">
+                <input type="checkbox" id="sel-training" style="transform:scale(1.15);"> Training Shift
               </label>
             </div>
           </div>
 
-          <div class="row" style="margin-top:12px;">
-            <div class="col form-group">
-              <label style="font-size:12px; font-weight:700;">Zone(s)</label>
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Zone(s)</label>
               <div class="multi-select-container" style="position:relative;">
                 <div class="form-control" style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; user-select:none;" onclick="toggleZoneDropdown()">
                   <span id="zone-display-text" style="color:var(--text-muted);">-- Select Zones --</span>
@@ -2708,19 +2776,15 @@
                 </div>
               </div>
             </div>
-              
-            <div class="col form-group">
-              <label style="font-size:12px; font-weight:700;">Primary Shift Focus</label>
+            <div class="form-group">
+              <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Primary Shift Focus</label>
               <select id="sel-focus" class="form-control">
                 ${buildFocusOptionsHtml()}
               </select>
             </div>
-
-
-
-            <div class="col form-group">
-              <label style="font-size:12px; font-weight:700;">Battery Out</label>
-              <input type="number" id="sel-battery" class="form-control" placeholder="e.g. 30">
+            <div class="form-group">
+              <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Battery Out</label>
+              <input type="number" id="sel-battery" class="form-control" placeholder="0">
             </div>
           </div>
 
@@ -2737,8 +2801,8 @@
           </div>
           
           <div class="form-group">
-            <label style="font-size:12px; font-weight:700;">Dispatch Notes</label>
-            <textarea id="sel-notes" class="form-control" rows="2" placeholder="e.g. Special instructions, access codes..."></textarea>
+            <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Dispatch Notes</label>
+            <textarea id="sel-notes" class="form-control" rows="2" placeholder="e.g. Special instructions, access codes..." style="margin-bottom:0;"></textarea>
           </div>
         `;
         footerHtml += `<button class="btn btn-primary" type="button" onclick="submitDispatch()">🚀 Dispatch Now</button>`;
