@@ -100,7 +100,7 @@ function getDashboardState() {
 
       for (let i = 1; i < vData.length; i++) {
         const r = vData[i];
-        while (r.length < 24) r.push(''); 
+        while (r.length < 25) r.push(''); 
         if (!r[0] && !r[1]) continue;
 
         let rawLink = '';
@@ -148,6 +148,7 @@ function getDashboardState() {
           lastOil: (r[21] instanceof Date) ? Utilities.formatDate(r[21], tz, 'yyyy-MM-dd') : String(r[21] || 'N/A'),
           lastOilMiles: String(r[22] || 'N/A'),
           lastTires: (r[23] instanceof Date) ? Utilities.formatDate(r[23], tz, 'yyyy-MM-dd') : String(r[23] || 'N/A'),
+          retiredNotes: String(r[24] || '').trim(),
           safeToDrive: 'false'
         });
       }

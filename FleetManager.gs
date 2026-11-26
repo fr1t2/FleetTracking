@@ -268,6 +268,11 @@ function decommissionVehicle(data) {
     }
     
     logAudit('RETIRE_VEHICLE', 'Vehicle', data.rentalId, `Retired from Fleet. Reason: ${data.reason}`);
+    // Inside decommissionVehicle(data) — add `let found = false;` before the loop,
+    // set `found = true;` inside the `if` match, then right after the loop:
+    if (!found) throw new Error(`Vehicle ${data.rentalId} not found in Vehicles sheet.`);
+    SpreadsheetApp.flush();
+    logAudit('RETIRE_VEHICLE', 'Vehicle', data.rentalId, `Reason: ${data.reason}`);
     return { success: true };
   } catch (err) {
     throw new Error('Decommission failed: ' + err.message);
@@ -389,6 +394,10 @@ function unretireVehicle(data) {
       }
     }
 
+    // Inside unretireVehicle(data) — add `let found = false;` before the loop,
+    // set `found = true;` inside the `if` match, then right after the loop:
+    if (!found) throw new Error(`Vehicle ${data.rentalId} not found in Vehicles sheet.`);
+    SpreadsheetApp.flush();
     logAudit('UNRETIRE_VEHICLE', 'Vehicle', data.rentalId, `Reason: ${data.reason}`);
     return { success: true };
   } catch (err) {

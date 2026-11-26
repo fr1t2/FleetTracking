@@ -2708,17 +2708,16 @@
                 </div>
               </div>
             </div>
-                        <div class="col form-group">
-              <label style="font-size:12px; font-weight:700;">Primary Shift Focus</label>
               
-                <div class="col form-group">
-                  <label style="font-size:12px; font-weight:700;">Primary Shift Focus</label>
-                  <select id="sel-focus" class="form-control">
-                    ${buildFocusOptionsHtml()}
-                  </select>
-                </div>
-
+            <div class="col form-group">
+              <label style="font-size:12px; font-weight:700;">Primary Shift Focus</label>
+              <select id="sel-focus" class="form-control">
+                ${buildFocusOptionsHtml()}
+              </select>
             </div>
+
+
+
             <div class="col form-group">
               <label style="font-size:12px; font-weight:700;">Battery Out</label>
               <input type="number" id="sel-battery" class="form-control" placeholder="e.g. 30">
@@ -2745,16 +2744,14 @@
         footerHtml += `<button class="btn btn-primary" type="button" onclick="submitDispatch()">🚀 Dispatch Now</button>`;
       } else if (v.status === 'Dispatched') {
         dHtml = `
-          <div style="background:rgba(0, 229, 255, 0.05); border:1px solid var(--veo-cyan); padding:16px; border-radius:8px;">
-            <h4 style="margin-top:0; color:var(--veo-cyan-dark);">Active Route Details</h4>
-            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size:14px;">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size:14px;">
               <div><strong>Tech:</strong> ${dep ? dep.tech : v.driver}</div>
+              <div><strong>Role:</strong> ${dep && dep.role ? dep.role : 'Technician'}</div>
               <div><strong>Out Since:</strong> ${dep ? dep.departureTime : 'Unknown'}</div>
               <div><strong>Zone(s):</strong> ${dep ? dep.zone : v.zone}</div>
               <div><strong>Focus:</strong> ${dep ? dep.goals : '—'}</div>
-              <div><strong>Batteries Out: </strong> ${dep ? dep.battery : '0'}</div>
+              <div><strong>Battery Out:</strong> ${dep ? dep.battery : '0'}</div>
             </div>
-          </div>
         `;
         footerHtml += `<button class="btn btn-outline" type="button" onclick="openEditDispatchModal('${dep ? dep.id : ''}')">✏️ Edit Shift</button>`;
         footerHtml += `<button class="btn btn-dark" type="button" onclick="openEndShiftModal('${dep ? dep.id : ''}', '${rentalId}')">🛑 End Shift</button>`;
@@ -2832,7 +2829,7 @@
           <div class="spec-item"><div class="spec-label">License Plate</div><div class="spec-val">${v.plate || '—'} <span style="font-size:11px; color:var(--text-muted); font-weight:normal;">(Exp: ${v.plateExpDate || 'N/A'})</span></div></div>
           <div class="spec-item"><div class="spec-label">Samsara Gateway</div><div class="spec-val">${samsaraStr}</div></div>
           <div class="spec-item"><div class="spec-label">Coast Card</div><div class="spec-val">${coastStr}</div></div>
-          <div class="spec-item"><div class="spec-label">Service / Contract #</div><div class="spec-val">${v.serviceNumber || '—'}</div></div>
+          <div class="spec-item"><div class="spec-label">Service / Contract #</div><div class="spec-val">${v.serviceNum || '—'}</div></div>
         </div>
         
         <div class="spec-item" style="grid-column: 1 / -1;">
@@ -2905,7 +2902,13 @@
           <strong style="font-size:14px;">Vehicle Lifecycle</strong>
           ${lifecycleBtn}
         </div>
+        ${v.retiredNotes ? `
+          <div style="margin-top:10px; padding:10px; background:var(--bg-modal-head); border:1px solid var(--border-color); border-radius:6px; font-size:11px; color:var(--text-muted); white-space:pre-line; max-height:110px; overflow-y:auto;">
+            <strong style="color:var(--text-main); display:block; margin-bottom:4px;">Lifecycle Log</strong>${v.retiredNotes}
+          </div>
+        ` : ''}
       `;
+
 
       document.querySelectorAll('.tab-btn')[0].click();
       
@@ -3761,7 +3764,9 @@
       }
       
       renderGrid();
-      
+
+      if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
+
       document.getElementById('global-loader').style.display = 'block';
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => { 
@@ -4430,7 +4435,7 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
             loadData(); 
         })
         .endShift(payload);
-        
+
         if (pendingReissue && pendingReissue.rentalId === rentalId && pendingReissue.techName) {
         launchBullpenDispatchForm(pendingReissue.techName, rentalId, false);
       }
