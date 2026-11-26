@@ -27,6 +27,8 @@ function getDashboardState() {
     const dispatchFocusOptions = [];
     const shiftOptions = [];
     const vehicleStatusOptions = [];
+    const dispatchers = [];
+    const configMap = {};
 
     const configMap = {};
     if (cSheet && cSheet.getLastRow() > 1) {
