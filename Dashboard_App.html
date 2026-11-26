@@ -413,7 +413,12 @@
         font-size: 13px;
     }
     .compact-van-card .van-title { font-size: 15px; }
-
+    .van-card:has(.ribbon-warning, .ribbon-oos) {
+        padding-top: 26px;
+    }
+    .compact-van-card:has(.ribbon-warning, .ribbon-oos) {
+        padding-top: 24px;
+    }
 
 /* --- SHARED STRUCTURAL CLASSES --- */
 
@@ -722,6 +727,9 @@
         }
         .compact-van-card .van-title {
             font-size: 12px;
+        }
+        .compact-van-card:has(.ribbon-warning, .ribbon-oos) {
+            padding-top: 20px;
         }
 
         /* Compact Icon-Only Tech Badges on Mobile */
@@ -2152,12 +2160,13 @@
       <input type="hidden" id="ed-rental-id">
       
       <div class="form-grid-2">
-        <div class="form-group" style="position:relative;">
-          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Primary Driver *</label>
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Primary Driver (Locked)</label>
           <input type="hidden" id="ed-selected-tech">
-          <input type="text" id="ed-live-driver-search" class="form-control" placeholder="Search primary..." autocomplete="off" 
-                 onkeyup="searchDriverEdit('primary')" onfocus="searchDriverEdit('primary')" onblur="handleDriverBlurEdit('primary')">
-          <div id="ed-driver-result-card" style="position:absolute; top:100%; left:0; right:0; z-index:1000; max-height:200px; overflow-y:auto; background:var(--bg-panel); border-radius:6px; box-shadow:0 8px 24px rgba(0,0,0,0.15); display:none; border:1px solid var(--border-color); padding:4px;"></div>
+          <input type="text" id="ed-live-driver-search" class="form-control" readonly
+                 style="background:var(--bg-modal-head); color:var(--text-muted); cursor:not-allowed;"
+                 title="End the shift to assign a different primary driver.">
+          <div style="font-size:10.5px; color:var(--text-muted); margin-top:3px;">End shift to change primary driver.</div>
         </div>
         
         <div class="form-group" style="position:relative;">
@@ -2222,16 +2231,17 @@
         </div>
       </div>
 
-      <label style="font-size:12px; font-weight:700; margin-top:4px; display:block;">Action Targets (Hover for details)</label>
+      <label style="font-size:12px; font-weight:700; margin-top:4px; margin-bottom:6px; display:inline-block; cursor:help; border-bottom:1px dotted var(--text-muted);"
+             title="Starting snapshot of the zone(s) the driver is tasked with at the beginning of the shift.">Shift Baseline</label>
       <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:8px; margin-bottom:12px;">
-         <div title="Damaged"><label style="font-size:10px; font-weight:700;">DM</label><input type="number" id="ed-tgt-dm" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
-         <div title="Error"><label style="font-size:10px; font-weight:700;">ER</label><input type="number" id="ed-tgt-er" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
-         <div title="IOT Battery"><label style="font-size:10px; font-weight:700;">IB</label><input type="number" id="ed-tgt-ib" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
-         <div title="Idle"><label style="font-size:10px; font-weight:700;">ID</label><input type="number" id="ed-tgt-id" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
-         <div title="Low Battery"><label style="font-size:10px; font-weight:700;">LB</label><input type="number" id="ed-tgt-lb" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
-         <div title="Offline"><label style="font-size:10px; font-weight:700;">OF</label><input type="number" id="ed-tgt-of" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
-         <div title="Retrieval"><label style="font-size:10px; font-weight:700;">RT</label><input type="number" id="ed-tgt-rt" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
-         <div title="Ticket"><label style="font-size:10px; font-weight:700;">TK</label><input type="number" id="ed-tgt-tk" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+         <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">Damaged</label><input type="number" id="ed-tgt-dm" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+         <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">Error</label><input type="number" id="ed-tgt-er" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+         <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">IoT Batt</label><input type="number" id="ed-tgt-ib" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+         <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">Idle</label><input type="number" id="ed-tgt-id" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+         <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">Low Batt</label><input type="number" id="ed-tgt-lb" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+         <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">Offline</label><input type="number" id="ed-tgt-of" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+         <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">Retrieval</label><input type="number" id="ed-tgt-rt" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+         <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">Ticket</label><input type="number" id="ed-tgt-tk" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
       </div>
       
       <div class="form-group">
@@ -2428,21 +2438,24 @@
 
 
   <!-- END SHIFT MODAL -->
-  <dialog id="end-shift-modal" style="max-width: 400px; z-index: 1015;">
-    <div class="modal-head">🛑 End Shift Details</div>
+  <dialog id="end-shift-modal" style="max-width: 440px; z-index: 1015;">
+    <div class="modal-head">
+      <span>🛑 End Shift Details</span>
+      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+    </div>
     <div style="padding: 24px;">
       <form onsubmit="submitEndShift(event)">
         <input type="hidden" id="es_dep_id">
         <input type="hidden" id="es_rental_id">
-        
-        
-        <div style="background:rgba(0, 229, 255, 0.05); padding:12px; border-radius:6px; border:1px solid var(--veo-cyan); margin-bottom:16px;">
+
+        <div style="background:rgba(0, 229, 255, 0.05); padding:12px; border-radius:6px; border:1px solid var(--veo-cyan); margin-bottom:14px;">
            <span style="font-size:12px; font-weight:700; color:var(--text-muted);">Batteries Out: </span>
            <span id="es_batt_out_display" style="font-size:16px; font-weight:800; color:var(--veo-cyan-dark);">0</span>
         </div>
+
         <div class="row">
           <div class="col form-group">
-            <label style="font-size:12px; font-weight:700;">Batteries In: </label>
+            <label style="font-size:12px; font-weight:700;">Batteries In</label>
             <input type="number" id="es_batt_in" class="form-control" placeholder="e.g. 25">
           </div>
           <div class="col form-group">
@@ -2454,17 +2467,53 @@
             </select>
           </div>
         </div>
-        
+
+        <div style="background:var(--bg-modal-head); border:1px solid var(--border-color); border-radius:8px; padding:12px; margin-bottom:14px; display:flex; flex-direction:column; gap:8px;">
+          <label style="font-size:11px; font-weight:800; color:var(--text-muted); text-transform:uppercase;">End-of-Shift Check-In</label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; cursor:pointer;">
+            <input type="checkbox" id="es_tools" style="transform:scale(1.15);"> 🧰 Tools / Tool Bag Returned
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; cursor:pointer;">
+            <input type="checkbox" id="es_clean" style="transform:scale(1.15);"> 🧹 Van Clean &amp; Trash Removed
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--oos); cursor:pointer;">
+            <input type="checkbox" id="es_report_issue" style="transform:scale(1.15);"> 🔧 Report a Van Issue after Check-In
+          </label>
+        </div>
+
         <div class="form-group">
           <label style="font-size:12px; font-weight:700;">Check-In Notes</label>
-          <textarea id="es_notes" class="form-control" rows="2" placeholder="e.g. Returned with flat tire..."></textarea>
+          <textarea id="es_notes" class="form-control" rows="2" placeholder="e.g. Returned with flat tire, missing tool..."></textarea>
         </div>
-        
+
         <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
           <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
           <button class="btn btn-dark" type="submit">Complete Shift</button>
         </div>
       </form>
+    </div>
+  </dialog>
+
+  <!-- END SHIFT SAFETY CONFIRMATION MODAL (STEP 2) -->
+  <dialog id="end-shift-confirm-modal" style="max-width: 430px; z-index: 1020; border-top: 5px solid var(--ready);">
+    <div class="modal-head">
+      <span>🛡️ Safe Operation &amp; Loading Confirmation</span>
+      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+    </div>
+    <div style="padding: 24px;">
+      <p id="esc-msg" style="margin-top:0; font-size:14px; line-height:1.5;"></p>
+      <div style="background:var(--bg-modal-head); border:1px solid var(--border-color); border-radius:8px; padding:12px; font-size:12.5px; line-height:1.5; margin-bottom:16px;">
+        <strong>Please verify before completing check-in:</strong>
+        <ul style="margin:6px 0 0 18px; padding:0;">
+          <li>Vehicle was operated safely with no unreported incidents.</li>
+          <li>All cargo, batteries, and equipment are properly unloaded or secured.</li>
+          <li>Keys, tools, and vehicle condition have been verified.</li>
+        </ul>
+      </div>
+      <div class="dlg-footer" style="padding: 12px 0 0 0; background: transparent; border-top: none;">
+        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Go Back</button>
+        <button class="btn btn-success" type="button" onclick="finalizeEndShift()">✅ Confirm &amp; Complete Shift</button>
+      </div>
     </div>
   </dialog>
 
@@ -3257,16 +3306,17 @@ function openZoneCoverageModal() {
             </div>
           </div>
 
-          <label style="font-size:12px; font-weight:700; margin-top:4px; display:block;">Action Targets (Hover for details)</label>
+          <label style="font-size:12px; font-weight:700; margin-top:4px; margin-bottom:6px; display:inline-block; cursor:help; border-bottom:1px dotted var(--text-muted);"
+                 title="Starting snapshot of the zone(s) the driver is tasked with at the beginning of the shift.">Shift Baseline</label>
           <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:8px; margin-bottom:12px;">
-             <div title="Damaged"><label style="font-size:10px; font-weight:700;">DM</label><input type="number" id="tgt-dm" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
-             <div title="Error"><label style="font-size:10px; font-weight:700;">ER</label><input type="number" id="tgt-er" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
-             <div title="IOT Battery"><label style="font-size:10px; font-weight:700;">IB</label><input type="number" id="tgt-ib" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
-             <div title="Idle"><label style="font-size:10px; font-weight:700;">ID</label><input type="number" id="tgt-id" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
-             <div title="Low Battery"><label style="font-size:10px; font-weight:700;">LB</label><input type="number" id="tgt-lb" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
-             <div title="Offline"><label style="font-size:10px; font-weight:700;">OF</label><input type="number" id="tgt-of" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
-             <div title="Retrieval"><label style="font-size:10px; font-weight:700;">RT</label><input type="number" id="tgt-rt" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
-             <div title="Ticket"><label style="font-size:10px; font-weight:700;">TK</label><input type="number" id="tgt-tk" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+             <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">Damaged</label><input type="number" id="tgt-dm" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+             <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">Error</label><input type="number" id="tgt-er" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+             <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">IoT Batt</label><input type="number" id="tgt-ib" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+             <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">Idle</label><input type="number" id="tgt-id" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+             <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">Low Batt</label><input type="number" id="tgt-lb" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+             <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">Offline</label><input type="number" id="tgt-of" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+             <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">Retrieval</label><input type="number" id="tgt-rt" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+             <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">Ticket</label><input type="number" id="tgt-tk" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
           </div>
           
           <div class="form-group">
@@ -3276,15 +3326,47 @@ function openZoneCoverageModal() {
         `;
         footerHtml += `<button class="btn btn-primary" type="button" onclick="submitDispatch()">🚀 Dispatch Now</button>`;
       } else if (v.status === 'Dispatched') {
+        const tgt = (dep && dep.targets) ? dep.targets : {};
+        const baselineItems = [
+          ['Damaged', tgt.dm], ['Error', tgt.er], ['IoT Batt', tgt.ib], ['Idle', tgt.id],
+          ['Low Batt', tgt.lb], ['Offline', tgt.of], ['Retrieval', tgt.rt], ['Ticket', tgt.tk]
+        ].filter(x => x[1] !== undefined && x[1] !== '' && x[1] !== '0');
+
+        const baselineHtml = baselineItems.length > 0
+          ? `<div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border-color);">
+               <div style="font-size:11px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">Shift Baseline</div>
+               <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                 ${baselineItems.map(([lbl, val]) => `<span class="kpi-pill">${lbl}: <strong>${val}</strong></span>`).join('')}
+               </div>
+             </div>`
+          : '';
+
+        const progressionHtml = (dep && dep.changeLog)
+          ? `<div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border-color);">
+               <div style="font-size:11px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">Shift Progression</div>
+               <div style="font-size:11.5px; line-height:1.5; white-space:pre-line; background:var(--bg-panel); padding:8px 10px; border-radius:6px; border:1px solid var(--border-color); max-height:120px; overflow-y:auto;">${dep.changeLog}</div>
+             </div>`
+          : '';
+
+        const notesHtml = (dep && dep.dispatchNotes)
+          ? `<div style="margin-top:10px; font-size:12px; color:var(--text-muted);"><strong>Notes:</strong> ${dep.dispatchNotes}</div>`
+          : '';
+
         dHtml = `
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size:14px;">
-              <div><strong>Tech:</strong> ${dep ? dep.tech : v.driver}</div>
+          <div style="background:rgba(0, 229, 255, 0.05); border:1px solid var(--veo-cyan); padding:16px; border-radius:8px;">
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size:13.5px;">
+              <div><strong>Tech:</strong> ${dep ? dep.tech : v.driver}${dep && dep.coDriver ? ` <span style="color:var(--text-muted);">+ ${dep.coDriver}</span>` : ''}</div>
               <div><strong>Role:</strong> ${dep && dep.role ? dep.role : 'Technician'}</div>
               <div><strong>Out Since:</strong> ${dep ? dep.departureTime : 'Unknown'}</div>
               <div><strong>Zone(s):</strong> ${dep ? dep.zone : v.zone}</div>
-              <div><strong>Focus:</strong> ${dep ? dep.goals : '—'}</div>
-              <div><strong>Battery Out:</strong> ${dep ? dep.battery : '0'}</div>
+              <div><strong>Focus:</strong> ${dep && dep.goals ? dep.goals : '—'}</div>
+              <div><strong>Battery Out:</strong> ${dep && dep.battery ? dep.battery : '0'}</div>
+              <div style="grid-column: 1 / -1;"><strong>Dispatched By:</strong> ${dep && dep.dispatchedBy ? dep.dispatchedBy : '—'}</div>
             </div>
+            ${notesHtml}
+            ${baselineHtml}
+            ${progressionHtml}
+          </div>
         `;
         footerHtml += `<button class="btn btn-outline" type="button" onclick="openEditDispatchModal('${dep ? dep.id : ''}')">✏️ Edit Shift</button>`;
         footerHtml += `<button class="btn btn-dark" type="button" onclick="openEndShiftModal('${dep ? dep.id : ''}', '${rentalId}')">🛑 End Shift</button>`;
@@ -4663,7 +4745,6 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
       document.getElementById('ed-selected-codriver').value = currentCo;
       document.getElementById('ed-live-codriver-search').value = currentCo;
 
-      document.getElementById('ed-driver-result-card').innerHTML = ''; 
       document.getElementById('ed-codriver-result-card').innerHTML = ''; 
       
       const zoneSel = document.getElementById('ed-zone-dropdown');
@@ -4694,15 +4775,15 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
       document.getElementById('ed-ekey').value = dep.eKey || '';
       document.getElementById('ed-notes').value = dep.dispatchNotes || '';
 
-      // Populate dummy targets (if they exist in deploy payload, assume 0 for now as we don't save them locally in memory yet, but backend accepts them)
-      document.getElementById('ed-tgt-dm').value = '';
-      document.getElementById('ed-tgt-er').value = '';
-      document.getElementById('ed-tgt-ib').value = '';
-      document.getElementById('ed-tgt-id').value = '';
-      document.getElementById('ed-tgt-lb').value = '';
-      document.getElementById('ed-tgt-of').value = '';
-      document.getElementById('ed-tgt-rt').value = '';
-      document.getElementById('ed-tgt-tk').value = '';
+      const tgt = dep.targets || {};
+      document.getElementById('ed-tgt-dm').value = tgt.dm || '';
+      document.getElementById('ed-tgt-er').value = tgt.er || '';
+      document.getElementById('ed-tgt-ib').value = tgt.ib || '';
+      document.getElementById('ed-tgt-id').value = tgt.id || '';
+      document.getElementById('ed-tgt-lb').value = tgt.lb || '';
+      document.getElementById('ed-tgt-of').value = tgt.of || '';
+      document.getElementById('ed-tgt-rt').value = tgt.rt || '';
+      document.getElementById('ed-tgt-tk').value = tgt.tk || '';
 
       const edm = document.getElementById('edit-dispatch-modal');
       edm.dataset.dirty = 'false'; 
@@ -4710,6 +4791,7 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
     }
 
     function submitEditDispatch() {
+      if (!requireActiveDispatcher()) return;
       const tech = document.getElementById('ed-selected-tech').value;
       if (!tech) { showAppAlert('Please select a valid primary driver.'); return; }
       
@@ -4729,6 +4811,7 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
         batteryTarget: document.getElementById('ed-battery').value.trim() !== '' ? document.getElementById('ed-battery').value.trim() : '0',
         dispatchNotes: document.getElementById('ed-notes').value,
         role: document.getElementById('ed-role') ? document.getElementById('ed-role').value : 'Technician',
+        updatedBy: getActiveDispatcherLabel(),
 
         tgtDM: document.getElementById('ed-tgt-dm').value,
         tgtER: document.getElementById('ed-tgt-er').value,
@@ -4794,6 +4877,7 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
 
 
     function submitDispatch() {
+      if (!requireActiveDispatcher()) return;
       const tech = document.getElementById('vm-selected-tech').value;
       if (!tech) { showAppAlert('Please select a primary driver.'); return; }
       
@@ -4803,7 +4887,7 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
       const workZone = Array.from(zoneCheckboxes).map(cb => cb.value).join(', ');
       
       const payload = {
-                rentalId: rentalId, 
+        rentalId: rentalId, 
         cleanName: document.getElementById('vm-title').innerText,
         assignedTech: tech, 
         coDriver: document.getElementById('vm-selected-codriver').value,
@@ -4811,7 +4895,7 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
         isTraining: document.getElementById('sel-training').checked,
         eKey: document.getElementById('sel-ekey').value,
         workZone: workZone,
-                goals: document.getElementById('sel-focus') ? document.getElementById('sel-focus').value : '',
+        goals: document.getElementById('sel-focus') ? document.getElementById('sel-focus').value : '',
         batteryTarget: (document.getElementById('sel-battery') && document.getElementById('sel-battery').value.trim() !== '') ? document.getElementById('sel-battery').value.trim() : '0',        dispatchNotes: document.getElementById('sel-notes').value,
         role: document.getElementById('sel-role') ? document.getElementById('sel-role').value : 'Technician',
         forceReissue: !!window.pendingForceReissue,
@@ -4822,7 +4906,8 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
         tgtLB: document.getElementById('tgt-lb').value,
         tgtOF: document.getElementById('tgt-of').value,
         tgtRT: document.getElementById('tgt-rt').value,
-        tgtTK: document.getElementById('tgt-tk').value
+        tgtTK: document.getElementById('tgt-tk').value,
+        dispatchedBy: getActiveDispatcherLabel()
       };
 
       if (payload.forceReissue) {
@@ -4863,6 +4948,8 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
           goals: payload.goals, 
           status: 'Dispatched', 
           role: payload.role,
+          dispatchedBy: payload.dispatchedBy, 
+          targets: { dm: payload.tgtDM, er: payload.tgtER, ib: payload.tgtIB, id: payload.tgtID, lb: payload.tgtLB, of: payload.tgtOF, rt: payload.tgtRT, tk: payload.tgtTK },
           departureTime: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) 
       });
       
@@ -4878,17 +4965,21 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
         .processDispatchCheckout(payload);
     }
 
+    let pendingEndShiftState = null;
+
     function openEndShiftModal(depId, rentalId, reissueTech = null) {
       if (!depId) return;
-      
       const dep = (globalState.deployments || []).find(d => d.id === depId);
       const battOut = dep ? dep.battery : '0';
       document.getElementById('es_batt_out_display').innerText = battOut || '0';
-      
+
       document.getElementById('es_dep_id').value = depId;
       document.getElementById('es_rental_id').value = rentalId;
       document.getElementById('es_batt_in').value = '';
       document.getElementById('es_ekey').value = 'N/A';
+      document.getElementById('es_tools').checked = false;
+      document.getElementById('es_clean').checked = false;
+      document.getElementById('es_report_issue').checked = false;
       document.getElementById('es_notes').value = '';
 
       window.pendingReissueTech = reissueTech ? { techName: reissueTech, rentalId: rentalId } : null;
@@ -4897,7 +4988,7 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
       if (submitBtn) {
         submitBtn.innerText = reissueTech ? `Complete Shift & Assign ${reissueTech}` : 'Complete Shift';
       }
-      
+
       const esm = document.getElementById('end-shift-modal');
       esm.dataset.dirty = 'false';
       openStackModal('end-shift-modal');
@@ -4905,72 +4996,97 @@ function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
 
     function submitEndShift(e) {
       if (e) e.preventDefault();
-      
+      if (!requireActiveDispatcher()) return;
+
       const depId = document.getElementById('es_dep_id').value;
       const rentalId = document.getElementById('es_rental_id').value;
-      
-      if(!depId) return;
-      
+      if (!depId) return;
+
       const dep = (globalState.deployments || []).find(d => d.id === depId);
-      
       const battOut = parseInt(dep ? (dep.battery || 0) : 0, 10) || 0;
       const rawBattIn = document.getElementById('es_batt_in').value.trim();
       const battIn = rawBattIn === '' ? 0 : (parseInt(rawBattIn, 10) || 0);
-      
       let notes = document.getElementById('es_notes').value;
-      
+
       const requireBattMatch = !!(globalState && globalState.config && globalState.config.requireBatteryMatch);
       if (requireBattMatch && battOut !== battIn) {
-         if (!notes || notes.trim() === '') {
-             showAppAlert(`Battery Discrepancy! Battery Out: ${battOut}, Battery In: ${battIn}. You must provide a reason in the Check-In Notes.`);
-             return;
-         }
-         notes = `[BATT DISCREPANCY: Out ${battOut} / In ${battIn}] ` + notes;
+        if (!notes || notes.trim() === '') {
+          showAppAlert(`Battery discrepancy detected (Out: ${battOut}, In: ${battIn}). Please provide a reason in Check-In Notes.`);
+          return;
+        }
+        notes = `[BATT DISCREPANCY: Out ${battOut} / In ${battIn}] ` + notes;
       }
-      
-      const payload = { 
-        deploymentId: depId, 
-        rentalId: rentalId,
-        batteriesIn: battIn,
-        eKeyReturned: document.getElementById('es_ekey').value,
-        checkInNotes: notes,
-        assignedTech: dep ? dep.tech : null // needed to flag driver log if desired
+
+      const toolsOk = document.getElementById('es_tools').checked;
+      const cleanOk = document.getElementById('es_clean').checked;
+      const reportIssue = document.getElementById('es_report_issue').checked;
+      const endedBy = getActiveDispatcherLabel();
+
+      const checklistStr = `Tools: ${toolsOk ? 'Yes' : 'No'} | Clean: ${cleanOk ? 'Yes' : 'No'} | Safety Confirmed: Yes | By: ${endedBy}`;
+
+      pendingEndShiftState = {
+        payload: {
+          deploymentId: depId,
+          rentalId: rentalId,
+          batteriesIn: battIn,
+          eKeyReturned: document.getElementById('es_ekey').value,
+          checkInNotes: notes,
+          endShiftChecklist: checklistStr,
+          endedBy: endedBy,
+          assignedTech: dep ? dep.tech : null
+        },
+        reportIssue: reportIssue,
+        reissue: window.pendingReissueTech
       };
 
-      const pendingReissue = window.pendingReissueTech;
+      const v = (globalState.vehicles || []).find(x => x.rentalId === rentalId);
+      const firstName = getDispatcherFirstName();
+      const prefix = firstName ? `${firstName}, please` : 'Please';
+      document.getElementById('esc-msg').innerHTML =
+        `${prefix} confirm safe operation and loading for <strong>${v ? v.cleanName : rentalId}</strong> (${dep ? dep.tech : 'Driver'}).`;
+
+      openStackModal('end-shift-confirm-modal');
+    }
+
+    function finalizeEndShift() {
+      if (!pendingEndShiftState) return;
+      const { payload, reportIssue, reissue } = pendingEndShiftState;
+      pendingEndShiftState = null;
       window.pendingReissueTech = null;
-      closeCurrentModal(); 
-      
+
+      // Close confirmation modal, end-shift modal, and van modal
+      closeCurrentModal(); // end-shift-confirm-modal
+      closeCurrentModal(); // end-shift-modal
       const vm = document.getElementById('van-modal');
-      if(vm) {
-          vm.dataset.dirty = 'false';
-          modalStack = [];
-          vm.close();
+      if (vm && vm.open) {
+        vm.dataset.dirty = 'false';
+        vm.close();
       }
-      
-      const v = globalState.vehicles.find(x => x.rentalId === rentalId);
-      if (v) { 
-          v.status = 'Warehouse (Ready)'; 
-          v.driver = '—'; 
-          v.zone = '—'; 
+
+      const v = (globalState.vehicles || []).find(x => x.rentalId === payload.rentalId);
+      if (v) {
+        v.status = 'Warehouse (Ready)';
+        v.driver = '—';
+        v.zone = '—';
       }
-      
-      const d = globalState.deployments.find(x => x.id === depId);
+      const d = (globalState.deployments || []).find(x => x.id === payload.deploymentId);
       if (d) d.status = 'Completed';
-      
+
       renderGrid();
-      
+
       document.getElementById('global-loader').style.display = 'block';
       google.script.run.withSuccessHandler(loadData)
-        .withFailureHandler(err => { 
-            document.getElementById('global-loader').style.display = 'none'; 
-            showAppAlert("Error: " + err.message); 
-            loadData(); 
+        .withFailureHandler(err => {
+          document.getElementById('global-loader').style.display = 'none';
+          showAppAlert('Error: ' + err.message);
+          loadData();
         })
         .endShift(payload);
 
-        if (pendingReissue && pendingReissue.rentalId === rentalId && pendingReissue.techName) {
-        launchBullpenDispatchForm(pendingReissue.techName, rentalId, false);
+      if (reportIssue && v) {
+        openLogService(v.rentalId, v.cleanName);
+      } else if (reissue && reissue.rentalId === payload.rentalId && reissue.techName) {
+        launchBullpenDispatchForm(reissue.techName, payload.rentalId, false);
       }
     }
 
@@ -5835,7 +5951,6 @@ function setCommandCenterMobileTab(mode) {
     function renderShiftHistory(rows, filters) {
         const container = document.getElementById('sr-results');
         const subtitle = document.getElementById('sh-subtitle');
-
         const dispatchCount = (rows || []).filter(r => r.recordType !== 'absence').length;
         const absenceCount = (rows || []).filter(r => r.recordType === 'absence').length;
         const summaryCounts = absenceCount > 0
@@ -5900,6 +6015,8 @@ function setCommandCenterMobileTab(mode) {
                 const trainTag = d.isTraining ? `<span class="d-badge" style="background:rgba(255,204,0,0.2); color:var(--text-main); margin-left:4px;">TRN</span>` : '';
                 const focusLine = d.goals ? `<span style="color:var(--veo-cyan-dark); font-weight:700;">🎯 ${d.goals}</span>` : '';
                 const targetsLine = d.targets ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:4px;"><strong>Targets:</strong> ${d.targets}</div>` : '';
+                const dispByLine = d.dispatchedBy ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:3px;"><strong>By:</strong> ${d.dispatchedBy}</div>` : '';
+                const progHtml = d.changeLog ? `<div class="sh-note-box" style="border-left-color:#af52de; white-space:pre-line;"><strong>Progression:</strong>\n${d.changeLog}</div>` : '';
                 const instrHtml = d.instructions ? `<div class="sh-note-box"><strong>Instructions:</strong> ${d.instructions}</div>` : '';
                 const checkInHtml = d.checkInNotes ? `<div class="sh-note-box" style="border-left-color:var(--text-muted);"><strong>Check-In:</strong> ${d.checkInNotes}</div>` : '';
 
@@ -5915,6 +6032,8 @@ function setCommandCenterMobileTab(mode) {
                         </div>
                         ${focusLine ? `<div style="margin-top:4px; font-size:11px;">${focusLine}</div>` : ''}
                         ${targetsLine}
+                        ${dispByLine}
+                        ${progHtml}
                         ${instrHtml}
                         ${checkInHtml}
                     </div>
@@ -5989,6 +6108,8 @@ function setCommandCenterMobileTab(mode) {
             const notesParts = [];
             if (d.instructions) notesParts.push(`<div><strong>Instructions:</strong> ${d.instructions}</div>`);
             if (d.checkInNotes) notesParts.push(`<div style="color:var(--text-muted); margin-top:3px;"><strong>Check-In:</strong> ${d.checkInNotes}</div>`);
+            if (d.dispatchedBy) notesParts.unshift(`<div style="font-size:11px; color:var(--text-muted);"><strong>Dispatched By:</strong> ${d.dispatchedBy}</div>`);
+            if (d.changeLog) notesParts.push(`<div style="font-size:11px; color:#af52de; white-space:pre-line; margin-top:3px;"><strong>Progression:</strong>\n${d.changeLog}</div>`);
 
             html += `
                 <tr>
@@ -6021,7 +6142,8 @@ function setCommandCenterMobileTab(mode) {
         const headers = [
             'Date', 'Shift', 'Status', 'Role', 'Primary Driver', 'Co-Driver',
             'Van', 'Van ID', 'Zone(s)', 'Task Focus', 'Targets',
-            'Instructions / Call-Off Notes', 'Check-In Notes', 'Time Out', 'Time In'
+            'Instructions / Call-Off Notes', 'Check-In Notes', 'Time Out', 
+            'Time In', 'Dispatched By', 'Shift Progression', 'End Shift Checklist'
         ];
         const lines = [headers.join(',')];
 
@@ -6030,7 +6152,7 @@ function setCommandCenterMobileTab(mode) {
                 d.date, d.shift, d.status, d.role || (d.recordType === 'absence' ? 'Call-Off' : 'Technician'),
                 d.tech, d.coDriver, d.vehicle, d.rentalId,
                 d.zone, d.goals, d.targets, d.instructions, d.checkInNotes,
-                d.timeOut, d.timeIn
+                d.timeOut, d.timeIn, d.dispatchedBy, (d.changeLog || '').replace(/\n/g, ' ; '), d.endShiftChecklist
             ];
             lines.push(row.map(shEscapeCsv).join(','));
         });
@@ -6093,10 +6215,13 @@ function setCommandCenterMobileTab(mode) {
         activeVans.forEach(v => {
             const dep = (globalState.deployments || []).find(d => d.rentalId === v.rentalId && d.status === 'Dispatched');
             const vanName = v.cleanName || (dep ? dep.vehicle : '') || v.rentalId;
+            const vanId = v.rentalId || (dep ? dep.rentalId : '') || '';
             const rawZone = (dep && dep.zone) ? dep.zone : (v.zone || '');
             const zones = (rawZone && rawZone !== '—') ? rawZone.trim() : '';
             const taskFocus = (dep && dep.goals) ? dep.goals.trim() : '';
             const notes = (dep && dep.dispatchNotes) ? dep.dispatchNotes.trim() : '';
+            const dispBy = (dep && dep.dispatchedBy) ? dep.dispatchedBy.trim() : '';
+            const progression = (dep && dep.changeLog) ? dep.changeLog.replace(/\r?\n/g, ' ; ').trim() : '';
 
             const primaryDriver = (dep && dep.tech) ? dep.tech.trim() : (v.driver || '').trim();
             const coDriver = (dep && dep.coDriver) ? dep.coDriver.trim() : '';
@@ -6107,8 +6232,11 @@ function setCommandCenterMobileTab(mode) {
                     'DRIVER_NAME': primaryDriver,
                     'ZONE(s)_ASSIGNED': zones,
                     'VAN': vanName,
+                    'VAN_ID': vanId,
                     'TASK_FOCUS': taskFocus,
                     'STATUS': 'Dispatched',
+                    'DISPATCHED_BY': dispBy,
+                    'SHIFT_PROGRESSION': progression,
                     'NOTES': notes
                 });
             }
@@ -6118,8 +6246,11 @@ function setCommandCenterMobileTab(mode) {
                     'DRIVER_NAME': coDriver,
                     'ZONE(s)_ASSIGNED': zones,
                     'VAN': vanName,
+                    'VAN_ID': vanId,
                     'TASK_FOCUS': taskFocus,
                     'STATUS': 'Dispatched',
+                    'DISPATCHED_BY': dispBy,
+                    'SHIFT_PROGRESSION': progression,
                     'NOTES': notes
                 });
             }
@@ -6142,8 +6273,11 @@ function setCommandCenterMobileTab(mode) {
                 'DRIVER_NAME': t.name,
                 'ZONE(s)_ASSIGNED': '',
                 'VAN': '',
+                'VAN_ID': '',
                 'TASK_FOCUS': `CALL-OFF (${absStatus})`,
                 'STATUS': absStatus,
+                'DISPATCHED_BY': '',
+                'SHIFT_PROGRESSION': '',
                 'NOTES': absNotes
             });
         });
@@ -6152,7 +6286,17 @@ function setCommandCenterMobileTab(mode) {
     }
 
     function formatDispatchCSV(rows) {
-        const headers = ['DRIVER_NAME', 'ZONE(s)_ASSIGNED', 'VAN', 'TASK_FOCUS', 'STATUS', 'NOTES'];
+        const headers = [
+            'DRIVER_NAME',
+            'ZONE(s)_ASSIGNED',
+            'VAN',
+            'VAN_ID',
+            'TASK_FOCUS',
+            'STATUS',
+            'DISPATCHED_BY',
+            'SHIFT_PROGRESSION',
+            'NOTES'
+        ];
         const lines = [headers.join(',')];
         rows.forEach(r => {
             lines.push(headers.map(h => escapeCsvCell(r[h])).join(','));
@@ -6359,7 +6503,8 @@ function setCommandCenterMobileTab(mode) {
         'unsaved-modal',
         'stage-shift-modal',
         'shift-report-modal',
-        'tech-action-modal'
+        'tech-action-modal',
+        'end-shift-confirm-modal'
       ].includes(dlg.id);
 
       if (!isHubModal) {

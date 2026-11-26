@@ -307,9 +307,11 @@ function getDashboardState() {
     if (dSheet && dSheet.getLastRow() > 1) {
       const dData = dSheet.getDataRange().getValues();
       const startRow = Math.max(1, dData.length - 200); 
+      
+
       for (let i = startRow; i < dData.length; i++) {
         const r = dData[i];
-        while (r.length < 30) r.push(''); 
+        while (r.length < 33) r.push(''); 
         if (!r[0]) continue;
         
         let depDate = (r[1] instanceof Date) ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd') : String(r[1] || '').split(' ')[0];
@@ -333,7 +335,20 @@ function getDashboardState() {
           isTraining: String(r[15] || '') === 'Yes',
           eKey: String(r[16] || ''),
           dispatchNotes: String(r[19] || ''),
-          role: String(r[29] || 'Technician').trim()
+          targets: {
+            dm: String(r[21] || '').trim(),
+            er: String(r[22] || '').trim(),
+            ib: String(r[23] || '').trim(),
+            id: String(r[24] || '').trim(),
+            lb: String(r[25] || '').trim(),
+            of: String(r[26] || '').trim(),
+            rt: String(r[27] || '').trim(),
+            tk: String(r[28] || '').trim()
+          },
+          role: String(r[29] || 'Technician').trim(),
+          dispatchedBy: String(r[30] || '').trim(),
+          changeLog: String(r[31] || '').trim(),
+          endShiftChecklist: String(r[32] || '').trim()
         });
       }
     }

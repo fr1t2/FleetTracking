@@ -45,6 +45,14 @@ function processDispatchCheckout(data) {
 
     // 2. BUILD THE PAYLOAD ARRAY (29 Columns wide to reach AC)
     let fullGoals = data.goals || '';
+    const tz = Session.getScriptTimeZone();
+    const timeStampShort = Utilities.formatDate(now, tz, 'HH:mm');
+    const dispLabel = data.dispatchedBy || user;
+    const initParts = [];
+    if (data.workZone) initParts.push(`Zone: ${data.workZone}`);
+    if (data.goals) initParts.push(`Focus: ${data.goals}`);
+    if (data.coDriver) initParts.push(`Co-Driver: ${data.coDriver}`);
+    const initialLog = `[${timeStampShort} - ${dispLabel}] Start: ${initParts.join(' | ') || 'Dispatched'}`;
 
     const rowData = [];
     rowData[0] = deployId;                      // Col A (0): ID
@@ -78,8 +86,11 @@ function processDispatchCheckout(data) {
     rowData[28] = data.tgtTK || '';             // Col AC (28): Ticket
     rowData[29] = data.role || 'Technician';    // Col AD (29): Role (Technician / Rover)
 
-    // Ensure array has exactly 30 elements to prevent shifted columns
-    for (let i = 0; i < 30; i++) { if (rowData[i] === undefined) rowData[i] = ''; }
+    rowData[30] = dispLabel;                   // Col AE (30): Dispatched By
+    rowData[31] = initialLog;                  // Col AF (31): Shift Change Log
+    rowData[32] = '';                          // Col AG (32): End Shift Checklist
+
+    for (let i = 0; i < 33; i++) { if (rowData[i] === undefined) rowData[i] = ''; }
     deploySheet.appendRow(rowData);
 
     // 3. UPDATE TARGET VEHICLE
@@ -114,7 +125,8 @@ function processDispatchCheckout(data) {
       return { success: false, message: `Could not find Vehicle ${data.cleanName} in the sheet to update its status.` };
     }
 
-    logAudit('DISPATCH', 'Deployment', deployId, `Tech: ${data.assignedTech} | Van: ${data.rentalId}`);
+    SpreadsheetApp.flush();
+    logAudit('DISPATCH', 'Deployment', deployId, `By: ${dispLabel} | Tech: ${data.assignedTech} | Van: ${data.rentalId}`);
     return { success: true, message: 'Van Dispatched successfully.' };
     
   } catch (err) {
@@ -139,6 +151,9 @@ function endShift(payload) {
         if (payload.batteriesIn !== undefined) dSheet.getRange(i + 1, 18).setValue(payload.batteriesIn); // Col R
         if (payload.eKeyReturned !== undefined) dSheet.getRange(i + 1, 19).setValue(payload.eKeyReturned); // Col S
         if (payload.checkInNotes !== undefined) dSheet.getRange(i + 1, 21).setValue(payload.checkInNotes); // Col U
+        if (payload.endShiftChecklist !== undefined) {
+          dSheet.getRange(i + 1, 33).setValue(payload.endShiftChecklist); // Col AG
+        }
         
         break;
       }
@@ -157,7 +172,8 @@ function endShift(payload) {
       }
     }
     
-    logAudit('END_SHIFT', 'Deployment', payload.deploymentId, `Returned: ${payload.rentalId} | BattIn: ${payload.batteriesIn !== undefined ? payload.batteriesIn : 0} | Notes: ${payload.checkInNotes || 'None'}`);
+    SpreadsheetApp.flush();
+    logAudit('END_SHIFT', 'Deployment', payload.deploymentId, `By: ${payload.endedBy || user} | Returned: ${payload.rentalId} | BattIn: ${payload.batteriesIn || '0'} | ${payload.endShiftChecklist || ''}`);
     return { success: true };
   } catch (err) {
     throw new Error('End shift failed: ' + err.message);
@@ -170,66 +186,92 @@ function updateDeploymentRecord(data) {
     const deploySheet = ss.getSheetByName('Deployments');
     const vehicleSheet = ss.getSheetByName('Vehicles');
     const now = new Date();
+    const tz = Session.getScriptTimeZone();
     const user = Session.getActiveUser().getEmail() || 'local-user';
+    const actor = data.updatedBy || user;
 
+    // 1. UPDATE DEPLOYMENT LOG (Primary Driver is locked — never overwritten here)
     const dData = deploySheet.getDataRange().getValues();
     let dRow = -1;
-    let oldData = null;
-    
+    let primaryTech = '';
+    const deltas = [];
+
     for (let i = 1; i < dData.length; i++) {
       if (String(dData[i][0]).trim() === String(data.id).trim()) {
         dRow = i + 1;
-        oldData = dData[i];
+        const oldRow = dData[i];
+        while (oldRow.length < 33) oldRow.push('');
+
+        primaryTech = String(oldRow[5] || '').trim();
+        const oldZone   = String(oldRow[6] || '').trim();
+        const oldGoals  = String(oldRow[7] || '').trim();
+        const oldBatt   = String(oldRow[8] || '').trim();
+        const oldCo     = String(oldRow[14] || '').trim();
+        const oldRole   = String(oldRow[29] || 'Technician').trim();
+
+        if (data.shift !== undefined)         deploySheet.getRange(dRow, 3).setValue(data.shift);
+        if (data.workZone !== undefined)      deploySheet.getRange(dRow, 7).setValue(data.workZone);
+        if (data.goals !== undefined)         deploySheet.getRange(dRow, 8).setValue(data.goals);
+        if (data.batteryTarget !== undefined) deploySheet.getRange(dRow, 9).setValue(data.batteryTarget);
+        if (data.coDriver !== undefined)      deploySheet.getRange(dRow, 15).setValue(data.coDriver);
+        if (data.isTraining !== undefined)    deploySheet.getRange(dRow, 16).setValue(data.isTraining ? 'Yes' : 'No');
+        if (data.eKey !== undefined)          deploySheet.getRange(dRow, 17).setValue(data.eKey);
+        if (data.dispatchNotes !== undefined) deploySheet.getRange(dRow, 20).setValue(data.dispatchNotes);
+
+        // Shift Baseline (Cols V–AC)
+        if (data.tgtDM !== undefined) deploySheet.getRange(dRow, 22).setValue(data.tgtDM);
+        if (data.tgtER !== undefined) deploySheet.getRange(dRow, 23).setValue(data.tgtER);
+        if (data.tgtIB !== undefined) deploySheet.getRange(dRow, 24).setValue(data.tgtIB);
+        if (data.tgtID !== undefined) deploySheet.getRange(dRow, 25).setValue(data.tgtID);
+        if (data.tgtLB !== undefined) deploySheet.getRange(dRow, 26).setValue(data.tgtLB);
+        if (data.tgtOF !== undefined) deploySheet.getRange(dRow, 27).setValue(data.tgtOF);
+        if (data.tgtRT !== undefined) deploySheet.getRange(dRow, 28).setValue(data.tgtRT);
+        if (data.tgtTK !== undefined) deploySheet.getRange(dRow, 29).setValue(data.tgtTK);
+        if (data.role !== undefined)  deploySheet.getRange(dRow, 30).setValue(data.role);
+
+        // Build Shift Change Progression delta
+        const newZone  = String(data.workZone || '').trim();
+        const newGoals = String(data.goals || '').trim();
+        const newCo    = String(data.coDriver || '').trim();
+        const newRole  = String(data.role || oldRole).trim();
+        const newBatt  = String(data.batteryTarget || '').trim();
+
+        if (newZone !== oldZone)   deltas.push(`Zone: ${oldZone || 'None'} → ${newZone || 'None'}`);
+        if (newGoals !== oldGoals) deltas.push(`Focus: ${oldGoals || 'None'} → ${newGoals || 'None'}`);
+        if (newCo !== oldCo)       deltas.push(`Co-Driver: ${oldCo || 'None'} → ${newCo || 'None'}`);
+        if (newRole !== oldRole)   deltas.push(`Role: ${oldRole} → ${newRole}`);
+        if (newBatt !== oldBatt)   deltas.push(`Batt Out: ${oldBatt || '0'} → ${newBatt || '0'}`);
+
+        if (deltas.length > 0) {
+          const timeStampShort = Utilities.formatDate(now, tz, 'HH:mm');
+          const entry = `[${timeStampShort} - ${actor}] ${deltas.join(' | ')}`;
+          const prevLog = String(oldRow[31] || '').trim();
+          deploySheet.getRange(dRow, 32).setValue(prevLog ? prevLog + '\n' + entry : entry); // Col AF
+        }
+
+        deploySheet.getRange(dRow, 13).setValue(user);
+        deploySheet.getRange(dRow, 14).setValue(now);
         break;
       }
     }
-    if (dRow === -1) throw new Error("Deployment record not found.");
+    if (dRow === -1) throw new Error('Deployment record not found.');
 
-    // APPLY CHANGES TO DEPLOYMENTS SHEET
-    if (data.shift !== undefined) deploySheet.getRange(dRow, 3).setValue(data.shift);
-    if (data.assignedTech !== undefined) deploySheet.getRange(dRow, 6).setValue(data.assignedTech);
-    if (data.workZone !== undefined) deploySheet.getRange(dRow, 7).setValue(data.workZone);
-    if (data.goals !== undefined) deploySheet.getRange(dRow, 8).setValue(data.goals);
-    if (data.batteryTarget !== undefined) deploySheet.getRange(dRow, 9).setValue(data.batteryTarget);
-    
-    deploySheet.getRange(dRow, 13).setValue(user); // Col M
-    deploySheet.getRange(dRow, 14).setValue(now);  // Col N
-    
-    if (data.coDriver !== undefined) deploySheet.getRange(dRow, 15).setValue(data.coDriver);
-    if (data.isTraining !== undefined) deploySheet.getRange(dRow, 16).setValue(data.isTraining ? 'Yes' : 'No');
-    if (data.eKey !== undefined) deploySheet.getRange(dRow, 17).setValue(data.eKey);
-    if (data.dispatchNotes !== undefined) deploySheet.getRange(dRow, 20).setValue(data.dispatchNotes);
-    
-    if (data.tgtDM !== undefined) deploySheet.getRange(dRow, 22).setValue(data.tgtDM);
-    if (data.tgtER !== undefined) deploySheet.getRange(dRow, 23).setValue(data.tgtER);
-    if (data.tgtIB !== undefined) deploySheet.getRange(dRow, 24).setValue(data.tgtIB);
-    if (data.tgtID !== undefined) deploySheet.getRange(dRow, 25).setValue(data.tgtID);
-    if (data.tgtLB !== undefined) deploySheet.getRange(dRow, 26).setValue(data.tgtLB);
-    if (data.tgtOF !== undefined) deploySheet.getRange(dRow, 27).setValue(data.tgtOF);
-    if (data.tgtRT !== undefined) deploySheet.getRange(dRow, 28).setValue(data.tgtRT);
-    if (data.tgtTK !== undefined) deploySheet.getRange(dRow, 29).setValue(data.tgtTK);
-    if (data.role !== undefined) deploySheet.getRange(dRow, 30).setValue(data.role); // Col AD: Role
-
-    // UPDATE VEHICLE SHEET
+    // 2. UPDATE ACTIVE VEHICLE
     const vData = vehicleSheet.getDataRange().getValues();
     for (let i = 1; i < vData.length; i++) {
       if (String(vData[i][1]).trim().toLowerCase() === String(data.rentalId).trim().toLowerCase()) {
         const row = i + 1;
         if (data.workZone !== undefined) vehicleSheet.getRange(row, 13).setValue(data.workZone);
-        
-        let driverStr = data.assignedTech;
-        if (data.coDriver && data.coDriver.trim() !== '') {
-            driverStr = `${data.assignedTech} & ${data.coDriver}`;
-        }
-        vehicleSheet.getRange(row, 14).setValue(driverStr);
-        
+        const fullTech = data.coDriver ? `${primaryTech} & ${data.coDriver}` : primaryTech;
+        vehicleSheet.getRange(row, 14).setValue(fullTech);
         vehicleSheet.getRange(row, 17).setValue(user);
         vehicleSheet.getRange(row, 18).setValue(now);
         break;
       }
     }
-    
-    logAudit('EDIT_SHIFT', 'Deployment', data.id, 'Shift details comprehensively updated via Command Center');
+
+    SpreadsheetApp.flush();
+    logAudit('EDIT_SHIFT', 'Deployment', data.id, `By: ${actor} | ${deltas.join(' ; ') || 'Notes/Baseline updated'}`);
     return { success: true };
   } catch (err) {
     throw new Error('Update failed: ' + err.toString());
@@ -306,7 +348,7 @@ function queryShiftHistory(filters) {
       for (let i = 1; i < data.length; i++) {
         const r = data[i];
         if (!r[0]) continue;
-        while (r.length < 30) r.push('');
+        while (r.length < 33) r.push('');
 
         const rDate = (r[1] instanceof Date)
           ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd')
@@ -356,7 +398,10 @@ function queryShiftHistory(filters) {
           eKey: String(r[16] || '').trim(),
           instructions: String(r[19] || '').trim(),
           checkInNotes: String(r[20] || '').trim(),
-          targets: tgtPairs.join(' ')
+          targets: tgtPairs.join(' '),
+          dispatchedBy: String(r[30] || '').trim(),
+          changeLog: String(r[31] || '').trim(),
+          endShiftChecklist: String(r[32] || '').trim()
         });
       }
     }
