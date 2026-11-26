@@ -981,98 +981,101 @@
         .sh-3col-grid { grid-template-columns: repeat(3, 1fr) !important; gap: 8px !important; }
         .sh-card, .sh-shift-col { break-inside: avoid; border-color: #ccc !important; }
     }
-/* --- COMPACT SHIFT KPI & PAIRING PILLS --- */
-    .kpi-strip {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 6px;
-        padding: 8px 24px 0 24px;
-        max-width: 1800px;
-        margin: 0 auto;
-    }
-    .cc-inline-kpis {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 6px;
-    }
-    .kpi-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        font-size: 11px;
-        font-weight: 700;
-        padding: 3px 8px;
-        border-radius: 6px;
-        background: var(--bg-panel);
-        border: 1px solid var(--border-color);
-        color: var(--text-main);
+
+    /* Clickable Zone Pill */
+    .kpi-zones-btn {
+        cursor: pointer;
         white-space: nowrap;
         flex-shrink: 0;
+        transition: background 0.15s, border-color 0.15s, transform 0.1s;
     }
-    .kpi-pill-cyan {
-        background: rgba(0, 184, 204, 0.12);
-        border-color: rgba(0, 184, 204, 0.35);
-        color: var(--veo-cyan-dark);
+    .kpi-zones-btn:hover {
+        background: rgba(0, 184, 204, 0.22);
+        border-color: var(--veo-cyan-dark);
     }
-    .kpi-pill-ok {
-        background: rgba(52, 199, 89, 0.14);
-        border-color: rgba(52, 199, 89, 0.35);
-        color: var(--ready);
+    .kpi-zones-btn:active {
+        transform: scale(0.97);
     }
-    .kpi-pill-warn {
-        background: rgba(255, 204, 0, 0.2);
-        border-color: rgba(255, 204, 0, 0.55);
-        color: var(--text-main);
+
+    /* Zone Coverage Modal */
+    .zc-summary {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 14px;
     }
-    .kpi-pill-danger {
-        background: var(--oos);
-        border-color: var(--oos);
-        color: #fff;
-    }
-    .kpi-zones {
-        flex-shrink: 1;
-        min-width: 0;
-        max-width: 460px;
+    .zc-table-wrap {
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
         overflow: hidden;
-        text-overflow: ellipsis;
+        max-height: 55vh;
+        overflow-y: auto;
+    }
+    .zc-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+        text-align: left;
+    }
+    .zc-table th {
+        background: var(--bg-modal-head);
+        color: var(--text-muted);
+        font-size: 11px;
+        text-transform: uppercase;
+        font-weight: 800;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border-color);
+        position: sticky;
+        top: 0;
+        z-index: 2;
+    }
+    .zc-table td {
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border-color);
+        vertical-align: middle;
+    }
+    .zc-table tr:last-child td {
+        border-bottom: none;
+    }
+    .zc-row {
+        cursor: pointer;
+        transition: background 0.12s;
+    }
+    .zc-row:hover {
+        background: var(--bg-modal-head);
+    }
+    .zc-zone-badge {
+        display: inline-block;
+        font-weight: 800;
+        font-size: 12px;
+        padding: 3px 8px;
+        border-radius: 6px;
+        background: rgba(0, 184, 204, 0.14);
+        color: var(--veo-cyan-dark);
+        white-space: nowrap;
+    }
+    .zc-zone-all {
+        background: rgba(175, 82, 222, 0.16);
+        color: #af52de;
+    }
+    .zc-uncovered {
+        margin-top: 12px;
+        padding: 10px 12px;
+        background: var(--bg-modal-head);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        font-size: 11.5px;
+        color: var(--text-muted);
+        line-height: 1.5;
     }
 
     @media (max-width: 768px) {
-        .kpi-strip {
-            padding: 6px 8px 2px 8px;
-            flex-wrap: wrap;
-            overflow-x: visible;
-            gap: 5px;
+        .zc-table th, .zc-table td {
+            padding: 8px 8px;
+            font-size: 12px;
         }
-        .kpi-pill {
-            font-size: 10.5px;
-            padding: 3px 7px;
-        }
-        .kpi-zones {
-            flex: 1 1 100%;
-            max-width: 100%;
-            white-space: normal;
-            line-height: 1.35;
-            overflow: visible;
-            text-overflow: clip;
-        }
-    }
-
-    @media (max-width: 768px) {
-        .kpi-strip {
-            padding: 6px 8px 0 8px;
-            flex-wrap: nowrap;
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-        }
-        .kpi-pill {
-            font-size: 10px;
-            padding: 2px 6px;
-        }
-        .kpi-zones {
-            max-width: none;
+        .zc-hide-sm {
+            display: none;
         }
     }
 
@@ -1409,6 +1412,23 @@
       </div>
     </div>
   </dialog>
+
+<!-- ZONE COVERAGE MODAL -->
+  <dialog id="zone-coverage-modal" style="max-width: 620px; z-index: 1015;">
+    <div class="modal-head">
+      <span>📍 Active Zone Coverage</span>
+      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+    </div>
+    <div style="padding: 18px 20px;">
+      <div id="zc-summary" class="zc-summary"></div>
+      <div id="zc-content"></div>
+      <div id="zc-uncovered"></div>
+      <div class="dlg-footer" style="padding: 14px 0 0 0; background: transparent; border-top: none;">
+        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Close</button>
+      </div>
+    </div>
+  </dialog>
+
 
 <!-- EXPORT DISPATCH MODAL -->
   <dialog id="export-dispatch-modal" style="max-width: 560px; z-index: 1010;">
@@ -2527,7 +2547,7 @@
         const m = computeShiftMetrics();
         const zonesText = m.sortedZones.length > 0 ? m.sortedZones.join(', ') : (m.allZonesCount > 0 ? 'All Zones only' : 'None');
         const allZonesTag = m.allZonesCount > 0 ? ` + ${m.allZonesCount} All` : '';
-        
+
         // Build Bullpen vs. Ready pairing pill
         let pairingPill = '';
         if (m.activeBullpenCount > 0) {
@@ -2545,7 +2565,7 @@
             <span class="kpi-pill" title="Dispatched vans out of total in-service fleet (Ready + Dispatched)">🚐 Vans: ${m.vansOut}/${m.inServiceVans} Out</span>
             <span class="kpi-pill" title="Total drivers + co-drivers currently dispatched in the field">👥 Field: ${m.techsInField}</span>
             <span class="kpi-pill" title="Total Battery Out across active shifts">🔋 Batt Out: ${m.batteriesOut}</span>
-            <span class="kpi-pill kpi-pill-cyan kpi-zones" title="Dedicated Zones (${m.coveredStandardCount}/${m.totalStandardZones})${allZonesTag}: ${zonesText}">📍 Zones (${m.coveredStandardCount}/${m.totalStandardZones}${allZonesTag}): ${zonesText}</span>
+            <button type="button" class="kpi-pill kpi-pill-cyan kpi-zones-btn" onclick="openZoneCoverageModal()" title="Click to view active zone coverage breakdown">📍 Zones: ${m.coveredStandardCount}/${m.totalStandardZones}</button>
         `;
 
         const bullpenPillsHtml = `
@@ -2570,6 +2590,126 @@
         if (ccBullpenEl) {
             ccBullpenEl.innerHTML = bullpenPillsHtml;
         }
+    }
+
+function openZoneCoverageModal() {
+        if (!globalState) return;
+        const m = computeShiftMetrics();
+        const vehicles = globalState.vehicles || [];
+        const deployments = globalState.deployments || [];
+
+        const dispatchedVans = vehicles.filter(v => v.status === 'Dispatched');
+        const zoneRows = [];
+        const coveredSet = new Set();
+
+        dispatchedVans.forEach(v => {
+            const dep = deployments.find(d => d.rentalId === v.rentalId && d.status === 'Dispatched');
+            const rawZone = (dep && dep.zone) ? dep.zone : (v.zone || '');
+            const zones = (rawZone && rawZone !== '—')
+                ? rawZone.split(',').map(z => z.trim()).filter(Boolean)
+                : ['Unassigned'];
+
+            const primary = (dep && dep.tech) ? dep.tech.trim() : (v.driver || '—').trim();
+            const coDriver = (dep && dep.coDriver) ? dep.coDriver.trim() : '';
+            const driverDisplay = coDriver ? `${primary} + ${coDriver}` : primary;
+            const roleVal = (dep && dep.role) ? dep.role : 'Technician';
+            const focusVal = (dep && dep.goals) ? dep.goals : '';
+
+            zones.forEach(z => {
+                if (z !== 'Unassigned' && z.toLowerCase() !== 'all zones') {
+                    coveredSet.add(z.toLowerCase());
+                }
+                zoneRows.push({
+                    zone: z,
+                    vanName: v.cleanName || v.rentalId,
+                    rentalId: v.rentalId,
+                    driver: driverDisplay,
+                    role: roleVal,
+                    focus: focusVal
+                });
+            });
+        });
+
+        // Sort: "All Zones" first, standard zones naturally A-Z, OZ groups after, "Unassigned" last
+        const zoneWeight = (z) => {
+            const low = z.toLowerCase();
+            if (low === 'all zones') return 0;
+            if (low === 'unassigned') return 3;
+            if (isOzZone(z)) return 2;
+            return 1;
+        };
+
+        zoneRows.sort((a, b) => {
+            const wDiff = zoneWeight(a.zone) - zoneWeight(b.zone);
+            if (wDiff !== 0) return wDiff;
+            const zDiff = a.zone.localeCompare(b.zone, undefined, { numeric: true, sensitivity: 'base' });
+            if (zDiff !== 0) return zDiff;
+            return a.vanName.localeCompare(b.vanName, undefined, { numeric: true, sensitivity: 'base' });
+        });
+
+        // Summary pills
+        const uncoveredZones = (globalState.zones || [])
+            .filter(z => z && z.toLowerCase() !== 'all zones' && !isOzZone(z) && !coveredSet.has(z.toLowerCase()));
+
+        document.getElementById('zc-summary').innerHTML = `
+            <span class="kpi-pill kpi-pill-cyan">📍 Covered: ${m.coveredStandardCount}/${m.totalStandardZones}</span>
+            ${m.allZonesCount > 0 ? `<span class="kpi-pill" style="color:#af52de; border-color:rgba(175,82,222,0.4); background:rgba(175,82,222,0.12);">🧭 All Zones: ${m.allZonesCount}</span>` : ''}
+            <span class="kpi-pill">🚐 Active Vans: ${dispatchedVans.length}</span>
+            <span class="kpi-pill">⚪ Open Zones: ${uncoveredZones.length}</span>
+        `;
+
+        // Main table
+        const contentEl = document.getElementById('zc-content');
+        if (zoneRows.length === 0) {
+            contentEl.innerHTML = `<div style="padding:24px; text-align:center; color:var(--text-muted); font-style:italic; border:1px solid var(--border-color); border-radius:8px;">No vans are currently dispatched.</div>`;
+        } else {
+            const rowsHtml = zoneRows.map(r => {
+                const isAll = r.zone.toLowerCase() === 'all zones';
+                const isRover = r.role.toLowerCase() === 'rover';
+                const safeId = (r.rentalId || '').replace(/'/g, "\\'");
+                const subTag = r.focus ? `<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">🎯 ${r.focus}</div>` : '';
+                return `
+                    <tr class="zc-row" onclick="closeCurrentModal(); openVanModal('${safeId}');" title="Click to open ${r.vanName}">
+                        <td><span class="zc-zone-badge ${isAll ? 'zc-zone-all' : ''}">${r.zone}</span></td>
+                        <td>
+                            <div style="font-weight:700;">${r.vanName}</div>
+                            <div style="font-size:11px; color:var(--text-muted);">${r.rentalId}</div>
+                        </td>
+                        <td>
+                            <div style="font-weight:600;">${r.driver}</div>
+                            ${subTag}
+                        </td>
+                        <td class="zc-hide-sm">
+                            <span class="role-pill ${isRover ? 'role-rover' : 'role-tech'}">${isRover ? '🧭' : '🔧'} ${r.role}</span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            contentEl.innerHTML = `
+                <div class="zc-table-wrap">
+                    <table class="zc-table">
+                        <thead>
+                            <tr>
+                                <th>Zone</th>
+                                <th>Van</th>
+                                <th>Driver</th>
+                                <th class="zc-hide-sm">Role</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        // Compact uncovered zones footer
+        const uncovEl = document.getElementById('zc-uncovered');
+        uncovEl.innerHTML = uncoveredZones.length > 0
+            ? `<div class="zc-uncovered"><strong style="color:var(--text-main);">Uncovered Standard Zones (${uncoveredZones.length}):</strong> ${uncoveredZones.join(', ')}</div>`
+            : `<div class="zc-uncovered" style="color:var(--ready); font-weight:700;">✅ All standard zones currently have dedicated coverage.</div>`;
+
+        openStackModal('zone-coverage-modal');
     }
 
     function renderGrid() {
@@ -5915,6 +6055,7 @@ function setCommandCenterMobileTab(mode) {
         'manage-fleet-modal',
         'fleet-van-action-modal',
         'export-dispatch-modal',
+        'zone-coverage-modal',
         'dispatched-drop-modal',
         'app-dialog-modal',
         'unsaved-modal',
