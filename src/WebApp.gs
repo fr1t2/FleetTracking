@@ -460,6 +460,7 @@ function getDashboardState() {
     if (typeof ensureDailyDigestTrigger_ === 'function') ensureDailyDigestTrigger_();
     
     return JSON.stringify({ 
+        stateVersion: getStateVersion(),
         vehicles, techs, incidents, accidents, deployments, zones, 
         issueCategories, rentalAgencies, vehicleTypes,
         dispatchFocusOptions, shiftOptions, vehicleStatusOptions,
@@ -467,5 +468,50 @@ function getDashboardState() {
     });
   } catch (err) {
     throw new Error("Backend Crash: " + err.message);
+  }
+}
+
+/**
+ * Bumps the global state version so other open tabs know to refresh.
+ */
+function bumpStateVersion_() {
+  const ver = String(Date.now());
+  try {
+    CacheService.getScriptCache().put('VEO_STATE_VERSION', ver, 21600);
+    PropertiesService.getScriptProperties().setProperty('VEO_STATE_VERSION', ver);
+  } catch (e) {}
+  return ver;
+}
+
+/**
+ * Ultra-fast endpoint polled by open tabs every 15s (zero Sheet reads).
+ */
+function getStateVersion() {
+  const cached = CacheService.getScriptCache().get('VEO_STATE_VERSION');
+  if (cached) return cached;
+  const prop = PropertiesService.getScriptProperties().getProperty('VEO_STATE_VERSION');
+  return prop || bumpStateVersion_();
+}
+
+function logAudit(actionType, entity, recordId, details) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let auditSheet = ss.getSheetByName('Audit_Log');
+    if (!auditSheet) {
+      auditSheet = ss.insertSheet('Audit_Log');
+      auditSheet.appendRow(['Log ID', 'Timestamp', 'User Email', 'Action Type', 'Target Entity', 'Record ID', 'Details / Change Delta']);
+    }
+
+    const logId = 'LOG-' + Utilities.getUuid().substring(0, 8).toUpperCase();
+    const timestamp = new Date();
+    const userEmail = Session.getActiveUser().getEmail() || 'local-user';
+    const detailString = typeof details === 'object' ? JSON.stringify(details) : String(details);
+
+    auditSheet.appendRow([
+      logId, timestamp, userEmail, actionType, entity, recordId || 'N/A', detailString
+    ]);
+    bumpStateVersion_();
+  } catch (err) {
+    Logger.log('Audit logger failure: ' + err.toString());
   }
 }

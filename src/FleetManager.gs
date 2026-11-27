@@ -590,6 +590,9 @@ function updateTechStageAction(payload) {
       });
     }
     
+    // update the system of a change
+    bumpStateVersion_();
+
     return { success: true };
   } catch (err) {
     throw new Error("Update action failed: " + err.message);

@@ -81,7 +81,7 @@ function ensureSchemaUpToDate_() {
       ensureColumnHeader_(ss, 'Incidents_Service', 16, 'Progress Notes');
 
       // 3. Ensure _Config Col M (Roles) exists with defaults
-      ensureConfigListColumn_(ss, 13, 'Roles', ['Technician', 'Rover', 'Technician', 'Mechanic']);
+      ensureConfigListColumn_(ss, 13, 'Roles', ['Technician', 'Rover', 'Mechanic', 'Trainer']);
 
       // 4. Ensure core Enterprise _Config keys exist (never overwrites existing values)
       ensureConfigKey_(ss, 'Market_ID', 'MKT-01');

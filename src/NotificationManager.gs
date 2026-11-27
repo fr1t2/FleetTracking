@@ -2,6 +2,7 @@
  * @fileoverview Event-Driven & Scheduled Email Notification Engine
  */
 
+
 function getNotificationConfig_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const cSheet = ss.getSheetByName('_Config');
