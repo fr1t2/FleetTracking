@@ -111,7 +111,8 @@ function saveEnterpriseSettings(payload) {
       { key: 'dispatchFocusOptions', patterns: ['dispatch focus', 'shift focus'], fallback: 8,  header: 'Dispatch Focus' },
       { key: 'rentalAgencies',       patterns: ['rental agenc', 'owner', 'agency'], fallback: 9, header: 'Rental Agencies' },
       { key: 'vehicleTypes',         patterns: ['vehicle type'],                  fallback: 11, header: 'Vehicle Types' },
-      { key: 'dispatchers',          patterns: ['dispatcher', 'manager'],         fallback: 12, header: 'Dispatchers' }
+      { key: 'dispatchers',          patterns: ['dispatcher', 'manager'],         fallback: 12, header: 'Dispatchers' },
+      { key: 'roleOptions',          patterns: ['role'],                          fallback: 13, header: 'Roles' }
     ];
 
     const maxRows = Math.max(cSheet.getLastRow(), 2);

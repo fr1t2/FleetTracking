@@ -2904,6 +2904,10 @@
             <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">🚐 Vehicle Types</label>
             <textarea id="cfg-list-vtypes" class="form-control" rows="4" style="font-family:monospace; font-size:12px;"></textarea>
           </div>
+          <div class="form-group">
+            <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">🪪 Dispatch Roles</label>
+            <textarea id="cfg-list-roles" class="form-control" rows="4" style="font-family:monospace; font-size:12px;"></textarea>
+          </div>
         </div>
       </div>
     </div>
@@ -3665,6 +3669,23 @@ function openZoneCoverageModal() {
     }
 
 
+    function buildRoleOptionsHtml(selectedVal = '') {
+      const list = (globalState && globalState.roleOptions && globalState.roleOptions.length > 0)
+        ? [...globalState.roleOptions]
+        : ['Technician', 'Rover'];
+
+      const effectiveVal = selectedVal || list[0] || 'Technician';
+      if (effectiveVal && !list.some(item => item.toLowerCase() === effectiveVal.toLowerCase())) {
+        list.push(effectiveVal);
+      }
+
+      return list.map(opt => {
+        const safe = opt.replace(/"/g, '&quot;');
+        const sel = (opt.toLowerCase() === effectiveVal.toLowerCase()) ? ' selected' : '';
+        return `<option value="${safe}"${sel}>${opt}</option>`;
+      }).join('');
+    }
+
     function buildFocusOptionsHtml(selectedVal = '') {
       const list = (globalState && globalState.dispatchFocusOptions && globalState.dispatchFocusOptions.length > 0)
         ? [...globalState.dispatchFocusOptions]
@@ -3735,10 +3756,10 @@ function openZoneCoverageModal() {
             <div class="form-group">
               <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Role</label>
               <select id="sel-role" class="form-control">
-                <option value="Technician" selected>🔧 Technician</option>
-                <option value="Rover">🧭 Rover</option>
+                ${buildRoleOptionsHtml()}
               </select>
             </div>
+
             <div class="form-group">
               <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">E-Key Number</label>
               <input type="text" id="sel-ekey" class="form-control" placeholder="e.g. 1234">
@@ -5370,6 +5391,7 @@ function openZoneCoverageModal() {
       if (!dep) return;
       
       document.getElementById('ed-dep-id').value = dep.id; 
+      
       document.getElementById('ed-rental-id').value = dep.rentalId;
       
       document.getElementById('ed-selected-tech').value = dep.tech; 
@@ -5397,8 +5419,14 @@ function openZoneCoverageModal() {
       }
       
       document.getElementById('ed-shift').value = dep.shift || 'First Shift';
-      document.getElementById('ed-role').value = dep.role || 'Technician';
-      
+    
+      const edRoleEl = document.getElementById('ed-role');
+      if (edRoleEl) {
+        const currentRole = dep.role || (globalState.roleOptions && globalState.roleOptions[0]) || 'Technician';
+        edRoleEl.innerHTML = buildRoleOptionsHtml(currentRole);
+        edRoleEl.value = currentRole;
+      }    
+
       const edFocusEl = document.getElementById('ed-focus');
       if (edFocusEl) {
         edFocusEl.innerHTML = buildFocusOptionsHtml(dep.goals || '');
@@ -7423,6 +7451,7 @@ function setCommandCenterMobileTab(mode) {
       document.getElementById('cfg-list-issues').value      = (globalState.issueCategories || []).join('\n');
       document.getElementById('cfg-list-agencies').value    = (globalState.rentalAgencies || []).join('\n');
       document.getElementById('cfg-list-vtypes').value      = (globalState.vehicleTypes || []).join('\n');
+      document.getElementById('cfg-list-roles').value       = (globalState.roleOptions || []).join('\n');
 
       switchSettingsTab('general');
       const dlg = document.getElementById('settings-modal');
@@ -7468,7 +7497,8 @@ function setCommandCenterMobileTab(mode) {
           dispatchFocusOptions: parseLines('cfg-list-focus'),
           issueCategories:      parseLines('cfg-list-issues'),
           rentalAgencies:       parseLines('cfg-list-agencies'),
-          vehicleTypes:         parseLines('cfg-list-vtypes')
+          vehicleTypes:         parseLines('cfg-list-vtypes'),
+          roleOptions:          parseLines('cfg-list-roles')
         }
       };
 

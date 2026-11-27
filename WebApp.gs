@@ -28,6 +28,7 @@ function getDashboardState() {
     const shiftOptions = [];
     const vehicleStatusOptions = [];
     const dispatchers = [];
+    const roleOptions = [];
     const configMap = {};
 
     if (cSheet && cSheet.getLastRow() > 1) {
@@ -47,6 +48,7 @@ function getDashboardState() {
       const colAgency = findCol(['rental agenc', 'owner', 'agency'], 8); // Col I
       const colVType  = findCol(['vehicle type'], 10);                   // Col K
       const colDisp   = findCol(['dispatcher', 'manager'], 11);          // Col L
+      const colRole   = findCol(['role'], 12);                           // Col M
 
       const pushUnique = (arr, val) => {
         const clean = String(val || '').trim();
@@ -69,6 +71,7 @@ function getDashboardState() {
         if (colFocus  < row.length) pushUnique(dispatchFocusOptions, row[colFocus]);
         if (colAgency < row.length) pushUnique(rentalAgencies, row[colAgency]);
         if (colVType  < row.length) pushUnique(vehicleTypes, row[colVType]);
+        if (colRole   < row.length) pushUnique(roleOptions, row[colRole]);
         if (colDisp < row.length) {
           const rawDisp = String(row[colDisp] || '').trim();
           if (rawDisp) {
@@ -451,7 +454,7 @@ function getDashboardState() {
         vehicles, techs, incidents, accidents, deployments, zones, 
         issueCategories, rentalAgencies, vehicleTypes,
         dispatchFocusOptions, shiftOptions, vehicleStatusOptions,
-        dispatchers, config, restrictions 
+        roleOptions, dispatchers, config, restrictions 
     });
   } catch (err) {
     throw new Error("Backend Crash: " + err.message);
