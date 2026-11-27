@@ -288,3 +288,20 @@ function setupDailyDigestTrigger() {
 
   return { success: true, message: `Daily digest scheduled for ${cfg.digestHour}:00 (${cfg.timezone}).` };
 }
+
+function ensureDailyDigestTrigger_() {
+  try {
+    const props = PropertiesService.getScriptProperties();
+    if (props.getProperty('DIGEST_TRIGGER_INSTALLED') === 'true') return;
+
+    const exists = ScriptApp.getProjectTriggers().some(
+      t => t.getHandlerFunction() === 'sendDailyDigestEmail'
+    );
+    if (!exists) {
+      setupDailyDigestTrigger();
+    }
+    props.setProperty('DIGEST_TRIGGER_INSTALLED', 'true');
+  } catch (e) {
+    console.warn('Auto-trigger check skipped: ' + e.message);
+  }
+}

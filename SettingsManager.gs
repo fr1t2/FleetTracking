@@ -146,10 +146,18 @@ function saveEnterpriseSettings(payload) {
     });
 
     // Re-sync Daily Digest Trigger if schedule/timezone changed
-    if (typeof setupDailyDigestTrigger === 'function' && (
-        changes.some(c => c.startsWith('Notify_Digest_Hour:')) ||
-        changes.some(c => c.startsWith('Timezone:')))) {
-      try { setupDailyDigestTrigger(); } catch (e) {}
+    if (typeof setupDailyDigestTrigger === 'function') {
+      try {
+        const scheduleChanged =
+          changes.some(c => c.startsWith('Notify_Digest_Hour:')) ||
+          changes.some(c => c.startsWith('Timezone:'));
+        if (scheduleChanged) {
+          setupDailyDigestTrigger();
+          PropertiesService.getScriptProperties().setProperty('DIGEST_TRIGGER_INSTALLED', 'true');
+        } else if (typeof ensureDailyDigestTrigger_ === 'function') {
+          ensureDailyDigestTrigger_();
+        }
+      } catch (e) {}
     }
 
     SpreadsheetApp.flush();

@@ -436,11 +436,6 @@ function getDashboardState() {
       }
     }
 
-
-
-
-
-
     vehicles.forEach(v => {
       if (v.status === 'Out of Service') {
         v.safeToDrive = 'false';
@@ -450,6 +445,8 @@ function getDashboardState() {
       }
     });
 
+    if (typeof ensureDailyDigestTrigger_ === 'function') ensureDailyDigestTrigger_();
+    
     return JSON.stringify({ 
         vehicles, techs, incidents, accidents, deployments, zones, 
         issueCategories, rentalAgencies, vehicleTypes,
