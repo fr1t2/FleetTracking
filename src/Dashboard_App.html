@@ -571,8 +571,22 @@
         }
         .topbar-brand-row {
             display: flex;
+            flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
+            gap: 6px 8px;
+        }
+        .topbar-brand-row .btn {
+            white-space: nowrap;
+            padding: 6px 8px !important;
+            font-size: 11px !important;
+        }
+        .topbar-shift-meta {
+            order: 3;
+            font-size: 10.5px;
+            padding: 4px 10px;
+            width: auto;
+            justify-content: flex-start;
         }
         .topbar-controls {
             flex-direction: column;
