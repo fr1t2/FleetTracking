@@ -109,6 +109,14 @@ function getDashboardState() {
       const v = configMap[k];
       return (v !== undefined && v !== null && String(v).trim() !== '') ? String(v).trim() : def;
     };
+    
+    const cfgTime = (k, def) => {
+      const v = configMap[k];
+      if (v instanceof Date) return Utilities.formatDate(v, tz, 'HH:mm');
+      const s = String(v !== undefined && v !== null ? v : '').trim();
+      return s || def;
+    };
+
     const cfgNum = (k, def) => {
       const n = parseFloat(configMap[k]);
       return isNaN(n) ? def : n;
@@ -136,9 +144,9 @@ function getDashboardState() {
       timezone: cfgStr('Timezone', tz),
       requireBatteryMatch: rawBattMatch === 'true' || rawBattMatch === 'yes',
       shifts: [
-        { name: cfgStr('Shift_1_Name', 'First Shift'),  start: cfgStr('Shift_1_Start', '05:00'), end: cfgStr('Shift_1_End', '13:30') },
-        { name: cfgStr('Shift_2_Name', 'Second Shift'), start: cfgStr('Shift_2_Start', '13:30'), end: cfgStr('Shift_2_End', '22:00') },
-        { name: cfgStr('Shift_3_Name', 'Third Shift'),  start: cfgStr('Shift_3_Start', '22:00'), end: cfgStr('Shift_3_End', '05:00') }
+        { name: cfgStr('Shift_1_Name', 'First Shift'),  start: cfgTime('Shift_1_Start', '05:00'), end: cfgTime('Shift_1_End', '13:30') },
+        { name: cfgStr('Shift_2_Name', 'Second Shift'), start: cfgTime('Shift_2_Start', '13:30'), end: cfgTime('Shift_2_End', '22:00') },
+        { name: cfgStr('Shift_3_Name', 'Third Shift'),  start: cfgTime('Shift_3_Start', '22:00'), end: cfgTime('Shift_3_End', '05:00') }
       ],
       health: {
         defaultWeight: cfgNum('Health_Default_Weight', 10),
