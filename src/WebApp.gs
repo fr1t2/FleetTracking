@@ -13,6 +13,10 @@ function doGet(e) {
 function getDashboardState() {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
+    
+    // schema update check
+    if (typeof ensureSchemaUpToDate_ === 'function') ensureSchemaUpToDate_();
+
     const tz = Session.getScriptTimeZone();
     const vSheet = ss.getSheetByName('Vehicles');
     const tSheet = ss.getSheetByName('Tech_Profiles');
@@ -109,7 +113,7 @@ function getDashboardState() {
       const v = configMap[k];
       return (v !== undefined && v !== null && String(v).trim() !== '') ? String(v).trim() : def;
     };
-    
+
     const cfgTime = (k, def) => {
       const v = configMap[k];
       if (v instanceof Date) return Utilities.formatDate(v, tz, 'HH:mm');
