@@ -1,0 +1,73 @@
+name: Deploy VEO Dispatch to Markets
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+  workflow_dispatch:
+    inputs:
+      target_env:
+        description: 'Target environment to deploy'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+          - all
+      release_note:
+        description: 'Deployment version description'
+        required: false
+        default: 'Automated GitHub release'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install clasp
+        run: npm install -g @google/clasp@latest
+
+      - name: Write clasp credentials
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: echo "$CLASPRC_JSON" > ~/.clasprc.json
+
+      - name: Push & Redeploy Target Markets
+        env:
+          TARGET_ENV: ${{ github.event.inputs.target_env || 'staging' }}
+          RELEASE_NOTE: ${{ github.event.inputs.release_note || github.event.head_commit.message || 'GitHub Actions deploy' }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const { execSync } = require("child_process");
+
+            const markets = JSON.parse(fs.readFileSync("markets.json", "utf8"));
+            const targetEnv = process.env.TARGET_ENV;
+            const note = (process.env.RELEASE_NOTE || "Automated deploy").replace(/"/g, "");
+
+            const selected = markets.filter(m => targetEnv === "all" || m.env === targetEnv);
+            if (selected.length === 0) {
+              console.log("No markets matched environment:", targetEnv);
+              process.exit(0);
+            }
+
+            for (const m of selected) {
+              console.log(`\n=== Deploying to ${m.name} (${m.env}) ===`);
+              fs.writeFileSync(".clasp.json", JSON.stringify({
+                scriptId: m.scriptId,
+                rootDir: "./src"
+              }, null, 2));
+
+              execSync("clasp push --force", { stdio: "inherit" });
+              execSync(`clasp deploy -i "${m.deploymentId}" -d "${note}"`, { stdio: "inherit" });
+            }
+          '

@@ -1,1 +1,14 @@
-markets.json
+[
+  {
+    "name": "Denver Dev / Staging",
+    "env": "staging",
+    "scriptId": "YOUR_STAGING_SCRIPT_ID",
+    "deploymentId": "YOUR_STAGING_DEPLOYMENT_ID"
+  },
+  {
+    "name": "Denver Production (DEN-01)",
+    "env": "production",
+    "scriptId": "YOUR_DENVER_SCRIPT_ID",
+    "deploymentId": "YOUR_DENVER_DEPLOYMENT_ID"
+  }
+]
