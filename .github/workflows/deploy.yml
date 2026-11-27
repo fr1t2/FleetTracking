@@ -2,7 +2,7 @@ name: Deploy VEO Dispatch to Markets
 
 on:
   push:
-    branches: [main]
+    branches: [dev, main]
     paths:
       - 'src/**'
   workflow_dispatch:
@@ -43,7 +43,7 @@ jobs:
 
       - name: Push & Redeploy Target Markets
         env:
-          TARGET_ENV: ${{ github.event.inputs.target_env || 'staging' }}
+          TARGET_ENV: ${{ github.event.inputs.target_env || (github.ref == 'refs/heads/main' && 'production' || 'staging') }}
           RELEASE_NOTE: ${{ github.event.inputs.release_note || github.event.head_commit.message || 'GitHub Actions deploy' }}
         run: |
           node -e '
@@ -52,7 +52,9 @@ jobs:
 
             const markets = JSON.parse(fs.readFileSync("markets.json", "utf8"));
             const targetEnv = process.env.TARGET_ENV;
-            const note = (process.env.RELEASE_NOTE || "Automated deploy").replace(/"/g, "");
+            const note = (process.env.RELEASE_NOTE || "Automated deploy")
+              .split("\n")[0]
+              .replace(/"/g, "");
 
             const selected = markets.filter(m => targetEnv === "all" || m.env === targetEnv);
             if (selected.length === 0) {
@@ -64,7 +66,7 @@ jobs:
               console.log(`\n=== Deploying to ${m.name} (${m.env}) ===`);
               fs.writeFileSync(".clasp.json", JSON.stringify({
                 scriptId: m.scriptId,
-                rootDir: "./src"
+                rootDir: "src"
               }, null, 2));
 
               execSync("clasp push --force", { stdio: "inherit" });
