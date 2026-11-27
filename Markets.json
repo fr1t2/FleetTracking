@@ -2,13 +2,13 @@
   {
     "name": "Denver Dev / Staging",
     "env": "staging",
-    "scriptId": "YOUR_STAGING_SCRIPT_ID",
-    "deploymentId": "YOUR_STAGING_DEPLOYMENT_ID"
+    "scriptId": "1x2NlXn7VPLyOc7nf4UwkI2Iy_R293zxqy_PwGDmtqV78mvsUCLhYwLX3",
+    "deploymentId": "AKfycbzh-peDZ4JDOJ1BBivjM65QR1kuGKd8JQTm0O3QQOGuNhG_FsFOQYv0e2jHT7X54pqC2Q"
   },
   {
     "name": "Denver Production (DEN)",
     "env": "production",
-    "scriptId": "YOUR_DENVER_SCRIPT_ID",
-    "deploymentId": "YOUR_DENVER_DEPLOYMENT_ID"
+    "scriptId": "1txb_lfk6K6Q_FmJEmpMmuFDf72Qx1bzGX7TKMu62NBgCAyvoebdWlVV9",
+    "deploymentId": "AKfycbzyErRDrDF_fM-IhEamtrInASE9_gMblHjJ4_019PFrGZwXR_9drCra6ine4GuiYVO1zQ"
   }
 ]

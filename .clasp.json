@@ -1,16 +1,11 @@
 {
-  "scriptId": "1SnB6rjddhWhcCfVU_scyYt-ph_uj-SYRy1iC9j06JTGVq1QzDORG3V55",
-  "rootDir": "src",
-  "scriptExtensions": [
-    ".js",
-    ".gs"
-  ],
-  "htmlExtensions": [
-    ".html"
-  ],
-  "jsonExtensions": [
-    ".json"
-  ],
-  "filePushOrder": [],
-  "skipSubdirectories": false
+  "tokens": {
+    "default": {
+      "client_id": "1072944905499-vm2v2i5dvn0a0d2o4ca36i1vge8cvbn0.apps.googleusercontent.com",
+      "client_secret": "v6V3fKV_zWU7iw1DrpO1rknX",
+      "type": "authorized_user",
+      "refresh_token": "1//0f6VPHHmCgE9oCgYIARAAGA8SSQF-L9IrW_0czOvUSuu6BomZU2F9VW0YBHu7hSQWpOv5ktR8pKPRLutLUVNXcpJTLUNMOZsUfFPhmjVykUYwX1XD8wJ9U9DNB0s",
+      "access_token": "ya29.a0AehfTOlkgBvexuqOcTxb7n4XxTvuTqFeRYl4YzYUGMvJxg-x07G4tnaX2owbM919XLif2h4yCfF6-cb6R_bgcbcjDLuKWlBgpGkZOx0NA0Ds1qqcc35VjnQVTXywP5oQDqpxpT1ZeFoo7gDiGyzMDN-PlSNHGhHfIjDS2BeNVlrsdsglmAK22RJcy_Ns6ffZlg9w1e0aCgYKAZISARcSFQHGX2MiuZPG_xpehJGvHkxIsC5duA0206"
+    }
+  }
 }
