@@ -6,7 +6,7 @@
     "deploymentId": "YOUR_STAGING_DEPLOYMENT_ID"
   },
   {
-    "name": "Denver Production (DEN-01)",
+    "name": "Denver Production (DEN)",
     "env": "production",
     "scriptId": "YOUR_DENVER_SCRIPT_ID",
     "deploymentId": "YOUR_DENVER_DEPLOYMENT_ID"
