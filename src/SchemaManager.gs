@@ -22,7 +22,7 @@
  * ============================================================================
  */
 
-const CURRENT_SCHEMA_VERSION = 5;
+const CURRENT_SCHEMA_VERSION = 6;
 
 /**
  * Called automatically at the start of getDashboardState() in WebApp.gs.
@@ -187,6 +187,27 @@ function ensureSchemaUpToDate_() {
       ensureConfigKey_(ss, 'Shift_2_Presets', '13:00-21:00, 13:30-21:30, 14:00-22:00, 14:30-22:30, 15:00-23:00');
       ensureConfigKey_(ss, 'Shift_3_Enabled', 'TRUE');
       ensureConfigKey_(ss, 'Shift_3_Presets', '21:00-05:00, 21:30-05:30, 22:00-06:00, 22:30-06:30, 23:00-07:00');
+    }
+
+    // ------------------------------------------------------------------------
+    // STANZA v6: Structured Audit_Log Columns (Actor, Target Name, Changes JSON)
+    // ------------------------------------------------------------------------
+    if (lockedCurrent < 6) {
+      ensureTab_(ss, 'Audit_Log', [
+        'Log ID',
+        'Timestamp',
+        'User Email',
+        'Action Type',
+        'Target Entity',
+        'Record ID',
+        'Details / Change Delta',
+        'Actor',
+        'Target Name',
+        'Changes JSON'
+      ]);
+      ensureColumnHeader_(ss, 'Audit_Log', 8, 'Actor');
+      ensureColumnHeader_(ss, 'Audit_Log', 9, 'Target Name');
+      ensureColumnHeader_(ss, 'Audit_Log', 10, 'Changes JSON');
     }
 
     SpreadsheetApp.flush();

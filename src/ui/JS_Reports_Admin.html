@@ -42,7 +42,7 @@
     shiftHistoryMode = mode;
     const isFleetMode = FLEET_REPORT_MODES.includes(mode);
 
-    ['export', 'day', 'driver', 'utilization', 'downtime', 'pm', 'assets'].forEach((m) => {
+    ['export', 'day', 'driver', 'utilization', 'downtime', 'pm', 'assets', 'audit'].forEach((m) => {
       const el = document.getElementById('sh-tab-' + m);
       if (el) el.classList.toggle('active', m === mode);
     });
@@ -52,6 +52,8 @@
     document.getElementById('sh-driver-controls').style.display = mode === 'driver' ? 'flex' : 'none';
     const fc = document.getElementById('sh-fleet-controls');
     if (fc) fc.style.display = isFleetMode ? 'flex' : 'none';
+    const ac = document.getElementById('sh-audit-controls');
+    if (ac) ac.style.display = mode === 'audit' ? 'flex' : 'none';
 
     document.getElementById('sh-export-body').style.display = mode === 'export' ? 'block' : 'none';
     document.getElementById('sr-results').style.display = mode === 'export' ? 'none' : 'block';
@@ -59,6 +61,7 @@
     document.getElementById('sh-btn-pdf').style.display = mode === 'export' ? 'none' : 'inline-block';
 
     if (mode === 'export') renderActiveDispatchExportTab();
+    else if (mode === 'audit') fetchAuditLogData();
     else if (isFleetMode) fetchFleetReportData();
     else fetchShiftHistory();
   }
@@ -463,7 +466,204 @@
     container.innerHTML = html;
   }
 
+  // --- DASHBOARD AUDIT LOG VIEWER ---
+  let lastAuditLogPayload = null;
+  let auditSearchTimer = null;
+
+  function onAuditSearchKeyup() {
+    clearTimeout(auditSearchTimer);
+    auditSearchTimer = setTimeout(() => fetchAuditLogData(), 220);
+  }
+
+  function escapeAuditHtml(val) {
+    return String(val === undefined || val === null ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function fetchAuditLogData() {
+    const container = document.getElementById('sr-results');
+    const subtitle = document.getElementById('sh-subtitle');
+    const filters = {
+      search: (document.getElementById('al-search')?.value || '').trim(),
+      entity: document.getElementById('al-entity')?.value || 'All',
+      daysBack: document.getElementById('al-days')?.value || '30',
+      limit: 250
+    };
+
+    subtitle.innerText = 'Loading audit log...';
+    container.innerHTML =
+      '<div style="padding:32px; text-align:center; color:var(--text-muted);">Loading system audit log...</div>';
+
+    google.script.run
+      .withSuccessHandler((payload) => {
+        lastAuditLogPayload = payload;
+        renderAuditLogView(payload, filters);
+      })
+      .withFailureHandler((err) => {
+        subtitle.innerText = 'Error';
+        container.innerHTML = `<div style="padding:16px; color:var(--oos); font-weight:700;">Error loading audit log: ${escapeAuditHtml(err.message)}</div>`;
+      })
+      .queryAuditLog(filters);
+  }
+
+  function getAuditActionClass(action) {
+    const a = String(action || '').toUpperCase();
+    if (
+      a.includes('CREATE') ||
+      a.includes('ADD_') ||
+      a.includes('RESOLVED') ||
+      a.includes('LIFT') ||
+      a.includes('UNRETIRE') ||
+      a.includes('CHECK_IN')
+    )
+      return 'al-act-create';
+    if (
+      a.includes('RETIRE') ||
+      a.includes('RESTRICT') ||
+      a.includes('ACCIDENT') ||
+      a.includes('DEACTIVATE') ||
+      a.includes('CLEAR')
+    )
+      return 'al-act-danger';
+    if (a.includes('SERVICE') || a.includes('MAINT') || a.includes('SETTINGS')) return 'al-act-warn';
+    return 'al-act-edit';
+  }
+
+  function renderAuditLogView(payload, filters) {
+    const container = document.getElementById('sr-results');
+    const subtitle = document.getElementById('sh-subtitle');
+    const entries = payload && payload.entries ? payload.entries : [];
+    const total = payload ? payload.totalMatched : 0;
+
+    const rangeLbl = filters.daysBack === '0' ? 'All Time' : `Last ${filters.daysBack} Days`;
+    subtitle.innerText = `System Audit Log • ${rangeLbl} (${entries.length}${total > entries.length ? ' of ' + total : ''} entries)`;
+
+    if (entries.length === 0) {
+      container.innerHTML =
+        '<div style="padding:32px; text-align:center; color:var(--text-muted); font-style:italic;">No audit log entries matched your filters.</div>';
+      return;
+    }
+
+    const entityIcon = (ent) => {
+      const e = String(ent || '').toLowerCase();
+      if (e.includes('tech')) return '👤';
+      if (e.includes('vehicle')) return '🚐';
+      if (e.includes('deploy')) return '🚀';
+      if (e.includes('incident')) return '🔧';
+      if (e.includes('accident')) return '🚨';
+      if (e.includes('setting')) return '⚙️';
+      return '🧬';
+    };
+
+    const rowsHtml = entries
+      .map((row) => {
+        const actCls = getAuditActionClass(row.action);
+        let changeHtml = '';
+        if (row.changes && row.changes.length > 0) {
+          changeHtml =
+            '<div class="al-diff-list">' +
+            row.changes
+              .map((c) => {
+                const hasOld = c.old && c.old !== '—' && c.old !== 'New' && c.old !== 'New Hire';
+                const oldPart = hasOld
+                  ? `<span class="al-diff-old">${escapeAuditHtml(c.old)}</span><span class="al-diff-arrow">→</span>`
+                  : '';
+                return `<span class="al-diff-chip"><span class="al-diff-field">${escapeAuditHtml(c.field)}:</span> ${oldPart}<span class="al-diff-new">${escapeAuditHtml(c.new)}</span></span>`;
+              })
+              .join('') +
+            '</div>';
+        } else {
+          changeHtml = `<div style="font-size:12px; color:var(--text-main); word-break:break-word;">${escapeAuditHtml(row.details || '—')}</div>`;
+        }
+
+        const showRecId =
+          row.recordId &&
+          row.recordId !== 'N/A' &&
+          row.recordId !== row.targetName &&
+          !row.targetName.includes(row.recordId);
+        return `
+              <tr>
+                <td style="white-space:nowrap;">
+                  <strong>${escapeAuditHtml(row.date)}</strong>
+                  <div style="font-size:10.5px; color:var(--text-muted);">${escapeAuditHtml(row.time)}</div>
+                </td>
+                <td style="white-space:nowrap;" title="Google Account: ${escapeAuditHtml(row.userEmail)}">
+                  <strong>${escapeAuditHtml(row.actor)}</strong>
+                </td>
+                <td style="white-space:nowrap;">
+                  <span class="al-act-pill ${actCls}">${escapeAuditHtml(row.action)}</span>
+                </td>
+                <td style="min-width:165px;">
+                  <div style="font-weight:800;">${entityIcon(row.entity)} ${escapeAuditHtml(row.targetName)}</div>
+                  <div style="font-size:10.5px; color:var(--text-muted);">${escapeAuditHtml(row.entity)}${showRecId ? ' • ' + escapeAuditHtml(row.recordId) : ''}</div>
+                </td>
+                <td>${changeHtml}</td>
+              </tr>
+            `;
+      })
+      .join('');
+
+    container.innerHTML = `
+          <table class="sh-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Changed By</th>
+                <th>Action</th>
+                <th>Target</th>
+                <th>Changes (Before → After)</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        `;
+  }
+
   function exportShiftHistoryCSV() {
+    if (shiftHistoryMode === 'audit') {
+      const entries = lastAuditLogPayload && lastAuditLogPayload.entries ? lastAuditLogPayload.entries : [];
+      if (entries.length === 0) {
+        showAppAlert('No audit log entries to export.');
+        return;
+      }
+      const headers = [
+        'Log ID',
+        'Date',
+        'Time',
+        'Changed By (Actor)',
+        'User Email',
+        'Action',
+        'Entity',
+        'Target Name',
+        'Record ID',
+        'Changes / Details'
+      ];
+      const lines = [headers.join(',')];
+      entries.forEach((r) => {
+        const changeText =
+          r.changes && r.changes.length > 0
+            ? r.changes.map((c) => `${c.field}: ${c.old} -> ${c.new}`).join(' | ')
+            : r.details;
+        lines.push(
+          [r.id, r.date, r.time, r.actor, r.userEmail, r.action, r.entity, r.targetName, r.recordId, changeText]
+            .map(shEscapeCsv)
+            .join(',')
+        );
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `VEO_Audit_Log_${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      return;
+    }
     if (FLEET_REPORT_MODES.includes(shiftHistoryMode)) {
       if (!lastFleetReportPayload || !lastFleetReportPayload.vehicles || lastFleetReportPayload.vehicles.length === 0) {
         showAppAlert('No fleet report records to export.');
@@ -670,6 +870,14 @@
   }
 
   function exportShiftHistoryPDF() {
+    if (shiftHistoryMode === 'audit') {
+      if (!lastAuditLogPayload || !lastAuditLogPayload.entries?.length) {
+        showAppAlert('No audit log entries to print.');
+        return;
+      }
+      window.print();
+      return;
+    }
     if (FLEET_REPORT_MODES.includes(shiftHistoryMode)) {
       if (!lastFleetReportPayload || !lastFleetReportPayload.vehicles?.length) {
         showAppAlert('No fleet report records to print.');

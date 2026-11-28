@@ -8,7 +8,7 @@ describe('SchemaManager.gs Integration Tests', () => {
     jest.clearAllMocks();
   });
 
-  test('ensureSchemaUpToDate_ migrates a fresh v0 sheet to v5 idempotently without overwriting existing values', () => {
+  test('ensureSchemaUpToDate_ migrates a fresh v0 sheet to v6 idempotently without overwriting existing values', () => {
     const { sheets, propsStore } = setupGasMocks({
       _Config: new MockSheet(
         '_Config',
@@ -45,7 +45,11 @@ describe('SchemaManager.gs Integration Tests', () => {
     expect(cfgKeys).toContain('Shift_1_Presets');
     expect(cfgKeys).toContain('Shift_3_Enabled');
     expect(cfgKeys).toContain('Shift_3_Presets');
-    expect(propsStore.SCHEMA_VERSION).toBe('5');
+    expect(sheets.Audit_Log).toBeDefined();
+    expect(sheets.Audit_Log.data[0][7]).toBe('Actor');
+    expect(sheets.Audit_Log.data[0][8]).toBe('Target Name');
+    expect(sheets.Audit_Log.data[0][9]).toBe('Changes JSON');
+    expect(propsStore.SCHEMA_VERSION).toBe('6');
 
     // Fast-exit on second run
     LockService.getScriptLock.mockClear();
@@ -54,7 +58,7 @@ describe('SchemaManager.gs Integration Tests', () => {
 
     // resetSchemaVersion re-runs idempotently
     schema.resetSchemaVersion();
-    expect(propsStore.SCHEMA_VERSION).toBe('5');
+    expect(propsStore.SCHEMA_VERSION).toBe('6');
   });
 
   test('helpers handle missing sheets, empty defaults, double-checked lock, and error paths', () => {
@@ -70,7 +74,7 @@ describe('SchemaManager.gs Integration Tests', () => {
     PropertiesService.getScriptProperties.mockReturnValue({
       getProperty: () => {
         calls += 1;
-        return calls === 1 ? '4' : '5';
+        return calls === 1 ? '5' : '6';
       },
       setProperty: jest.fn(),
       deleteProperty: jest.fn()

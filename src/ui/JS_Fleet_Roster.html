@@ -257,7 +257,7 @@
         showAppAlert('Error saving restriction: ' + err.message);
         loadData();
       })
-      .processRestrictionAction({ techName, action: 'restrict', reason });
+      .processRestrictionAction({ techName, action: 'restrict', reason, loggedBy: getActiveDispatcherLabel() });
   }
 
   function submitLiftRestrictionFromManager() {
@@ -291,7 +291,7 @@
         showAppAlert('Error lifting restriction: ' + err.message);
         loadData();
       })
-      .processRestrictionAction({ techName, action: 'lift', liftNote });
+      .processRestrictionAction({ techName, action: 'lift', liftNote, loggedBy: getActiveDispatcherLabel() });
   }
 
   function submitLiftRestriction(e) {
@@ -321,7 +321,7 @@
     google.script.run
       .withSuccessHandler(loadData)
       .withFailureHandler((err) => showAppAlert('Error saving restriction lift: ' + err.message))
-      .processRestrictionAction({ techName, action: 'lift', liftNote });
+      .processRestrictionAction({ techName, action: 'lift', liftNote, loggedBy: getActiveDispatcherLabel() });
   }
 
   function openSamsaraManager() {
@@ -669,7 +669,8 @@
       restricted: document.getElementById('et_restricted').value === 'true',
       samsaraViolation: document.getElementById('et_samsara').value === 'true',
       notes: document.getElementById('et_notes').value,
-      flagged: document.getElementById('et_flag').value
+      flagged: document.getElementById('et_flag').value,
+      loggedBy: getActiveDispatcherLabel()
     };
 
     closeCurrentModal();
@@ -982,7 +983,8 @@
       powertrain: document.getElementById('ev_powertrain').value,
       ownershipType: document.getElementById('ev_ownership').value,
       contractEndDate: document.getElementById('ev_contract_end').value,
-      odometer: document.getElementById('ev_odometer').value
+      odometer: document.getElementById('ev_odometer').value,
+      loggedBy: getActiveDispatcherLabel()
     };
     closeCurrentModal();
     const vIdx = globalState.vehicles.findIndex((v) => v.rentalId === payload.rentalId);
@@ -1554,7 +1556,7 @@
         showAppAlert('Error closing ticket: ' + err.message);
         loadData();
       })
-      .closeServiceIssue({ incidentId: incId, rentalId, resolutionNotes: notes });
+      .closeServiceIssue({ incidentId: incId, rentalId, resolutionNotes: notes, loggedBy: getActiveDispatcherLabel() });
   }
 
   function openLogOilModal(rentalId) {

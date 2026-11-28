@@ -593,7 +593,35 @@ function getStateVersion() {
   return prop || bumpStateVersion_();
 }
 
-function logAudit(actionType, entity, recordId, details) {
+/**
+ * Extracts structured [{ field, old, new }] diffs from legacy pipe-delimited detail strings
+ * (e.g. "Shift: 'First Shift' -> 'Second Shift' | Status: 'Available' -> 'PTO'").
+ */
+function parseLegacyAuditChanges_(detailString) {
+  const changes = [];
+  const raw = String(detailString || '');
+  if (!raw.includes('->') && !raw.includes('→')) return changes;
+
+  raw.split('|').forEach((part) => {
+    const seg = part.trim();
+    const m = /^([^:]+):\s*'?([^']*?)'?\s*(?:->|→)\s*'?([^']*?)'?$/.exec(seg);
+    if (m) {
+      changes.push({
+        field: m[1].trim(),
+        old: m[2].trim(),
+        new: m[3].trim()
+      });
+    }
+  });
+  return changes;
+}
+
+/**
+ * Writes a structured, human-readable audit log entry to Audit_Log.
+ * Backward-compatible with 4-argument calls; accepts optional 5th `meta` object:
+ *   { actor: 'Jane Doe (OS)', targetName: 'Alex Vigil', changes: [{ field, old, new }] }
+ */
+function logAudit(actionType, entity, recordId, details, meta) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     let auditSheet = ss.getSheetByName('Audit_Log');
@@ -606,23 +634,177 @@ function logAudit(actionType, entity, recordId, details) {
         'Action Type',
         'Target Entity',
         'Record ID',
-        'Details / Change Delta'
+        'Details / Change Delta',
+        'Actor',
+        'Target Name',
+        'Changes JSON'
       ]);
     }
 
     const logId = 'LOG-' + Utilities.getUuid().substring(0, 8).toUpperCase();
     const timestamp = new Date();
     const userEmail = Session.getActiveUser().getEmail() || 'local-user';
-    const detailString = typeof details === 'object' ? JSON.stringify(details) : String(details);
+    const detailString = typeof details === 'object' ? JSON.stringify(details) : String(details || '');
+    const m = meta || {};
 
-    auditSheet.appendRow([logId, timestamp, userEmail, actionType, entity, recordId || 'N/A', detailString]);
+    let actor = String(m.actor || '').trim();
+    if (!actor) {
+      const byMatch = /(?:^|\|\s*)By:\s*([^|]+)/i.exec(detailString);
+      actor = byMatch ? byMatch[1].trim() : userEmail;
+    }
+
+    const cleanRecordId = String(recordId || '').trim() || 'N/A';
+    const targetName = String(m.targetName || '').trim() || cleanRecordId;
+
+    let changesArr = Array.isArray(m.changes) ? m.changes : [];
+    if (changesArr.length === 0) {
+      changesArr = parseLegacyAuditChanges_(detailString);
+    }
+    const changesJson = changesArr.length > 0 ? JSON.stringify(changesArr) : '';
+
+    auditSheet.appendRow([
+      logId,
+      timestamp,
+      userEmail,
+      actionType,
+      entity,
+      cleanRecordId,
+      detailString,
+      actor,
+      targetName,
+      changesJson
+    ]);
     bumpStateVersion_();
   } catch (err) {
     Logger.log('Audit logger failure: ' + err.toString());
   }
 }
 
+/**
+ * RPC endpoint for the Dashboard Audit Log Viewer.
+ * Returns newest-first structured audit entries with parsed before -> after diffs.
+ *
+ * @param {Object=} filters { daysBack: 30, entity: 'All', search: '', limit: 250 }
+ */
+function queryAuditLog(filters) {
+  try {
+    const opts = filters || {};
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const tz = Session.getScriptTimeZone();
+    const auditSheet = ss.getSheetByName('Audit_Log');
+
+    if (!auditSheet || auditSheet.getLastRow() <= 1) {
+      return { totalMatched: 0, entries: [], entities: [] };
+    }
+
+    const daysBack = parseInt(opts.daysBack, 10);
+    const cutoffMs = !isNaN(daysBack) && daysBack > 0 ? Date.now() - daysBack * 86400000 : 0;
+    const entityFilter = String(opts.entity || 'All')
+      .trim()
+      .toLowerCase();
+    const searchQ = String(opts.search || '')
+      .trim()
+      .toLowerCase();
+    const limit = Math.min(500, Math.max(20, parseInt(opts.limit, 10) || 250));
+
+    const rows = auditSheet.getDataRange().getValues();
+    const entitySet = new Set();
+    const matched = [];
+
+    for (let i = rows.length - 1; i >= 1; i--) {
+      const r = rows[i];
+      if (!r[0] && !r[3]) continue;
+      while (r.length < 10) r.push('');
+
+      const tsObj = r[1] instanceof Date ? r[1] : new Date(r[1]);
+      const tsMs = !isNaN(tsObj.getTime()) ? tsObj.getTime() : 0;
+      if (cutoffMs > 0 && tsMs > 0 && tsMs < cutoffMs) continue;
+
+      const entity = String(r[4] || 'System').trim();
+      entitySet.add(entity);
+
+      if (entityFilter !== 'all' && entity.toLowerCase() !== entityFilter) continue;
+
+      const actionType = String(r[3] || '').trim();
+      const recordId = String(r[5] || '').trim();
+      const details = String(r[6] || '').trim();
+      const userEmail = String(r[2] || '').trim();
+
+      let actor = String(r[7] || '').trim();
+      if (!actor) {
+        const byMatch = /(?:^|\|\s*)By:\s*([^|]+)/i.exec(details);
+        actor = byMatch ? byMatch[1].trim() : userEmail || 'System';
+      }
+
+      const targetName = String(r[8] || '').trim() || recordId || '—';
+
+      let changes = [];
+      const rawJson = String(r[9] || '').trim();
+      if (rawJson && rawJson.startsWith('[')) {
+        try {
+          changes = JSON.parse(rawJson);
+        } catch (e) {
+          changes = [];
+        }
+      }
+      if (changes.length === 0) {
+        changes = parseLegacyAuditChanges_(details);
+      }
+
+      if (searchQ) {
+        const hay = [
+          actionType,
+          entity,
+          recordId,
+          targetName,
+          actor,
+          userEmail,
+          details,
+          ...changes.map((c) => `${c.field} ${c.old} ${c.new}`)
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(searchQ)) continue;
+      }
+
+      const dateStr = tsMs > 0 ? Utilities.formatDate(tsObj, tz, 'yyyy-MM-dd') : '';
+      const timeStr = tsMs > 0 ? Utilities.formatDate(tsObj, tz, 'hh:mm a') : '';
+
+      matched.push({
+        id: String(r[0] || ''),
+        date: dateStr,
+        time: timeStr,
+        userEmail: userEmail,
+        actor: actor,
+        action: actionType,
+        entity: entity,
+        recordId: recordId,
+        targetName: targetName,
+        details: details,
+        changes: changes
+      });
+    }
+
+    return {
+      totalMatched: matched.length,
+      entries: matched.slice(0, limit),
+      entities: Array.from(entitySet).sort()
+    };
+  } catch (err) {
+    throw new Error('Failed to query audit log: ' + err.message);
+  }
+}
+
 /* istanbul ignore next */
 if (typeof module !== 'undefined') {
-  module.exports = { doGet, include, getDashboardState, bumpStateVersion_, getStateVersion, logAudit };
+  module.exports = {
+    doGet,
+    include,
+    getDashboardState,
+    bumpStateVersion_,
+    getStateVersion,
+    parseLegacyAuditChanges_,
+    logAudit,
+    queryAuditLog
+  };
 }

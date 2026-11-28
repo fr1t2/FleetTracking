@@ -1503,7 +1503,7 @@
         showAppAlert('Error: ' + err.message);
         loadData();
       })
-      .processCheckInVehicle({ rentalId: rentalId });
+      .processCheckInVehicle({ rentalId: rentalId, loggedBy: getActiveDispatcherLabel() });
   }
 
   // --- STAGING / COMMAND CENTER & BULLPEN ---

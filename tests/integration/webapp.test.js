@@ -473,7 +473,7 @@ describe('WebApp.gs Integration Tests', () => {
       {
         activeUserEmail: 'owner@example.com',
         ownerEmail: 'owner@example.com',
-        properties: { SCHEMA_VERSION: '5', DIGEST_TRIGGER_INSTALLED: 'true' }
+        properties: { SCHEMA_VERSION: '6', DIGEST_TRIGGER_INSTALLED: 'true' }
       }
     );
 
@@ -512,7 +512,7 @@ describe('WebApp.gs Integration Tests', () => {
           ['Van Empty', 'EP011', '', '', '', '', '', '', '', 'Warehouse (Ready)']
         ]
       },
-      { activeUserEmail: 'guest@example.com', properties: { SCHEMA_VERSION: '5', DIGEST_TRIGGER_INSTALLED: 'true' } }
+      { activeUserEmail: 'guest@example.com', properties: { SCHEMA_VERSION: '6', DIGEST_TRIGGER_INSTALLED: 'true' } }
     );
 
     // Force getOwner() error -> caught gracefully (canEditSettings = false)
@@ -550,5 +550,53 @@ describe('WebApp.gs Integration Tests', () => {
     });
     webApp.logAudit('ERR', 'System', '1', 'msg');
     expect(Logger.log).toHaveBeenCalledWith(expect.stringContaining('Audit logger failure'));
+  });
+
+  test('logAudit writes structured Actor, Target Name & Changes JSON and queryAuditLog filters/parses legacy & new entries', () => {
+    const { sheets } = setupGasMocks({});
+
+    // Structured 5-arg call
+    webApp.logAudit('EDIT_TECH', 'Tech Profile', 'Alex Vigil', "Alex Vigil — Shift: 'First Shift' -> 'Second Shift'", {
+      actor: 'James Gordon (OS)',
+      targetName: 'Alex Vigil',
+      changes: [{ field: 'Shift', old: 'First Shift', new: 'Second Shift' }]
+    });
+
+    // Legacy 4-arg call with embedded By: and old -> new delta
+    webApp.logAudit('EDIT_VEHICLE', 'Vehicle', 'EP001', "By: Jane Doe (OS) | Plate: 'OLD1' -> 'NEW2'");
+
+    // Plain 4-arg call without diffs
+    webApp.logAudit('SYSTEM_NOTE', 'System', '', { note: 'ok' });
+
+    expect(sheets.Audit_Log.data).toHaveLength(4);
+    expect(sheets.Audit_Log.data[1][7]).toBe('James Gordon (OS)');
+    expect(sheets.Audit_Log.data[1][8]).toBe('Alex Vigil');
+    expect(JSON.parse(sheets.Audit_Log.data[1][9])[0]).toEqual({
+      field: 'Shift',
+      old: 'First Shift',
+      new: 'Second Shift'
+    });
+    expect(sheets.Audit_Log.data[2][7]).toBe('Jane Doe (OS)');
+
+    // Query all entries (newest first)
+    const allRes = webApp.queryAuditLog({ daysBack: 30, entity: 'All', search: '' });
+    expect(allRes.totalMatched).toBe(3);
+    expect(allRes.entries[2].targetName).toBe('Alex Vigil');
+    expect(allRes.entries[2].changes[0].old).toBe('First Shift');
+
+    // Filter by entity + search
+    const techRes = webApp.queryAuditLog({ daysBack: 30, entity: 'Tech Profile', search: 'second shift' });
+    expect(techRes.entries).toHaveLength(1);
+    expect(techRes.entries[0].actor).toBe('James Gordon (OS)');
+
+    // Empty / missing sheet
+    setupGasMocks({});
+    expect(webApp.queryAuditLog().entries).toHaveLength(0);
+
+    // Error handling
+    SpreadsheetApp.getActiveSpreadsheet.mockImplementationOnce(() => {
+      throw new Error('Audit sheet down');
+    });
+    expect(() => webApp.queryAuditLog()).toThrow(/Failed to query audit log/);
   });
 });

@@ -1854,4 +1854,70 @@
       color: #000 !important;
     }
   }
+
+  /* --- AUDIT LOG DIFF CHIPS --- */
+  .al-diff-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .al-diff-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    line-height: 1.3;
+    padding: 3px 7px;
+    border-radius: 5px;
+    background: var(--bg-modal-head);
+    border: 1px solid var(--border-color);
+    max-width: 100%;
+    word-break: break-word;
+  }
+  .al-diff-field {
+    font-weight: 800;
+    color: var(--text-muted);
+  }
+  .al-diff-old {
+    color: var(--oos);
+    text-decoration: line-through;
+    opacity: 0.85;
+  }
+  .al-diff-arrow {
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+  .al-diff-new {
+    color: var(--ready);
+    font-weight: 800;
+  }
+  .al-act-pill {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 4px;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+  }
+  .al-act-create {
+    background: rgba(52, 199, 89, 0.16);
+    color: var(--ready);
+    border: 1px solid rgba(52, 199, 89, 0.4);
+  }
+  .al-act-edit {
+    background: rgba(0, 184, 204, 0.15);
+    color: var(--veo-cyan-dark);
+    border: 1px solid rgba(0, 184, 204, 0.4);
+  }
+  .al-act-danger {
+    background: rgba(255, 59, 48, 0.16);
+    color: var(--oos);
+    border: 1px solid rgba(255, 59, 48, 0.45);
+  }
+  .al-act-warn {
+    background: rgba(255, 204, 0, 0.2);
+    color: var(--text-main);
+    border: 1px solid rgba(255, 204, 0, 0.55);
+  }
 </style>

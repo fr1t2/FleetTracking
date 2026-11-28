@@ -493,6 +493,12 @@ describe('FleetManager.gs Integration Tests', () => {
     expect(sheets.Tech_Profiles.data).toHaveLength(4);
     expect(sheets.Tech_Profiles.data[1][17]).toBe('Yes');
     expect(sheets.Tech_Profiles.data[1][19]).toBe('Part-Time');
+    const techEditAudit = sheets.Audit_Log.data.find((r) => r[3] === 'EDIT_TECH');
+    expect(techEditAudit[8]).toBe('Alex');
+    expect(techEditAudit[6]).toContain('Alex');
+    expect(JSON.parse(techEditAudit[9]).some((c) => c.field === 'Employment Type' && c.new === 'Part-Time')).toBe(true);
+    const techCreateAudit = sheets.Audit_Log.data.find((r) => r[3] === 'CREATE_TECH');
+    expect(techCreateAudit[8]).toBe('NewTech');
 
     // Staging & stage actions (including invalid JSON row Jordan)
     fleet.saveStagedTechs({ techs: ['Alex', 'NewTech'], shift: 'First Shift' });

@@ -70,6 +70,9 @@
         <button type="button" id="sh-tab-assets" class="sh-mode-btn" onclick="setShiftHistoryMode('assets')">
           📋 Assets &amp; Leases
         </button>
+        <button type="button" id="sh-tab-audit" class="sh-mode-btn" onclick="setShiftHistoryMode('audit')">
+          📜 Audit Log
+        </button>
       </div>
 
       <div id="sh-export-controls" class="sh-filters" style="display: none">
@@ -111,6 +114,42 @@
           <option value="0">All Time</option>
         </select>
       </div>
+
+      <div id="sh-audit-controls" class="sh-filters" style="display: none">
+        <input
+          type="text"
+          id="al-search"
+          class="form-control"
+          placeholder="🔍 Search driver, van, field..."
+          style="min-width: 190px"
+          onkeyup="onAuditSearchKeyup()"
+        />
+        <select id="al-entity" class="form-control" onchange="fetchAuditLogData()">
+          <option value="All">All Entities</option>
+          <option value="Tech Profile">👤 Tech Profile</option>
+          <option value="Vehicle">🚐 Vehicle</option>
+          <option value="Deployment">🚀 Deployment</option>
+          <option value="Incident">🔧 Incident</option>
+          <option value="Accident">🚨 Accident</option>
+          <option value="Settings">⚙️ Settings</option>
+          <option value="System">🧬 System</option>
+        </select>
+        <select id="al-days" class="form-control" onchange="fetchAuditLogData()">
+          <option value="7">Last 7 Days</option>
+          <option value="30" selected>Last 30 Days</option>
+          <option value="90">Last 90 Days</option>
+          <option value="0">All Time</option>
+        </select>
+        <button
+          type="button"
+          class="btn btn-outline"
+          style="padding: 6px 10px; font-size: 12px"
+          onclick="fetchAuditLogData()"
+        >
+          🔄
+        </button>
+      </div>
+
       <div id="sh-fleet-controls" class="sh-filters" style="display: none">
         <select id="fr-window" class="form-control" onchange="onFleetReportWindowChange()">
           <option value="7">Last 7 Days</option>
