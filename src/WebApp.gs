@@ -13,6 +13,10 @@ function doGet(e) {
 function getDashboardState() {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
+    
+    // schema update check
+    if (typeof ensureSchemaUpToDate_ === 'function') ensureSchemaUpToDate_();
+
     const tz = Session.getScriptTimeZone();
     const vSheet = ss.getSheetByName('Vehicles');
     const tSheet = ss.getSheetByName('Tech_Profiles');
@@ -109,6 +113,14 @@ function getDashboardState() {
       const v = configMap[k];
       return (v !== undefined && v !== null && String(v).trim() !== '') ? String(v).trim() : def;
     };
+
+    const cfgTime = (k, def) => {
+      const v = configMap[k];
+      if (v instanceof Date) return Utilities.formatDate(v, tz, 'HH:mm');
+      const s = String(v !== undefined && v !== null ? v : '').trim();
+      return s || def;
+    };
+
     const cfgNum = (k, def) => {
       const n = parseFloat(configMap[k]);
       return isNaN(n) ? def : n;
@@ -136,9 +148,9 @@ function getDashboardState() {
       timezone: cfgStr('Timezone', tz),
       requireBatteryMatch: rawBattMatch === 'true' || rawBattMatch === 'yes',
       shifts: [
-        { name: cfgStr('Shift_1_Name', 'First Shift'),  start: cfgStr('Shift_1_Start', '05:00'), end: cfgStr('Shift_1_End', '13:30') },
-        { name: cfgStr('Shift_2_Name', 'Second Shift'), start: cfgStr('Shift_2_Start', '13:30'), end: cfgStr('Shift_2_End', '22:00') },
-        { name: cfgStr('Shift_3_Name', 'Third Shift'),  start: cfgStr('Shift_3_Start', '22:00'), end: cfgStr('Shift_3_End', '05:00') }
+        { name: cfgStr('Shift_1_Name', 'First Shift'),  start: cfgTime('Shift_1_Start', '05:00'), end: cfgTime('Shift_1_End', '13:30') },
+        { name: cfgStr('Shift_2_Name', 'Second Shift'), start: cfgTime('Shift_2_Start', '13:30'), end: cfgTime('Shift_2_End', '22:00') },
+        { name: cfgStr('Shift_3_Name', 'Third Shift'),  start: cfgTime('Shift_3_Start', '22:00'), end: cfgTime('Shift_3_End', '05:00') }
       ],
       health: {
         defaultWeight: cfgNum('Health_Default_Weight', 10),
@@ -448,6 +460,7 @@ function getDashboardState() {
     if (typeof ensureDailyDigestTrigger_ === 'function') ensureDailyDigestTrigger_();
     
     return JSON.stringify({ 
+        stateVersion: getStateVersion(),
         vehicles, techs, incidents, accidents, deployments, zones, 
         issueCategories, rentalAgencies, vehicleTypes,
         dispatchFocusOptions, shiftOptions, vehicleStatusOptions,
@@ -456,4 +469,54 @@ function getDashboardState() {
   } catch (err) {
     throw new Error("Backend Crash: " + err.message);
   }
+}
+
+/**
+ * Bumps the global state version so other open tabs know to refresh.
+ */
+function bumpStateVersion_() {
+  const ver = String(Date.now());
+  try {
+    CacheService.getScriptCache().put('VEO_STATE_VERSION', ver, 21600);
+    PropertiesService.getScriptProperties().setProperty('VEO_STATE_VERSION', ver);
+  } catch (e) {}
+  return ver;
+}
+
+/**
+ * Ultra-fast endpoint polled by open tabs every 15s (zero Sheet reads).
+ */
+function getStateVersion() {
+  const cached = CacheService.getScriptCache().get('VEO_STATE_VERSION');
+  if (cached) return cached;
+  const prop = PropertiesService.getScriptProperties().getProperty('VEO_STATE_VERSION');
+  return prop || bumpStateVersion_();
+}
+
+function logAudit(actionType, entity, recordId, details) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let auditSheet = ss.getSheetByName('Audit_Log');
+    if (!auditSheet) {
+      auditSheet = ss.insertSheet('Audit_Log');
+      auditSheet.appendRow(['Log ID', 'Timestamp', 'User Email', 'Action Type', 'Target Entity', 'Record ID', 'Details / Change Delta']);
+    }
+
+    const logId = 'LOG-' + Utilities.getUuid().substring(0, 8).toUpperCase();
+    const timestamp = new Date();
+    const userEmail = Session.getActiveUser().getEmail() || 'local-user';
+    const detailString = typeof details === 'object' ? JSON.stringify(details) : String(details);
+
+    auditSheet.appendRow([
+      logId, timestamp, userEmail, actionType, entity, recordId || 'N/A', detailString
+    ]);
+    bumpStateVersion_();
+  } catch (err) {
+    Logger.log('Audit logger failure: ' + err.toString());
+  }
+}
+
+/* istanbul ignore next */
+if (typeof module !== 'undefined') {
+  module.exports = { doGet, getDashboardState, bumpStateVersion_, getStateVersion, logAudit };
 }

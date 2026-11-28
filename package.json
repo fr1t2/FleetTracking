@@ -1,0 +1,15 @@
+{
+  "name": "veo-dispatch",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VEO Fleet Tracking & Dispatch Web App (Google Apps Script) with Jest Integration Suite",
+  "scripts": {
+    "test": "jest --coverage",
+    "test:watch": "jest --watch",
+    "test:ci": "jest --ci --coverage",
+    "test:open": "jest --coverage && start coverage\\lcov-report\\index.html"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0"
+  }
+}

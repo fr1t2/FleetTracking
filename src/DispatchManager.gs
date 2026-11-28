@@ -1,4 +1,8 @@
 function processDispatchCheckout(data) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) {
+    throw new Error('System is busy processing another dispatch. Please try again.');
+  }
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const deploySheet = ss.getSheetByName('Deployments');
@@ -11,6 +15,22 @@ function processDispatchCheckout(data) {
     const dData = deploySheet.getDataRange().getValues();
     const vData = vehicleSheet.getDataRange().getValues();
     
+    // CONFLICT CHECK: Block if another dispatcher already sent this van out
+    const targetRental = String(data.rentalId).trim().toLowerCase();
+    for (let i = 1; i < vData.length; i++) {
+      if (String(vData[i][1]).trim().toLowerCase() === targetRental) {
+        const liveStatus = String(vData[i][9] || '').trim();
+        if (liveStatus === 'Dispatched') {
+          const liveDriver = String(vData[i][13] || 'another driver').trim();
+          throw new Error(`CONFLICT: ${data.cleanName} was just dispatched to ${liveDriver} by another user. Refreshing board.`);
+        }
+        if (liveStatus === 'Out of Service') {
+          throw new Error(`CONFLICT: ${data.cleanName} was just marked Out of Service by another user. Refreshing board.`);
+        }
+        break;
+      }
+    }
+
     for (let j = 1; j < dData.length; j++) {
       if (String(dData[j][9]).trim() === 'Dispatched') {
         const depRental = String(dData[j][4]).trim().toLowerCase();
@@ -126,11 +146,17 @@ function processDispatchCheckout(data) {
     return { success: true, message: 'Van Dispatched successfully.' };
     
   } catch (err) {
-    return { success: false, message: 'Dispatch failed: ' + err.toString() };
+    throw new Error(err.message || err.toString());
+  } finally {
+    lock.releaseLock();
   }
 }
 
 function endShift(payload) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) {
+    throw new Error('System is busy processing another dispatch. Please try again.');
+  }
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const dSheet = ss.getSheetByName('Deployments');
@@ -139,44 +165,52 @@ function endShift(payload) {
     const user = Session.getActiveUser().getEmail() || 'local-user';
 
     const dRows = dSheet.getDataRange().getValues();
+    let foundDep = false;
     for (let i = 1; i < dRows.length; i++) {
       if (String(dRows[i][0]).trim() === String(payload.deploymentId).trim()) {
-        dSheet.getRange(i + 1, 10).setValue('Completed'); // Col J: Status
-        dSheet.getRange(i + 1, 12).setValue(now); // Col L: Return Time
-        
-        if (payload.batteriesIn !== undefined) dSheet.getRange(i + 1, 18).setValue(payload.batteriesIn); // Col R
-        if (payload.eKeyReturned !== undefined) dSheet.getRange(i + 1, 19).setValue(payload.eKeyReturned); // Col S
-        if (payload.checkInNotes !== undefined) dSheet.getRange(i + 1, 21).setValue(payload.checkInNotes); // Col U
-        if (payload.endShiftChecklist !== undefined) {
-          dSheet.getRange(i + 1, 33).setValue(payload.endShiftChecklist); // Col AG
+        if (String(dRows[i][9]).trim() !== 'Dispatched') {
+          throw new Error('CONFLICT: This shift was already ended by another dispatcher. Refreshing board.');
         }
-        
+        dSheet.getRange(i + 1, 10).setValue('Completed');
+        dSheet.getRange(i + 1, 12).setValue(now);
+        if (payload.batteriesIn !== undefined) dSheet.getRange(i + 1, 18).setValue(payload.batteriesIn);
+        if (payload.eKeyReturned !== undefined) dSheet.getRange(i + 1, 19).setValue(payload.eKeyReturned);
+        if (payload.checkInNotes !== undefined) dSheet.getRange(i + 1, 21).setValue(payload.checkInNotes);
+        if (payload.endShiftChecklist !== undefined) dSheet.getRange(i + 1, 33).setValue(payload.endShiftChecklist);
+        foundDep = true;
         break;
       }
     }
+    if (!foundDep) throw new Error('Deployment record not found.');
 
     const vRows = vSheet.getDataRange().getValues();
     for (let j = 1; j < vRows.length; j++) {
       if (String(vRows[j][1]).trim().toLowerCase() === String(payload.rentalId).trim().toLowerCase()) {
         const row = j + 1;
-        vSheet.getRange(row, 10).setValue('Warehouse (Ready)'); // Col J
-        vSheet.getRange(row, 13).clearContent(); // Clear Zone (Col M)
-        vSheet.getRange(row, 14).clearContent(); // Clear Tech (Col N)
-        vSheet.getRange(row, 17).setValue(user); // Col Q
-        vSheet.getRange(row, 18).setValue(now); // Col R
+        vSheet.getRange(row, 10).setValue('Warehouse (Ready)');
+        vSheet.getRange(row, 13).clearContent();
+        vSheet.getRange(row, 14).clearContent();
+        vSheet.getRange(row, 17).setValue(user);
+        vSheet.getRange(row, 18).setValue(now);
         break;
       }
     }
-    
+
     SpreadsheetApp.flush();
     logAudit('END_SHIFT', 'Deployment', payload.deploymentId, `By: ${payload.endedBy || user} | Returned: ${payload.rentalId} | BattIn: ${payload.batteriesIn || '0'} | ${payload.endShiftChecklist || ''}`);
     return { success: true };
   } catch (err) {
-    throw new Error('End shift failed: ' + err.message);
+    throw new Error(err.message || 'End shift failed.');
+  } finally {
+    lock.releaseLock();
   }
 }
 
 function updateDeploymentRecord(data) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) {
+    throw new Error('System is busy processing another dispatch. Please try again.');
+  }
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const deploySheet = ss.getSheetByName('Deployments');
@@ -194,6 +228,11 @@ function updateDeploymentRecord(data) {
 
     for (let i = 1; i < dData.length; i++) {
       if (String(dData[i][0]).trim() === String(data.id).trim()) {
+        
+        if (String(dData[i][9]).trim() !== 'Dispatched') {
+          throw new Error('CONFLICT: This shift was already ended by another dispatcher. Refreshing board.');
+        }
+
         dRow = i + 1;
         const oldRow = dData[i];
         while (oldRow.length < 33) oldRow.push('');
@@ -287,6 +326,8 @@ function updateDeploymentRecord(data) {
     return { success: true };
   } catch (err) {
     throw new Error('Update failed: ' + err.toString());
+  } finally {
+    lock.releaseLock();
   }
 }
 
@@ -455,3 +496,7 @@ function queryShiftHistory(filters) {
 }
 
 
+/* istanbul ignore next */
+if (typeof module !== 'undefined') {
+  module.exports = { processDispatchCheckout, endShift, updateDeploymentRecord, queryShiftHistory };
+}

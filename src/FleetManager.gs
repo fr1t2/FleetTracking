@@ -589,7 +589,10 @@ function updateTechStageAction(payload) {
         notes: 'Call-off reverted'
       });
     }
-    
+
+    // update the system of a change
+    bumpStateVersion_();
+
     return { success: true };
   } catch (err) {
     throw new Error("Update action failed: " + err.message);
@@ -851,4 +854,16 @@ function deactivateTech(payload) {
   } catch (err) {
     throw new Error('Deactivate tech failed: ' + err.message);
   }
+}
+
+/* istanbul ignore next */
+if (typeof module !== 'undefined') {
+  module.exports = {
+    processCheckInVehicle, logNewServiceNeed, closeServiceIssue,
+    processAddVehicle, logRoutineMaintenance, decommissionVehicle,
+    updateVehicleDetails, unretireVehicle, processEditTech,
+    saveStagedTechs, updateTechStageAction, logTechAttendance,
+    clearStagedTechs, processRestrictionAction, appendServiceProgressNote,
+    logAccidentReport, deactivateTech
+  };
 }

@@ -2,6 +2,7 @@
  * @fileoverview Event-Driven & Scheduled Email Notification Engine
  */
 
+
 function getNotificationConfig_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const cSheet = ss.getSheetByName('_Config');
@@ -304,4 +305,13 @@ function ensureDailyDigestTrigger_() {
   } catch (e) {
     console.warn('Auto-trigger check skipped: ' + e.message);
   }
+}
+
+/* istanbul ignore next */
+if (typeof module !== 'undefined') {
+  module.exports = {
+    getNotificationConfig_, parseEmailList_, sendImmediateAlert_,
+    notifyServiceEvent, notifyFleetEvent, notifyAccidentEvent,
+    sendDailyDigestEmail, setupDailyDigestTrigger, ensureDailyDigestTrigger_
+  };
 }

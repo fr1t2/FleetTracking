@@ -169,3 +169,8 @@ function saveEnterpriseSettings(payload) {
     throw new Error('Failed to save settings: ' + err.message);
   }
 }
+
+/* istanbul ignore next */
+if (typeof module !== 'undefined') {
+  module.exports = { checkSettingsAuth_, verifySettingsPin, saveEnterpriseSettings };
+}

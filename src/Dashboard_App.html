@@ -33,6 +33,51 @@
       --shadow: 0 4px 12px rgba(0,0,0,0.3);
     }
 
+    [data-theme="neon"] {
+      --veo-cyan: #39FF88;
+      --veo-cyan-dark: #3CD070;
+      --bg-main: #0b0616;
+      --bg-panel: #150d29;
+      --bg-modal-head: #20133d;
+      --text-main: #f4fff8;
+      --text-muted: #a694cc;
+      --border-color: #3a236b;
+      --shadow: 0 0 18px rgba(60, 208, 112, 0.16);
+      --ready: #39FF88;
+      --dispatched: #00F0FF;
+      --oos: #FF2A85;
+      --warning: #FFE600;
+      --danger: #FF2A85;
+    }
+
+    [data-theme="neon"] .topbar {
+      border-bottom: 2px solid var(--veo-cyan-dark);
+      box-shadow: 0 4px 20px rgba(57, 255, 136, 0.15);
+    }
+
+    [data-theme="neon"] .topbar-brand {
+      color: #39FF88;
+      text-shadow: 0 0 10px rgba(57, 255, 136, 0.55);
+    }
+
+    [data-theme="neon"] .van-card:hover {
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.28);
+    }
+
+    [data-theme="neon"] .btn-primary {
+      background: linear-gradient(135deg, #3CD070, #00E5FF);
+      color: #0b0616;
+      font-weight: 800;
+    }
+
+    [data-theme="neon"] .kpi-pill-cyan {
+      background: rgba(57, 255, 136, 0.14);
+      border-color: rgba(57, 255, 136, 0.5);
+      color: #39FF88;
+    }
+
+
+
     body { 
         margin: 0; 
         font-family: 'Inter', sans-serif; 
@@ -354,15 +399,62 @@
         word-break: break-word;
     }
 
-    #global-loader { 
-        display: none; 
-        position: fixed; 
-        top: 0; 
-        left: 0; 
-        right: 0; 
-        height: 3px; 
-        background: var(--veo-cyan); 
-        z-index: 9999; 
+    /* Animated Indeterminate Top Bar */
+    #global-loader {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: rgba(0, 184, 204, 0.2);
+        overflow: hidden;
+        z-index: 9999;
+    }
+    #global-loader::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -40%;
+        width: 40%;
+        height: 100%;
+        background: var(--veo-cyan-dark);
+        animation: loaderSlide 1.1s infinite ease-in-out;
+    }
+    @keyframes loaderSlide {
+        0%   { left: -40%; }
+        100% { left: 100%; }
+    }
+
+    /* Floating Working Spinner Pill */
+    #working-pill {
+        display: none;
+        position: fixed;
+        bottom: 18px;
+        right: 18px;
+        z-index: 9998;
+        background: var(--bg-panel);
+        color: var(--text-main);
+        border: 1.5px solid var(--veo-cyan-dark);
+        box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+        padding: 9px 14px;
+        border-radius: 999px;
+        font-size: 12.5px;
+        font-weight: 700;
+        align-items: center;
+        gap: 9px;
+    }
+    .spinner-ring {
+        width: 15px;
+        height: 15px;
+        border: 2.5px solid var(--border-color);
+        border-top-color: var(--veo-cyan-dark);
+        border-radius: 50%;
+        animation: spinRing 0.75s linear infinite;
+        flex-shrink: 0;
+    }
+    @keyframes spinRing {
+        to { transform: rotate(360deg); }
     }
 
     /* Command Center Layout */
@@ -571,8 +663,22 @@
         }
         .topbar-brand-row {
             display: flex;
+            flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
+            gap: 6px 8px;
+        }
+        .topbar-brand-row .btn {
+            white-space: nowrap;
+            padding: 6px 8px !important;
+            font-size: 11px !important;
+        }
+        .topbar-shift-meta {
+            order: 3;
+            font-size: 10.5px;
+            padding: 4px 10px;
+            width: auto;
+            justify-content: flex-start;
         }
         .topbar-controls {
             flex-direction: column;
@@ -1364,12 +1470,6 @@
     }
 
     @media (max-width: 768px) {
-        .topbar-shift-meta {
-            font-size: 10.5px;
-            padding: 4px 8px;
-            width: 100%;
-            justify-content: space-between;
-        }
         .dispatcher-wrap {
             width: 100%;
             justify-content: space-between;
@@ -1452,6 +1552,11 @@
 <body>
   <div id="global-loader"></div>
 
+  <div id="working-pill">
+    <span class="spinner-ring"></span>
+    <span id="working-pill-text">Working...</span>
+  </div>
+
     <div id="dispatcher-warn-banner">
       ⚠️ No Active Dispatcher selected — please choose your name in the top bar before making changes.
     </div>
@@ -1468,7 +1573,7 @@
           <span id="live-shift-display" class="topbar-shift-pill">--</span>
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
-          <button class="btn btn-outline" style="padding:6px 10px; font-size:12px;" onclick="openExportDispatchModal()" title="Export Active Dispatch">📋 Export</button>
+          <button class="btn btn-outline" style="padding:6px 10px; font-size:12px;" onclick="openShiftReportModal()" title="Reports &amp; Dispatch Exports">📊 Reports</button>
           <button class="theme-btn" onclick="openSettingsModal()" title="Enterprise Settings &amp; Config" style="font-size:14px;">⚙️</button>
           <button class="theme-btn" onclick="toggleTheme()" id="theme-toggle">🌙</button>
         </div>
@@ -1484,10 +1589,8 @@
 
         <div class="topbar-actions">
           <button class="btn btn-outline" onclick="openTechRoster()">👥 Roster</button>
-          <button class="btn btn-outline" onclick="openFleetHub()">🚐 Fleet</button>          <button class="btn btn-primary" onclick="toggleCommandCenter()" id="cc-toggle-btn">🚀 Staging</button>
-          <label class="topbar-retired-label" style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap;">
-            <input type="checkbox" id="show-retired-toggle" onchange="renderGrid()"> Show Retired
-          </label>
+          <button class="btn btn-outline" onclick="openFleetHub()">🚐 Fleet</button>
+          <button class="btn btn-primary" onclick="toggleCommandCenter()" id="cc-toggle-btn">🚀 Staging</button>
         </div>
       </div>
     </div>
@@ -1511,30 +1614,24 @@
       <button type="button" class="btn btn-outline" style="padding:4px 10px; font-size:11px; color:#fff; border-color:rgba(255,255,255,0.6);" onclick="cancelPendingBullpenTech()">Cancel</button>
     </div>
 
-    <div class="cc-top-pane">
-        <div class="cc-pane-header">
-            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                <h2 style="margin:0;">Active Fleet</h2>
-                <button type="button" class="help-btn" onclick="openHelpModal('staging')" title="Help">?</button>
-                <div id="cc-fleet-kpis" class="cc-inline-kpis"></div>
-            </div>
-            <div style="display:flex; gap:8px;">
-                <button class="btn btn-outline" onclick="openExportDispatchModal()">📋 Export</button>
-                <button class="btn btn-outline" onclick="openShiftReportModal()">📄 Shift Reports</button>
-            </div>
-        </div>
-        <div class="grid-container" id="cc-fleet-grid" style="padding:0;"></div>
+    <!-- Top Pane matches main dashboard (no Active Fleet header shift) -->
+    <div class="cc-top-pane" style="padding:0;">
+        <div id="cc-fleet-kpis" class="kpi-strip"></div>
+        <div class="grid-container" id="cc-fleet-grid"></div>
     </div>
 
+    <!-- Bottom Bullpen Pane -->
     <div class="cc-bottom-pane">
         <div class="cc-pane-header">
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                 <h3 style="margin:0;">The Bullpen (Staged Techs)</h3>
+                <button type="button" class="help-btn" onclick="openHelpModal('staging')" title="Staging &amp; Bullpen Help">?</button>
                 <div id="cc-bullpen-kpis" class="cc-inline-kpis"></div>
             </div>
             <div class="bullpen-actions">
                 <button class="btn btn-outline" style="color:var(--danger); border-color:var(--danger);" onclick="clearBullpen()">🗑️ Clear</button>
                 <button class="btn btn-primary" onclick="openStageShiftModal()">➕ Stage Shift</button>
+                <button class="btn btn-outline" onclick="toggleCommandCenter()">✖ Exit Staging</button>
             </div>
         </div>
         <div class="bullpen-track" id="bullpen-track">
@@ -1698,46 +1795,19 @@
         <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Close</button>
       </div>
     </div>
-  </dialog>
+  </dialog> 
 
-
-<!-- EXPORT DISPATCH MODAL -->
-  <dialog id="export-dispatch-modal" style="max-width: 560px; z-index: 1010;">
-    <div class="modal-head">
-      <span>📋 Export Current Dispatch</span>
-      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
-    </div>
-    <div style="padding: 20px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:10px; flex-wrap:wrap;">
-        <span id="exp-count" style="font-size:13px; font-weight:700; color:var(--text-muted);">0 active drivers</span>
-        <div style="display:flex; gap:8px;">
-          <button type="button" class="btn btn-primary" onclick="copyDispatchExport('csv')">📄 Copy CSV</button>
-          <button type="button" class="btn btn-outline" onclick="copyDispatchExport('json')">🧩 Copy JSON</button>
-        </div>
-      </div>
-
-      <div id="exp-status" style="display:none; background:rgba(52,199,89,0.15); color:var(--ready); border:1px solid var(--ready); padding:8px 12px; border-radius:6px; font-size:12px; font-weight:700; margin-bottom:12px;"></div>
-
-      <label style="font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; display:block; margin-bottom:6px;">Preview</label>
-      <textarea id="exp-preview" class="form-control" rows="10" readonly style="font-family:monospace; font-size:12px; white-space:pre; overflow-x:auto; margin-bottom:0;"></textarea>
-
-      <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
-        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Close</button>
-      </div>
-    </div>
-  </dialog>
-
-  <!-- SHIFT HISTORY & REPORTS MODAL (READ-ONLY) -->
+  <!-- UNIFIED REPORTS & EXPORTS MODAL -->
   <dialog id="shift-report-modal" style="z-index: 1005;">
     <div class="sh-shell">
       <div class="modal-head">
         <div>
-          <span id="sh-title">📜 Shift History</span>
+          <span id="sh-title">📊 Reports &amp; Exports</span>
           <span id="sh-subtitle" style="font-size:12px; font-weight:600; color:var(--text-muted); margin-left:10px;"></span>
         </div>
         <div class="no-print" style="display:flex; gap:8px; align-items:center;">
-          <button type="button" class="btn btn-outline" style="padding:6px 12px; font-size:12px;" onclick="exportShiftHistoryCSV()">📥 CSV</button>
-          <button type="button" class="btn btn-primary" style="padding:6px 12px; font-size:12px;" onclick="exportShiftHistoryPDF()">🖨️ PDF</button>
+          <button type="button" id="sh-btn-csv" class="btn btn-outline" style="padding:6px 12px; font-size:12px;" onclick="exportShiftHistoryCSV()">📥 CSV</button>
+          <button type="button" id="sh-btn-pdf" class="btn btn-primary" style="padding:6px 12px; font-size:12px;" onclick="exportShiftHistoryPDF()">🖨️ PDF</button>
           <div class="modal-head-right">
               <button type="button" class="help-btn" onclick="openHelpModal('shift-history')" title="Help">?</button>
               <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
@@ -1747,8 +1817,15 @@
 
       <div class="sh-toolbar no-print">
         <div class="sh-mode-tabs">
-          <button type="button" id="sh-tab-day" class="sh-mode-btn active" onclick="setShiftHistoryMode('day')">📅 Day / Shift View</button>
+          <button type="button" id="sh-tab-export" class="sh-mode-btn" onclick="setShiftHistoryMode('export')" title="Export Active Dispatch For Oppenheimer">📋 Active Dispatch</button>
+          <button type="button" id="sh-tab-day" class="sh-mode-btn active" onclick="setShiftHistoryMode('day')">📅 Day / Shift History</button>
           <button type="button" id="sh-tab-driver" class="sh-mode-btn" onclick="setShiftHistoryMode('driver')">👤 Driver History</button>
+        </div>
+
+        <!-- Active Dispatch Export Controls -->
+        <div id="sh-export-controls" class="sh-filters" style="display:none;">
+          <button type="button" class="btn btn-primary" style="padding:6px 12px; font-size:12px;" onclick="copyDispatchExport('csv')" title="Export Active Dispatch For Oppenheimer">📄 Copy CSV</button>
+          <button type="button" class="btn btn-outline" style="padding:6px 12px; font-size:12px;" onclick="copyDispatchExport('json')" title="Export Active Dispatch For Oppenheimer">🧩 Copy JSON</button>
         </div>
 
         <!-- Day / Shift Controls -->
@@ -1773,9 +1850,17 @@
         </div>
       </div>
 
-      <div id="sr-results" class="sh-body">
-        <!-- Read-only shift history rendered here -->
+      <!-- Active Dispatch (Oppenheimer) Export View -->
+      <div id="sh-export-body" class="sh-body" style="display:none;">
+        <div id="exp-status" style="display:none; background:rgba(52,199,89,0.15); color:var(--ready); border:1px solid var(--ready); padding:8px 12px; border-radius:6px; font-size:12px; font-weight:700; margin-bottom:12px;"></div>
+        <label style="font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; display:block; margin-bottom:6px;">
+          Export Active Dispatch For Oppenheimer (CSV / JSON Preview)
+        </label>
+        <textarea id="exp-preview" class="form-control" rows="12" readonly style="font-family:monospace; font-size:12px; white-space:pre; overflow-x:auto; margin-bottom:0;"></textarea>
       </div>
+
+      <!-- Shift & Driver History Results View -->
+      <div id="sr-results" class="sh-body"></div>
 
       <div class="dlg-footer no-print">
         <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Close</button>
@@ -1929,9 +2014,13 @@
     </div>
     <div style="padding: 20px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <input type="text" id="mf-search" class="form-control" placeholder="🔍 Search van..." style="width:200px; margin:0;" onkeyup="renderFleetHub()">
           <span id="mf-health-pill" class="kpi-pill kpi-pill-ok" title="Fleet Health Score">❤️ Health: --%</span>
+          <label style="display:flex; align-items:center; gap:5px; font-size:12px; font-weight:700; color:var(--text-muted); cursor:pointer; white-space:nowrap;">
+            <input type="checkbox" id="mf-show-retired" onchange="renderFleetHub()"> Show Retired
+          </label>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" class="btn btn-outline" style="padding:8px 10px; font-size:12px;" onclick="openLogService('', '')">🔧 Log Service</button>
@@ -2961,9 +3050,44 @@
   </dialog>
 
   <script>
+
     let globalState = null;
     let modalStack = []; 
     let appDialogCallback = null;
+
+    let lastStateVersion = null;
+    let isLoadingData = false;
+    let isPollInFlight = false;
+
+    function setWorking(active, label = 'Working...') {
+      const bar = document.getElementById('global-loader');
+      const pill = document.getElementById('working-pill');
+      const txt = document.getElementById('working-pill-text');
+      if (bar) bar.style.display = active ? 'block' : 'none';
+      if (pill) pill.style.display = active ? 'flex' : 'none';
+      if (txt && active) txt.innerText = label;
+    }
+
+    function startBackgroundSync() {
+      if (window._bgSyncInterval) return;
+      window._bgSyncInterval = setInterval(() => {
+        // Pause when tab is hidden, or when a fetch/poll is already running
+        if (document.hidden || isLoadingData || isPollInFlight || !lastStateVersion) return;
+
+        isPollInFlight = true;
+        google.script.run
+          .withSuccessHandler(serverVer => {
+            isPollInFlight = false;
+            if (serverVer && serverVer !== lastStateVersion) {
+              loadData(true); // Silent background refresh
+            }
+          })
+          .withFailureHandler(() => {
+            isPollInFlight = false;
+          })
+          .getStateVersion();
+      }, 15000); // Check every 15 seconds
+    }
 
     // --- ACTIVE DISPATCHER & PERSONALIZED MESSAGING ---
     let activeDispatcher = null; // { name, title, label }
@@ -3149,40 +3273,78 @@
       if (typeof cb === 'function') cb(val);
     }
 
-    function toggleTheme() {
-      const isDark = document.body.getAttribute('data-theme') === 'dark';
-      document.body.setAttribute('data-theme', isDark ? 'light' : 'dark');
-      document.getElementById('theme-toggle').innerText = isDark ? '🌙' : '☀️';
-      localStorage.setItem('veo_theme', isDark ? 'light' : 'dark');
-    }
-
-    window.onload = function() { 
-      if (localStorage.getItem('veo_theme') === 'dark') {
-          document.body.setAttribute('data-theme', 'dark');
-          document.getElementById('theme-toggle').innerText = '☀️';
-      }
-      loadData(); 
+    const THEME_ORDER = ['light', 'dark', 'neon'];
+    const THEME_META = {
+      light: { icon: '🌙', title: 'Theme: Light (Click for Dark)' },
+      dark:  { icon: '🛸', title: 'Theme: Dark (Click for 90s Neon UFO)' },
+      neon:  { icon: '☀️', title: 'Theme: 90s Neon UFO (Click for Light)' }
     };
 
-    function loadData() {
-      document.getElementById('global-loader').style.display = 'block';
+    function applyTheme(theme) {
+      const valid = THEME_ORDER.includes(theme) ? theme : 'light';
+      document.body.setAttribute('data-theme', valid);
+      const btn = document.getElementById('theme-toggle');
+      if (btn) {
+        btn.innerText = THEME_META[valid].icon;
+        btn.title = THEME_META[valid].title;
+      }
+      localStorage.setItem('veo_theme', valid);
+    }
+
+    function toggleTheme() {
+      const current = document.body.getAttribute('data-theme') || 'light';
+      const next = THEME_ORDER[(THEME_ORDER.indexOf(current) + 1) % THEME_ORDER.length];
+      applyTheme(next);
+    }
+
+    window.onload = function() {
+      applyTheme(localStorage.getItem('veo_theme') || 'light');
+      loadData();
+    };
+
+    function loadData(silent = false) {
+      const isSilent = (silent === true);
+      if (isLoadingData) {
+        if (!isSilent) window._reloadAfterCurrentLoad = true;
+        return;
+      }
+      isLoadingData = true;
+      if (!isSilent) setWorking(true, 'Syncing fleet data...');
+
       google.script.run
-        .withSuccessHandler(state => { 
-            globalState = JSON.parse(state); 
+        .withSuccessHandler(state => {
+            globalState = JSON.parse(state);
+            lastStateVersion = globalState.stateVersion || lastStateVersion;
             initDispatcherSelector();
             updateLiveDateShiftHeader();
             if (!window._shiftClockInterval) {
               window._shiftClockInterval = setInterval(updateLiveDateShiftHeader, 60000);
             }
-            stagedTechs = (globalState.techs || []).filter(t => !isTechInactive(t) && t.stagedInfo && (t.stagedInfo.shift || t.stagedInfo === 'Staged')).map(t => t.name);
-            renderGrid(); 
+            startBackgroundSync();
+
+            stagedTechs = (globalState.techs || [])
+              .filter(t => !isTechInactive(t) && t.stagedInfo && (t.stagedInfo.shift || t.stagedInfo === 'Staged'))
+              .map(t => t.name);
+
+            renderGrid();
             if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
             if (document.getElementById('tech-roster-modal')?.open) renderTechRoster();
-            document.getElementById('global-loader').style.display = 'none'; 
+
+            isLoadingData = false;
+            if (window._reloadAfterCurrentLoad) {
+              window._reloadAfterCurrentLoad = false;
+              loadData(false);
+              return;
+            }
+            if (!isSilent) setWorking(false);
         })
         .withFailureHandler(err => {
-            document.getElementById('global-loader').style.display = 'none';
-            showAppAlert("Error loading data: " + err.message);
+            isLoadingData = false;
+            window._reloadAfterCurrentLoad = false;
+            if (!isSilent) {
+              setWorking(false);
+              showAppAlert("Error loading data: " + err.message);
+            }
         })
         .getDashboardState();
     }
@@ -3532,8 +3694,7 @@ function openZoneCoverageModal() {
       if(!globalState) return;
       const searchEl = document.getElementById('global-search');
       const q = searchEl ? searchEl.value.toLowerCase() : '';
-      const showRetired = document.getElementById('show-retired-toggle').checked;
-      
+
       let vans = [...(globalState.vehicles || [])];
       
       const statusWeight = { 
@@ -3553,9 +3714,9 @@ function openZoneCoverageModal() {
 
       let html = '';
       vans.forEach(v => {
-        if (v.status === 'Decommissioned' && !showRetired) return;
+        if (v.status === 'Decommissioned') return;
         if (q && !v.cleanName.toLowerCase().includes(q) && !(v.driver || '').toLowerCase().includes(q)) return;
-
+        
         let bClass = 'st-ready';
         if (v.status === 'Dispatched') bClass = 'st-dispatched';
         if (v.status === 'Out of Service') bClass = 'st-oos';
@@ -4350,11 +4511,11 @@ function openZoneCoverageModal() {
       renderTechRoster();
       if (isCommandCenter) renderBullpen();
 
-      document.getElementById('global-loader').style.display = 'block';
+      setWorking(true, 'Saving changes...');
       google.script.run
         .withSuccessHandler(loadData)
         .withFailureHandler(err => {
-          document.getElementById('global-loader').style.display = 'none';
+          setWorking(false);
           showAppAlert('Error saving restriction: ' + err.message);
           loadData();
         })
@@ -4385,11 +4546,11 @@ function openZoneCoverageModal() {
       renderTechRoster();
       if (isCommandCenter) renderBullpen();
 
-      document.getElementById('global-loader').style.display = 'block';
+      setWorking(true, 'Saving changes...');
       google.script.run
         .withSuccessHandler(loadData)
         .withFailureHandler(err => {
-          document.getElementById('global-loader').style.display = 'none';
+          setWorking(false);
           showAppAlert('Error lifting restriction: ' + err.message);
           loadData();
         })
@@ -4626,10 +4787,10 @@ function openZoneCoverageModal() {
           renderTechRoster();
       }
       
-      document.getElementById('global-loader').style.display = 'block';
+      setWorking(true, 'Saving changes...');
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => { 
-            document.getElementById('global-loader').style.display='none'; 
+            setWorking(false); 
             showAppAlert("Error: "+err.message); 
             loadData();
         })
@@ -4656,11 +4817,11 @@ function openZoneCoverageModal() {
           renderTechRoster();
           if (isCommandCenter) renderBullpen();
 
-          document.getElementById('global-loader').style.display = 'block';
+          setWorking(true, 'Saving changes...');
           google.script.run
             .withSuccessHandler(loadData)
             .withFailureHandler(err => {
-              document.getElementById('global-loader').style.display = 'none';
+              setWorking(false);
               showAppAlert('Error deactivating tech: ' + err.message);
               loadData();
             })
@@ -4699,9 +4860,11 @@ function openZoneCoverageModal() {
         healthEl.title = `${fh.activeCount} active vans | ${fh.oosCount} OOS | ${fh.minorTicketCount} open minor tickets`;
       }
 
+      const showRetired = !!(document.getElementById('mf-show-retired')?.checked);
       const q = (document.getElementById('mf-search')?.value || '').toLowerCase();
       let vans = [...(globalState.vehicles || [])].filter(v =>
-        !q || (v.cleanName || '').toLowerCase().includes(q) || (v.rentalId || '').toLowerCase().includes(q)
+        (showRetired || v.status !== 'Decommissioned') &&
+        (!q || (v.cleanName || '').toLowerCase().includes(q) || (v.rentalId || '').toLowerCase().includes(q))
       );
 
       // Alphabetical order by van name
@@ -4871,10 +5034,10 @@ function openZoneCoverageModal() {
       
       renderGrid();
       
-      document.getElementById('global-loader').style.display = 'block';
+      setWorking(true, 'Saving changes...');
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => { 
-            document.getElementById('global-loader').style.display = 'none'; 
+            setWorking(false); 
             showAppAlert("Error: " + err.message); 
             loadData(); 
         })
@@ -4959,10 +5122,10 @@ function openZoneCoverageModal() {
           openVanModal(payload.rentalId); 
       }
 
-      document.getElementById('global-loader').style.display = 'block';
+      setWorking(true, 'Saving changes...');
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => { 
-            document.getElementById('global-loader').style.display = 'none'; 
+            setWorking(false); 
             showAppAlert("Error updating specs: " + err.message); 
             loadData(); 
         })
@@ -5036,10 +5199,10 @@ function openZoneCoverageModal() {
 
       if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
 
-      document.getElementById('global-loader').style.display = 'block';
+      setWorking(true, 'Saving changes...');
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => { 
-            document.getElementById('global-loader').style.display = 'none'; 
+            setWorking(false); 
             showAppAlert("Error: " + err.message); 
             loadData(); 
         })
@@ -5156,10 +5319,10 @@ function openZoneCoverageModal() {
       renderGrid();
       if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
 
-      document.getElementById('global-loader').style.display = 'block';
+      setWorking(true, 'Saving changes...');
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => {
-          document.getElementById('global-loader').style.display = 'none';
+          setWorking(false);
           showAppAlert('Error: ' + err.message);
           loadData();
         })
@@ -5528,10 +5691,10 @@ function openZoneCoverageModal() {
 
       renderGrid();
       
-      document.getElementById('global-loader').style.display = 'block';
+      setWorking(true, 'Saving changes...');
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => { 
-            document.getElementById('global-loader').style.display = 'none'; 
+            setWorking(false); 
             showAppAlert("Error: " + err.message); 
             loadData(); 
         })
@@ -5571,12 +5734,6 @@ function openZoneCoverageModal() {
         tgtTK: document.getElementById('tgt-tk').value,
         dispatchedBy: getActiveDispatcherLabel()
       };
-
-      if (payload.forceReissue) {
-        (globalState.deployments || []).forEach(d => {
-            if (d.rentalId === rentalId && d.status === 'Dispatched') d.status = 'Completed';
-            });
-      }
 
       const vm = document.getElementById('van-modal');
       if (vm) { 
@@ -5623,10 +5780,10 @@ function openZoneCoverageModal() {
       });
       if (isCommandCenter) renderBullpen();
 
-      document.getElementById('global-loader').style.display = 'block';
+      setWorking(true, 'Saving changes...');
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => { 
-            document.getElementById('global-loader').style.display = 'none'; 
+            setWorking(false); 
             showAppAlert("Error: " + err.message); 
             loadData(); 
         })
@@ -5742,10 +5899,10 @@ function openZoneCoverageModal() {
 
       renderGrid();
 
-      document.getElementById('global-loader').style.display = 'block';
+      setWorking(true, 'Saving changes...');
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => {
-          document.getElementById('global-loader').style.display = 'none';
+          setWorking(false);
           showAppAlert('Error: ' + err.message);
           loadData();
         })
@@ -5785,10 +5942,10 @@ function openZoneCoverageModal() {
       
       renderGrid();
       
-      document.getElementById('global-loader').style.display = 'block';
+      setWorking(true, 'Saving changes...');
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => { 
-            document.getElementById('global-loader').style.display = 'none'; 
+            setWorking(false); 
             showAppAlert("Error: " + err.message); 
             loadData(); 
         })
@@ -6428,7 +6585,6 @@ function setCommandCenterMobileTab(mode) {
 
         const searchEl = document.getElementById('global-search');
         const q = searchEl ? searchEl.value.toLowerCase() : '';
-        const showRetired = document.getElementById('show-retired-toggle').checked;
         let vans = [...(globalState.vehicles || [])];
 
         const statusWeight = { 
@@ -6448,9 +6604,8 @@ function setCommandCenterMobileTab(mode) {
 
         let html = '';
         vans.forEach(v => {
-            if (v.status === 'Decommissioned' && !showRetired) return;
+            if (v.status === 'Decommissioned') return;
             if (q && !v.cleanName.toLowerCase().includes(q) && !(v.driver || '').toLowerCase().includes(q)) return;
-
             let bClass = 'st-ready';
             if (v.status === 'Dispatched') bClass = 'st-dispatched';
             if (v.status === 'Out of Service') bClass = 'st-oos';
@@ -6550,14 +6705,55 @@ function setCommandCenterMobileTab(mode) {
         setShiftHistoryMode(presetDriver ? 'driver' : 'day');
     }
 
+    function openExportDispatchModal() {
+        openShiftReportModal('');
+        setShiftHistoryMode('export');
+    }
+
     function setShiftHistoryMode(mode) {
         shiftHistoryMode = mode;
+        document.getElementById('sh-tab-export').classList.toggle('active', mode === 'export');
         document.getElementById('sh-tab-day').classList.toggle('active', mode === 'day');
         document.getElementById('sh-tab-driver').classList.toggle('active', mode === 'driver');
+
+        document.getElementById('sh-export-controls').style.display = (mode === 'export') ? 'flex' : 'none';
         document.getElementById('sh-day-controls').style.display = (mode === 'day') ? 'flex' : 'none';
         document.getElementById('sh-driver-controls').style.display = (mode === 'driver') ? 'flex' : 'none';
-        fetchShiftHistory();
+
+        document.getElementById('sh-export-body').style.display = (mode === 'export') ? 'block' : 'none';
+        document.getElementById('sr-results').style.display = (mode === 'export') ? 'none' : 'block';
+        document.getElementById('sh-btn-csv').style.display = (mode === 'export') ? 'none' : 'inline-block';
+        document.getElementById('sh-btn-pdf').style.display = (mode === 'export') ? 'none' : 'inline-block';
+
+        if (mode === 'export') {
+            renderActiveDispatchExportTab();
+        } else {
+            fetchShiftHistory();
+        }
     }
+
+    function renderActiveDispatchExportTab() {
+        const rows = getCurrentDispatchExportRows();
+        const subtitle = document.getElementById('sh-subtitle');
+        const previewEl = document.getElementById('exp-preview');
+        const statusEl = document.getElementById('exp-status');
+
+        const dispatchedCount = rows.filter(r => r.STATUS === 'Dispatched').length;
+        const callOffCount = rows.length - dispatchedCount;
+
+        if (statusEl) statusEl.style.display = 'none';
+        if (subtitle) {
+            subtitle.innerText = callOffCount > 0
+                ? `${dispatchedCount} dispatched • ${callOffCount} call-off${callOffCount === 1 ? '' : 's'} (Oppenheimer Export)`
+                : `${dispatchedCount} active driver${dispatchedCount === 1 ? '' : 's'} (Oppenheimer Export)`;
+        }
+        if (previewEl) {
+            previewEl.value = rows.length > 0
+                ? formatDispatchCSV(rows)
+                : 'No drivers are currently dispatched or marked absent.';
+        }
+    }
+
 
     function fetchShiftHistory() {
         const container = document.getElementById('sr-results');
@@ -6949,29 +7145,7 @@ function setCommandCenterMobileTab(mode) {
         return lines.join('\n');
     }
 
-    function openExportDispatchModal() {
-        const rows = getCurrentDispatchExportRows();
-        const countEl = document.getElementById('exp-count');
-        const previewEl = document.getElementById('exp-preview');
-        const statusEl = document.getElementById('exp-status');
 
-        const dispatchedCount = rows.filter(r => r.STATUS === 'Dispatched').length;
-        const callOffCount = rows.length - dispatchedCount;
-
-        if (statusEl) statusEl.style.display = 'none';
-        if (countEl) {
-            countEl.innerText = callOffCount > 0
-                ? `${dispatchedCount} dispatched • ${callOffCount} call-off${callOffCount === 1 ? '' : 's'} (${rows.length} total)`
-                : `${dispatchedCount} assigned driver${dispatchedCount === 1 ? '' : 's'} currently out`;
-        }
-        if (previewEl) {
-            previewEl.value = rows.length > 0
-                ? formatDispatchCSV(rows)
-                : 'No drivers are currently dispatched or marked absent.';
-        }
-
-        openStackModal('export-dispatch-modal');
-    }
 
     function formatDispatchJSON(rows) {
         return JSON.stringify(rows, null, 2);
@@ -7130,10 +7304,10 @@ function setCommandCenterMobileTab(mode) {
         mfm.dataset.dirty = 'false';
         mfm.close();
       }
-      document.getElementById('global-loader').style.display = 'block';
+      setWorking(true, 'Saving changes...');
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => {
-          document.getElementById('global-loader').style.display = 'none';
+          setWorking(false);
           showAppAlert('Error logging service: ' + err.message);
           loadData();
         })
@@ -7160,10 +7334,10 @@ function setCommandCenterMobileTab(mode) {
         if (svcTab) svcTab.click();
       }, 20);
 
-      document.getElementById('global-loader').style.display = 'block';
+      setWorking(true, 'Saving changes...');
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => {
-          document.getElementById('global-loader').style.display = 'none';
+          setWorking(false);
           showAppAlert('Error adding progress note: ' + err.message);
           loadData();
         })
@@ -7310,10 +7484,10 @@ function setCommandCenterMobileTab(mode) {
       if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
       if (document.getElementById('van-modal')?.open) openVanModal(rentalId);
 
-      document.getElementById('global-loader').style.display = 'block';
+      setWorking(true, 'Saving changes...');
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => {
-          document.getElementById('global-loader').style.display = 'none';
+          setWorking(false);
           showAppAlert('Error logging accident: ' + err.message);
           loadData();
         })
@@ -7345,10 +7519,10 @@ function setCommandCenterMobileTab(mode) {
       
       renderGrid();
       
-      document.getElementById('global-loader').style.display = 'block';
+      setWorking(true, 'Saving changes...');
       google.script.run.withSuccessHandler(loadData)
         .withFailureHandler(err => { 
-            document.getElementById('global-loader').style.display = 'none'; 
+            setWorking(false); 
             showAppAlert("Error closing ticket: " + err.message); 
             loadData(); 
         })
@@ -7377,10 +7551,10 @@ function setCommandCenterMobileTab(mode) {
           'Enter the Settings Admin PIN to modify system configuration:',
           (pin) => {
             if (!pin || !pin.trim()) return;
-            document.getElementById('global-loader').style.display = 'block';
+            setWorking(true, 'Saving changes...');
             google.script.run
               .withSuccessHandler(res => {
-                document.getElementById('global-loader').style.display = 'none';
+                setWorking(false);
                 if (res && res.authorized) {
                   verifiedSettingsPin = pin.trim();
                   populateAndOpenSettings_();
@@ -7389,7 +7563,7 @@ function setCommandCenterMobileTab(mode) {
                 }
               })
               .withFailureHandler(err => {
-                document.getElementById('global-loader').style.display = 'none';
+                setWorking(false);
                 showAppAlert('Error verifying PIN: ' + err.message);
               })
               .verifySettingsPin(pin.trim());
@@ -7507,14 +7681,14 @@ function setCommandCenterMobileTab(mode) {
       }
 
       closeCurrentModal();
-      document.getElementById('global-loader').style.display = 'block';
+      setWorking(true, 'Saving changes...');
       google.script.run
         .withSuccessHandler(res => {
           loadData();
           showAppAlert(`Settings saved (${res.changesCount || 0} change(s) logged to Audit_Log).`, '✅ Settings Updated', 'info');
         })
         .withFailureHandler(err => {
-          document.getElementById('global-loader').style.display = 'none';
+          setWorking(false);
           showAppAlert('Error saving settings: ' + err.message);
         })
         .saveEnterpriseSettings(payload);
@@ -7835,9 +8009,9 @@ function setCommandCenterMobileTab(mode) {
       }
       renderGrid();
 
-      document.getElementById('global-loader').style.display = 'block';
+      setWorking(true, 'Saving changes...');
       google.script.run.withSuccessHandler(loadData)
-        .withFailureHandler(err => { document.getElementById('global-loader').style.display = 'none'; showAppAlert("Error saving maintenance: " + err.message); loadData(); })
+        .withFailureHandler(err => { setWorking(false); showAppAlert("Error saving maintenance: " + err.message); loadData(); })
         .logRoutineMaintenance(payload);
     }
 

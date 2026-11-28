@@ -27,3 +27,4 @@ replay_pid*
 .clasp.json
 .clasprc.json
 node_modules/
+coverage/
