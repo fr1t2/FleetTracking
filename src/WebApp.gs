@@ -175,6 +175,13 @@ function getDashboardState() {
         accidentEmails: cfgStr('Notify_Accident_Emails', ''),
         digestHour: cfgNum('Notify_Digest_Hour', 7)
       },
+      scheduledAlerts: {
+        pm:     { cadence: cfgStr('Sched_PM_Cadence', 'Off'),     day: cfgStr('Sched_PM_Day', 'Monday'),     emails: cfgStr('Sched_PM_Emails', '') },
+        clean:  { cadence: cfgStr('Sched_Clean_Cadence', 'Off'),  day: cfgStr('Sched_Clean_Day', 'Monday'),  emails: cfgStr('Sched_Clean_Emails', '') },
+        expiry: { cadence: cfgStr('Sched_Expiry_Cadence', 'Off'), day: cfgStr('Sched_Expiry_Day', 'Monday'), emails: cfgStr('Sched_Expiry_Emails', '') },
+        idle:   { cadence: cfgStr('Sched_Idle_Cadence', 'Off'),   day: cfgStr('Sched_Idle_Day', 'Monday'),   emails: cfgStr('Sched_Idle_Emails', '') },
+        hqAutoSnapshot: cfgStr('HQ_Auto_Snapshot', 'TRUE').toLowerCase() !== 'false'
+      },
       hasAdminPin: cfgStr('Settings_Admin_PIN', '') !== '',
       canEditSettings: canEditSettings
     };

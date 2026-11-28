@@ -518,7 +518,7 @@
     let verifiedSettingsPin = '';
 
     function switchSettingsTab(tab) {
-      ['general', 'notify', 'lists'].forEach(t => {
+      ['general', 'notify', 'schedules', 'lists'].forEach(t => {
         document.getElementById('set-pane-' + t).style.display = (t === tab) ? 'block' : 'none';
         document.getElementById('set-tab-btn-' + t).classList.toggle('active', t === tab);
       });
@@ -583,6 +583,33 @@
       document.getElementById('cfg-n-acc-emails').value = n.accidentEmails || '';
       document.getElementById('cfg-n-digest-hr').value  = n.digestHour ?? 7;
 
+      const pm = cfg.pm || {};
+      document.getElementById('cfg-pm-oil-days').value   = pm.oilDays ?? 90;
+      document.getElementById('cfg-pm-oil-miles').value  = pm.oilMiles ?? 5000;
+      document.getElementById('cfg-pm-warn-days').value  = pm.warnLeadDays ?? 7;
+      document.getElementById('cfg-pm-rot-ice').value    = pm.tireRotIceDays ?? 90;
+      document.getElementById('cfg-pm-rot-ev').value     = pm.tireRotEvDays ?? 60;
+      document.getElementById('cfg-pm-clean-days').value = pm.cleanDays ?? 14;
+
+      const sc = cfg.scheduledAlerts || {};
+      const normCad = (val) => {
+        const c = String(val || 'Off').trim().toLowerCase();
+        return c === 'daily' ? 'Daily' : (c === 'weekly' ? 'Weekly' : 'Off');
+      };
+      document.getElementById('cfg-sc-pm-cad').value     = normCad(sc.pm?.cadence);
+      document.getElementById('cfg-sc-pm-day').value     = sc.pm?.day || 'Monday';
+      document.getElementById('cfg-sc-pm-emails').value  = sc.pm?.emails || '';
+      document.getElementById('cfg-sc-cln-cad').value    = normCad(sc.clean?.cadence);
+      document.getElementById('cfg-sc-cln-day').value    = sc.clean?.day || 'Monday';
+      document.getElementById('cfg-sc-cln-emails').value = sc.clean?.emails || '';
+      document.getElementById('cfg-sc-exp-cad').value    = normCad(sc.expiry?.cadence);
+      document.getElementById('cfg-sc-exp-day').value    = sc.expiry?.day || 'Monday';
+      document.getElementById('cfg-sc-exp-emails').value = sc.expiry?.emails || '';
+      document.getElementById('cfg-sc-idl-cad').value    = normCad(sc.idle?.cadence);
+      document.getElementById('cfg-sc-idl-day').value    = sc.idle?.day || 'Monday';
+      document.getElementById('cfg-sc-idl-emails').value = sc.idle?.emails || '';
+      document.getElementById('cfg-hq-auto-snap').checked = (sc.hqAutoSnapshot !== false);
+
       const dispLines = (globalState.dispatchers || []).map(d => d.title ? `${d.name} | ${d.title}` : d.name);
       const zoneLines = (globalState.zones || []).filter(z => z.toLowerCase() !== 'all zones');
       document.getElementById('cfg-list-dispatchers').value = dispLines.join('\n');
@@ -628,7 +655,26 @@
           Notify_Fleet_Emails:    document.getElementById('cfg-n-flt-emails').value.trim(),
           Notify_Accident_Mode:   document.getElementById('cfg-n-acc-mode').value,
           Notify_Accident_Emails: document.getElementById('cfg-n-acc-emails').value.trim(),
-          Notify_Digest_Hour:     document.getElementById('cfg-n-digest-hr').value
+          Notify_Digest_Hour:     document.getElementById('cfg-n-digest-hr').value,
+          PM_Oil_Days:            document.getElementById('cfg-pm-oil-days').value,
+          PM_Oil_Miles:           document.getElementById('cfg-pm-oil-miles').value,
+          PM_Warn_Lead_Days:      document.getElementById('cfg-pm-warn-days').value,
+          PM_TireRot_ICE_Days:    document.getElementById('cfg-pm-rot-ice').value,
+          PM_TireRot_EV_Days:     document.getElementById('cfg-pm-rot-ev').value,
+          PM_Clean_Days:          document.getElementById('cfg-pm-clean-days').value,
+          Sched_PM_Cadence:       document.getElementById('cfg-sc-pm-cad').value,
+          Sched_PM_Day:           document.getElementById('cfg-sc-pm-day').value,
+          Sched_PM_Emails:        document.getElementById('cfg-sc-pm-emails').value.trim(),
+          Sched_Clean_Cadence:    document.getElementById('cfg-sc-cln-cad').value,
+          Sched_Clean_Day:        document.getElementById('cfg-sc-cln-day').value,
+          Sched_Clean_Emails:     document.getElementById('cfg-sc-cln-emails').value.trim(),
+          Sched_Expiry_Cadence:   document.getElementById('cfg-sc-exp-cad').value,
+          Sched_Expiry_Day:       document.getElementById('cfg-sc-exp-day').value,
+          Sched_Expiry_Emails:    document.getElementById('cfg-sc-exp-emails').value.trim(),
+          Sched_Idle_Cadence:     document.getElementById('cfg-sc-idl-cad').value,
+          Sched_Idle_Day:         document.getElementById('cfg-sc-idl-day').value,
+          Sched_Idle_Emails:      document.getElementById('cfg-sc-idl-emails').value.trim(),
+          HQ_Auto_Snapshot:       document.getElementById('cfg-hq-auto-snap').checked ? 'TRUE' : 'FALSE'
         },
         lists: {
           dispatchers:          parseLines('cfg-list-dispatchers'),
@@ -651,6 +697,31 @@
         })
         .withFailureHandler(err => { setWorking(false); showAppAlert('Error saving settings: ' + err.message); })
         .saveEnterpriseSettings(payload);
+    }
+
+    function runScheduledAlertsNow() {
+      showAppConfirm(
+        'Send all currently saved & enabled Scheduled Fleet Reports (PM, Cleaning, Expirations, Idle Rentals) right now and refresh _HQ_Snapshot?\n\n(Save your settings first if you just edited recipients or cadences.)',
+        () => {
+          setWorking(true, 'Sending scheduled fleet alerts...');
+          google.script.run
+            .withSuccessHandler(res => {
+              setWorking(false);
+              showAppAlert(
+                `Scheduled fleet run complete: ${res.emailsSent || 0} email(s) sent.${res.snapshotUpdated ? ' _HQ_Snapshot refreshed.' : ''}`,
+                '📨 Scheduled Alerts Sent',
+                'info'
+              );
+            })
+            .withFailureHandler(err => {
+              setWorking(false);
+              showAppAlert('Error running scheduled alerts: ' + err.message);
+            })
+            .triggerScheduledReportsNow({ adminPin: verifiedSettingsPin, triggeredBy: getActiveDispatcherLabel() || 'Admin' });
+        },
+        '📨 Run Scheduled Alerts Now',
+        'Send Now'
+      );
     }
 
     // --- CONTEXTUAL HELP & 3-PERSPECTIVE DASHBOARD SOP ---

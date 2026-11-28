@@ -100,7 +100,7 @@ describe('WebApp.gs Integration Tests', () => {
     }, {
       activeUserEmail: 'owner@example.com',
       ownerEmail: 'owner@example.com',
-      properties: { SCHEMA_VERSION: '2', DIGEST_TRIGGER_INSTALLED: 'true' }
+      properties: { SCHEMA_VERSION: '3', DIGEST_TRIGGER_INSTALLED: 'true' }
     });
 
     const state = JSON.parse(webApp.getDashboardState());
@@ -115,6 +115,8 @@ describe('WebApp.gs Integration Tests', () => {
     expect(state.techs[0].stagedInfo.status).toBe('Sick');
     expect(state.incidents[1].impactWeight).toBe(15);
     expect(state.config.pm.tireRotEvDays).toBe(60);
+    expect(state.config.scheduledAlerts.pm.cadence).toBe('Off');
+    expect(state.config.scheduledAlerts.hqAutoSnapshot).toBe(true);
     expect(state.vehicles[2].powertrain).toBe('EV');
     expect(state.vehicles[2].ownershipType).toBe('Leased');
     expect(state.vehicles[2].odometer).toBe('14200');
@@ -129,7 +131,7 @@ describe('WebApp.gs Integration Tests', () => {
         ['Van Raw', 'EP010', '', '', '', '', '', '', 'samsara.example.com/10', 'Warehouse (Ready)'],
         ['Van Empty', 'EP011', '', '', '', '', '', '', '', 'Warehouse (Ready)']
       ]
-    }, { activeUserEmail: 'guest@example.com', properties: { SCHEMA_VERSION: '2', DIGEST_TRIGGER_INSTALLED: 'true' } });
+    }, { activeUserEmail: 'guest@example.com', properties: { SCHEMA_VERSION: '3', DIGEST_TRIGGER_INSTALLED: 'true' } });
 
     // Force getOwner() error -> caught gracefully (canEditSettings = false)
     mockSpreadsheet.getOwner.mockImplementationOnce(() => { throw new Error('Perm denied'); });

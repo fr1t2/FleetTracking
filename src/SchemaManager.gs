@@ -22,7 +22,7 @@
  * ============================================================================
  */
 
-const CURRENT_SCHEMA_VERSION = 2;
+const CURRENT_SCHEMA_VERSION = 3;
 
 /**
  * Called automatically at the start of getDashboardState() in WebApp.gs.
@@ -125,6 +125,30 @@ function ensureSchemaUpToDate_() {
       ensureConfigKey_(ss, 'PM_TireRot_EV_Days', '60');
       ensureConfigKey_(ss, 'PM_Clean_Days', '14');
       ensureConfigKey_(ss, 'PM_Warn_Lead_Days', '7');
+    }
+
+
+    // ------------------------------------------------------------------------
+    // STANZA v3: Scheduled Fleet Notification Rules & Daily HQ Rollup Snapshot
+    // ------------------------------------------------------------------------
+    if (lockedCurrent < 3) {
+      ensureConfigKey_(ss, 'Sched_PM_Cadence', 'Off');
+      ensureConfigKey_(ss, 'Sched_PM_Day', 'Monday');
+      ensureConfigKey_(ss, 'Sched_PM_Emails', '');
+
+      ensureConfigKey_(ss, 'Sched_Clean_Cadence', 'Off');
+      ensureConfigKey_(ss, 'Sched_Clean_Day', 'Monday');
+      ensureConfigKey_(ss, 'Sched_Clean_Emails', '');
+
+      ensureConfigKey_(ss, 'Sched_Expiry_Cadence', 'Off');
+      ensureConfigKey_(ss, 'Sched_Expiry_Day', 'Monday');
+      ensureConfigKey_(ss, 'Sched_Expiry_Emails', '');
+
+      ensureConfigKey_(ss, 'Sched_Idle_Cadence', 'Off');
+      ensureConfigKey_(ss, 'Sched_Idle_Day', 'Monday');
+      ensureConfigKey_(ss, 'Sched_Idle_Emails', '');
+
+      ensureConfigKey_(ss, 'HQ_Auto_Snapshot', 'TRUE');
     }
 
     SpreadsheetApp.flush();

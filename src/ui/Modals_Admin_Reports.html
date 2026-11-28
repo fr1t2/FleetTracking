@@ -95,6 +95,7 @@
     <div class="modal-tabs">
       <button type="button" class="tab-btn active" id="set-tab-btn-general" onclick="switchSettingsTab('general')">🏢 Market &amp; Shifts</button>
       <button type="button" class="tab-btn" id="set-tab-btn-notify" onclick="switchSettingsTab('notify')">📧 Health &amp; Alerts</button>
+      <button type="button" class="tab-btn" id="set-tab-btn-schedules" onclick="switchSettingsTab('schedules')">🗓️ PM &amp; Schedules</button>
       <button type="button" class="tab-btn" id="set-tab-btn-lists" onclick="switchSettingsTab('lists')">📋 Dropdown Lists</button>
     </div>
 
@@ -192,6 +193,57 @@
             <label style="font-size:11px; font-weight:700;">Daily Digest Hour (0–23)</label>
             <input type="number" id="cfg-n-digest-hr" class="form-control" min="0" max="23" style="margin-bottom:0;">
           </div>
+        </div>
+      </div>
+
+      <div id="set-pane-schedules" style="display:none;">
+        <div class="settings-section">
+          <div class="settings-section-title">Preventive Maintenance Intervals</div>
+          <div class="form-grid-3">
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Oil Change — ICE (Days)</label><input type="number" id="cfg-pm-oil-days" class="form-control" min="1"></div>
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Oil Change — ICE (Miles)</label><input type="number" id="cfg-pm-oil-miles" class="form-control" min="500"></div>
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Warning Lead (Days)</label><input type="number" id="cfg-pm-warn-days" class="form-control" min="1"></div>
+          </div>
+          <div class="form-grid-3" style="margin-bottom:0;">
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Tire Rotation — ICE (Days)</label><input type="number" id="cfg-pm-rot-ice" class="form-control" min="1"></div>
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Tire Rotation — EV (Days)</label><input type="number" id="cfg-pm-rot-ev" class="form-control" min="1"></div>
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Cleaning / Detail (Days)</label><input type="number" id="cfg-pm-clean-days" class="form-control" min="1"></div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+            <div class="settings-section-title" style="margin:0;">Scheduled Fleet Email Rules (Runs at Digest Hour)</div>
+            <button type="button" class="btn btn-outline" style="padding:4px 10px; font-size:11px;" onclick="runScheduledAlertsNow()">📨 Send / Test Enabled Now</button>
+          </div>
+
+          <div class="form-grid-3">
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">🔧 PM Due / Overdue</label><select id="cfg-sc-pm-cad" class="form-control"><option>Off</option><option>Daily</option><option>Weekly</option></select></div>
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Weekly Day</label><select id="cfg-sc-pm-day" class="form-control"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></div>
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Recipients</label><input type="text" id="cfg-sc-pm-emails" class="form-control" placeholder="fleet@company.com"></div>
+          </div>
+          <div class="form-grid-3">
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">🧼 Cleaning Schedule</label><select id="cfg-sc-cln-cad" class="form-control"><option>Off</option><option>Daily</option><option>Weekly</option></select></div>
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Weekly Day</label><select id="cfg-sc-cln-day" class="form-control"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></div>
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Recipients</label><input type="text" id="cfg-sc-cln-emails" class="form-control" placeholder="warehouse@company.com"></div>
+          </div>
+          <div class="form-grid-3">
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">⏰ Expiring Plates/Leases</label><select id="cfg-sc-exp-cad" class="form-control"><option>Off</option><option>Daily</option><option>Weekly</option></select></div>
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Weekly Day</label><select id="cfg-sc-exp-day" class="form-control"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></div>
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Recipients</label><input type="text" id="cfg-sc-exp-emails" class="form-control" placeholder="ops@company.com"></div>
+          </div>
+          <div class="form-grid-3" style="margin-bottom:0;">
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">💸 Idle Rentals &amp; Repeat</label><select id="cfg-sc-idl-cad" class="form-control"><option>Off</option><option>Daily</option><option>Weekly</option></select></div>
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Weekly Day</label><select id="cfg-sc-idl-day" class="form-control"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></div>
+            <div class="form-group"><label style="font-size:11px; font-weight:700;">Recipients</label><input type="text" id="cfg-sc-idl-emails" class="form-control" placeholder="hq-fleet@company.com"></div>
+          </div>
+        </div>
+
+        <div class="settings-section" style="margin-bottom:0;">
+          <div class="settings-section-title">Multi-Market HQ Rollup</div>
+          <label class="form-check-box" style="margin-bottom:0;">
+            <input type="checkbox" id="cfg-hq-auto-snap" style="transform:scale(1.15);"> Auto-update <code>_HQ_Snapshot</code> tab daily for VEO Command HQ
+          </label>
         </div>
       </div>
 

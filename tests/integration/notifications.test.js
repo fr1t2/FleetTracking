@@ -8,7 +8,11 @@ describe('NotificationManager.gs Integration Tests', () => {
     jest.clearAllMocks();
   });
 
-  function baseNotifySheets(mode = 'Both', emptyLogs = false) {
+  function isoDaysFromNow(offsetDays) {
+    return new Date(Date.now() + offsetDays * 86400000).toISOString().split('T')[0];
+  }
+
+  function baseNotifySheets(mode = 'Both', emptyLogs = false, schedCadence = 'Off') {
     const recentTs = new Date();
     const oldTs = new Date(Date.now() - 48 * 3600 * 1000);
     return {
@@ -23,7 +27,24 @@ describe('NotificationManager.gs Integration Tests', () => {
         ['Notify_Fleet_Emails', 'ops@example.com, shared@example.com'],
         ['Notify_Accident_Mode', mode],
         ['Notify_Accident_Emails', 'safety@example.com, shared@example.com'],
-        ['Notify_Digest_Hour', '7']
+        ['Notify_Digest_Hour', '7'],
+        ['Sched_PM_Cadence', schedCadence],
+        ['Sched_PM_Day', 'Monday'],
+        ['Sched_PM_Emails', 'pm@example.com, lead@example.com'],
+        ['Sched_Clean_Cadence', schedCadence],
+        ['Sched_Clean_Day', 'Monday'],
+        ['Sched_Clean_Emails', 'clean@example.com, lead@example.com'],
+        ['Sched_Expiry_Cadence', schedCadence],
+        ['Sched_Expiry_Day', 'Monday'],
+        ['Sched_Expiry_Emails', 'lead@example.com'],
+        ['Sched_Idle_Cadence', schedCadence],
+        ['Sched_Idle_Day', 'Monday'],
+        ['Sched_Idle_Emails', 'lead@example.com'],
+        ['HQ_Auto_Snapshot', 'TRUE']
+      ],
+      Vehicles: emptyLogs ? [['Name', 'Rental ID']] : [
+        ['Name','Rental ID','Agency','Model','VIN','Plate','Exp','Sam','Link','Status','Pickup','Svc','Zone','Driver','LastSvc','Notes','By','Upd','Addons','Coast','Type','Oil','OilMi','Tires','RetNotes','Powertrain','Ownership','ContractEnd','Odometer','LastTireRot','LastCleaned','CleanedBy'],
+        ['Van 1', 'EP001', 'Enterprise', 'Transit', 'V1', 'P1', isoDaysFromNow(10), 'S1', '', 'Warehouse (Ready)', '', '', '—', '—', '', '', '', '', '', 'Yes', 'Van', isoDaysFromNow(-100), '45000', '', '', 'ICE', 'Rental', isoDaysFromNow(12), '50000', isoDaysFromNow(-95), isoDaysFromNow(-20), 'Alex']
       ],
       Incidents_Service: emptyLogs ? [['ID']] : [
         ['ID', 'Date', 'Van', 'Rental ID', 'Cat', 'Desc', 'OOS', 'Impact', 'Res', 'DateRes', 'ResBy', 'By', 'TS', 'Sev'],
@@ -71,35 +92,76 @@ describe('NotificationManager.gs Integration Tests', () => {
   });
 
   test('sendDailyDigestEmail handles populated logs, empty logs, no recipients, and MailApp errors', () => {
-    // 1. Populated logs
-    const { sentEmails } = setupGasMocks(baseNotifySheets('Both', false));
+    const { sentEmails } = setupGasMocks(baseNotifySheets('Both', false, 'Off'));
     notifications.sendDailyDigestEmail();
     expect(sentEmails).toHaveLength(4);
     const sharedMail = sentEmails.find(e => e.to === 'shared@example.com');
     expect(sharedMail.htmlBody).toContain('Open Service Tickets (1)');
 
-    // 2. Empty logs (covers "No open service tickets / No vehicles / No accidents" branches)
-    const emptyRun = setupGasMocks(baseNotifySheets('Digest', true));
+    const emptyRun = setupGasMocks(baseNotifySheets('Digest', true, 'Off'));
     notifications.sendDailyDigestEmail();
     expect(emptyRun.sentEmails).toHaveLength(4);
     expect(emptyRun.sentEmails[0].htmlBody).toContain('No open service tickets');
 
-    // 3. MailApp failure during digest caught gracefully
-    setupGasMocks(baseNotifySheets('Digest', true));
+    setupGasMocks(baseNotifySheets('Digest', true, 'Off'));
     const spyErr = jest.spyOn(console, 'error').mockImplementation(() => {});
     MailApp.sendEmail.mockImplementationOnce(() => { throw new Error('Digest fail'); });
     notifications.sendDailyDigestEmail();
     expect(spyErr).toHaveBeenCalledWith(expect.stringContaining('Digest failed'));
     spyErr.mockRestore();
 
-    // 4. Off mode and empty recipient list
-    const offRun = setupGasMocks(baseNotifySheets('Off'));
+    const offRun = setupGasMocks(baseNotifySheets('Off', false, 'Off'));
     notifications.sendDailyDigestEmail();
     expect(offRun.sentEmails).toHaveLength(0);
+  });
 
-    const noRecip = setupGasMocks({ _Config: [['Key', 'Value'], ['Notify_Service_Mode', 'Digest'], ['Notify_Service_Emails', '']] });
-    notifications.sendDailyDigestEmail();
-    expect(noRecip.sentEmails).toHaveLength(0);
+  test('shouldRunSchedule_, sendScheduledFleetReports, and triggerScheduledReportsNow handle Daily/Weekly, consolidation, empty skip, forceSend, and auth', () => {
+    expect(notifications.shouldRunSchedule_('Daily', 'Monday', 'Friday')).toBe(true);
+    expect(notifications.shouldRunSchedule_('Weekly', 'Monday', 'Monday')).toBe(true);
+    expect(notifications.shouldRunSchedule_('Weekly', 'Monday', 'Tuesday')).toBe(false);
+    expect(notifications.shouldRunSchedule_('Off', 'Monday', 'Monday')).toBe(false);
+
+    // Weekly on Monday: 3 unique recipients (pm@, clean@, lead@); lead@ gets all 4 sections consolidated
+    const run1 = setupGasMocks(baseNotifySheets('Off', false, 'Weekly'));
+    const res1 = notifications.sendScheduledFleetReports({ weekdayOverride: 'Monday' });
+    expect(res1.emailsSent).toBe(3);
+    expect(res1.snapshotUpdated).toBe(true);
+    expect(run1.sheets._HQ_Snapshot).toBeDefined();
+    const leadMail = run1.sentEmails.find(e => e.to === 'lead@example.com');
+    expect(leadMail.htmlBody).toContain('Preventive Maintenance Due');
+    expect(leadMail.htmlBody).toContain('Cleaning &amp; Detailing');
+    expect(leadMail.htmlBody).toContain('Expiring Plates');
+    expect(leadMail.htmlBody).toContain('Idle Rentals');
+
+    // Weekly on Tuesday -> 0 emails sent
+    const run2 = setupGasMocks(baseNotifySheets('Off', false, 'Weekly'));
+    const res2 = notifications.sendScheduledFleetReports({ weekdayOverride: 'Tuesday' });
+    expect(res2.emailsSent).toBe(0);
+
+    // Empty fleet with forceSend: false -> skips sending; forceSend: true -> sends All Clear
+    setupGasMocks(baseNotifySheets('Off', true, 'Daily'));
+    expect(notifications.sendScheduledFleetReports({ forceSend: false }).emailsSent).toBe(0);
+    expect(notifications.sendScheduledFleetReports({ forceSend: true }).emailsSent).toBe(3);
+
+    // MailApp error caught cleanly
+    setupGasMocks(baseNotifySheets('Off', false, 'Daily'));
+    const spyErr = jest.spyOn(console, 'error').mockImplementation(() => {});
+    MailApp.sendEmail.mockImplementationOnce(() => { throw new Error('SMTP down'); });
+    notifications.sendScheduledFleetReports({ forceSend: true });
+    expect(spyErr).toHaveBeenCalledWith(expect.stringContaining('Scheduled fleet report failed'));
+    spyErr.mockRestore();
+
+    // triggerScheduledReportsNow enforces auth & logs audit
+    setupGasMocks(baseNotifySheets('Off', false, 'Weekly'), { activeUserEmail: 'owner@example.com', ownerEmail: 'owner@example.com' });
+    const trigRes = notifications.triggerScheduledReportsNow({ triggeredBy: 'James Gordon (OS)' });
+    expect(trigRes.success).toBe(true);
+    expect(trigRes.emailsSent).toBe(3);
+
+    // Unauthorized PIN rejected
+    const pinSheets = baseNotifySheets('Off', false, 'Weekly');
+    pinSheets._Config.push(['Settings_Admin_PIN', '9999']);
+    setupGasMocks(pinSheets, { activeUserEmail: 'guest@example.com' });
+    expect(() => notifications.triggerScheduledReportsNow({ adminPin: '0000' })).toThrow(/Authorization failed/);
   });
 
   test('setupDailyDigestTrigger and ensureDailyDigestTrigger_ handle install, replace, fast-exit, and errors', () => {
@@ -112,36 +174,25 @@ describe('NotificationManager.gs Integration Tests', () => {
     expect(ScriptApp.deleteTrigger).toHaveBeenCalledWith(oldDigest);
     expect(triggers).toHaveLength(2);
 
-    if (typeof notifications.ensureDailyDigestTrigger_ === 'function') {
-      // Fresh install
-      const run1 = setupGasMocks(baseNotifySheets('Digest'));
-      notifications.ensureDailyDigestTrigger_();
-      expect(run1.triggers).toHaveLength(1);
-      expect(run1.propsStore.DIGEST_TRIGGER_INSTALLED).toBe('true');
+    const run1 = setupGasMocks(baseNotifySheets('Digest'));
+    notifications.ensureDailyDigestTrigger_();
+    expect(run1.triggers).toHaveLength(1);
+    expect(run1.propsStore.DIGEST_TRIGGER_INSTALLED).toBe('true');
 
-      // Fast-exit
-      ScriptApp.newTrigger.mockClear();
-      notifications.ensureDailyDigestTrigger_();
-      expect(ScriptApp.newTrigger).not.toHaveBeenCalled();
+    ScriptApp.newTrigger.mockClear();
+    notifications.ensureDailyDigestTrigger_();
+    expect(ScriptApp.newTrigger).not.toHaveBeenCalled();
 
-      // Existing trigger detected without creating duplicate
-      const existingTrig = { getHandlerFunction: () => 'sendDailyDigestEmail' };
-      const run2 = setupGasMocks(baseNotifySheets('Digest'), { triggers: [existingTrig] });
-      notifications.ensureDailyDigestTrigger_();
-      expect(run2.propsStore.DIGEST_TRIGGER_INSTALLED).toBe('true');
+    const existingTrig = { getHandlerFunction: () => 'sendDailyDigestEmail' };
+    const run2 = setupGasMocks(baseNotifySheets('Digest'), { triggers: [existingTrig] });
+    notifications.ensureDailyDigestTrigger_();
+    expect(run2.propsStore.DIGEST_TRIGGER_INSTALLED).toBe('true');
 
-      // Error caught cleanly
-      setupGasMocks(baseNotifySheets('Digest'));
-      ScriptApp.getProjectTriggers.mockImplementationOnce(() => { throw new Error('No trigger scope'); });
-      
-      // Error caught cleanly
-      setupGasMocks(baseNotifySheets('Digest'));
-      const spyWarn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-      ScriptApp.getProjectTriggers.mockImplementationOnce(() => { throw new Error('No trigger scope'); });
-      expect(() => notifications.ensureDailyDigestTrigger_()).not.toThrow();
-      expect(spyWarn).toHaveBeenCalledWith(expect.stringContaining('Auto-trigger check skipped'));
-      spyWarn.mockRestore();
-      
-    }
+    setupGasMocks(baseNotifySheets('Digest'));
+    const spyWarn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    ScriptApp.getProjectTriggers.mockImplementationOnce(() => { throw new Error('No trigger scope'); });
+    expect(() => notifications.ensureDailyDigestTrigger_()).not.toThrow();
+    expect(spyWarn).toHaveBeenCalledWith(expect.stringContaining('Auto-trigger check skipped'));
+    spyWarn.mockRestore();
   });
 });

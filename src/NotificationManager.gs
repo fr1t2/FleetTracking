@@ -1,7 +1,6 @@
 /**
- * @fileoverview Event-Driven & Scheduled Email Notification Engine
+ * @fileoverview Event-Driven & Scheduled Fleet Notification Engine
  */
-
 
 function getNotificationConfig_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -37,7 +36,14 @@ function getNotificationConfig_() {
     fleetEmails: str('Notify_Fleet_Emails', ''),
     accidentMode: str('Notify_Accident_Mode', 'Off').toLowerCase(),
     accidentEmails: str('Notify_Accident_Emails', ''),
-    digestHour: Math.max(0, Math.min(23, Math.floor(num('Notify_Digest_Hour', 7))))
+    digestHour: Math.max(0, Math.min(23, Math.floor(num('Notify_Digest_Hour', 7)))),
+    scheduled: {
+      pm:     { cadence: str('Sched_PM_Cadence', 'Off').toLowerCase(),     day: str('Sched_PM_Day', 'Monday'),     emails: str('Sched_PM_Emails', '') },
+      clean:  { cadence: str('Sched_Clean_Cadence', 'Off').toLowerCase(),  day: str('Sched_Clean_Day', 'Monday'),  emails: str('Sched_Clean_Emails', '') },
+      expiry: { cadence: str('Sched_Expiry_Cadence', 'Off').toLowerCase(), day: str('Sched_Expiry_Day', 'Monday'), emails: str('Sched_Expiry_Emails', '') },
+      idle:   { cadence: str('Sched_Idle_Cadence', 'Off').toLowerCase(),   day: str('Sched_Idle_Day', 'Monday'),   emails: str('Sched_Idle_Emails', '') },
+      hqAutoSnapshot: str('HQ_Auto_Snapshot', 'TRUE').toLowerCase() !== 'false'
+    }
   };
 }
 
@@ -46,6 +52,15 @@ function parseEmailList_(raw) {
     .split(/[;,]/)
     .map(e => e.trim())
     .filter(e => e && e.includes('@'));
+}
+
+function shouldRunSchedule_(cadence, targetDay, todayWeekday) {
+  const c = String(cadence || 'off').trim().toLowerCase();
+  if (c === 'daily') return true;
+  if (c === 'weekly') {
+    return String(targetDay || 'monday').trim().toLowerCase() === String(todayWeekday || '').trim().toLowerCase();
+  }
+  return false;
 }
 
 function sendImmediateAlert_(category, subject, htmlBody, plainBody) {
@@ -154,7 +169,191 @@ function notifyAccidentEvent(data, accidentId, linkedTicketId) {
 }
 
 /**
+ * Evaluates and dispatches scheduled PM, Cleaning, Expirations, and Idle Rental emails.
+ * Consolidates all due topics into 1 email per recipient. Also updates `_HQ_Snapshot` if enabled.
+ *
+ * @param {Object=} options { forceSend: false, weekdayOverride: '' }
+ * @returns {Object} { emailsSent, snapshotUpdated }
+ */
+function sendScheduledFleetReports(options) {
+  const opts = options || {};
+  const forceSend = !!opts.forceSend;
+  const cfg = getNotificationConfig_();
+  const sched = cfg.scheduled;
+  const now = new Date();
+  const dateLabel = Utilities.formatDate(now, cfg.timezone, 'EEE, MMM d, yyyy');
+  const weekdayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const todayWeekday = opts.weekdayOverride || weekdayNames[now.getDay()];
+
+  let snapshotUpdated = false;
+  let metrics = null;
+
+  if (typeof getMarketFleetMetrics === 'function') {
+    if (sched.hqAutoSnapshot && typeof writeHqSnapshot_ === 'function') {
+      try {
+        metrics = writeHqSnapshot_({ windowDays: 30, includeRetired: false });
+        snapshotUpdated = true;
+      } catch (e) {
+        console.error('HQ snapshot failed: ' + e.message);
+      }
+    }
+    if (!metrics) {
+      metrics = getMarketFleetMetrics({ windowDays: 30, includeRetired: false });
+    }
+  }
+
+  if (!metrics) return { emailsSent: 0, snapshotUpdated: snapshotUpdated };
+
+  const recipientMap = {};
+  const register = (rule, sectionKey) => {
+    const due = forceSend
+      ? (rule.cadence !== 'off')
+      : shouldRunSchedule_(rule.cadence, rule.day, todayWeekday);
+    if (!due) return;
+    parseEmailList_(rule.emails).forEach(email => {
+      const k = email.toLowerCase();
+      if (!recipientMap[k]) recipientMap[k] = { email, sections: new Set() };
+      recipientMap[k].sections.add(sectionKey);
+    });
+  };
+
+  register(sched.pm, 'pm');
+  register(sched.clean, 'clean');
+  register(sched.expiry, 'expiry');
+  register(sched.idle, 'idle');
+
+  const recipients = Object.values(recipientMap);
+  if (recipients.length === 0) return { emailsSent: 0, snapshotUpdated: snapshotUpdated };
+
+  const vehicles = metrics.vehicles || [];
+
+  // 1. PM Due / Overdue (Oil for ICE + Tire Rotation)
+  const pmItems = [];
+  vehicles.forEach(v => {
+    const dueParts = [];
+    if (v.pm.oil.status === 'Overdue' || v.pm.oil.status === 'Due Soon') {
+      dueParts.push(`Oil: <strong>${v.pm.oil.status}</strong> (Due ${v.pm.oil.nextDue})`);
+    }
+    if (v.pm.tireRotation.status === 'Overdue' || v.pm.tireRotation.status === 'Due Soon') {
+      dueParts.push(`Tire Rotation: <strong>${v.pm.tireRotation.status}</strong> (Due ${v.pm.tireRotation.nextDue})`);
+    }
+    if (dueParts.length > 0) {
+      pmItems.push(`<li><strong>${v.cleanName} (${v.rentalId})</strong> [${v.powertrain}] — ${dueParts.join(' | ')}</li>`);
+    }
+  });
+
+  // 2. Cleaning & Detailing Schedule
+  const cleanItems = vehicles
+    .filter(v => ['Overdue', 'Due Soon', 'Not Logged'].includes(v.pm.cleaning.status))
+    .map(v => `<li><strong>${v.cleanName} (${v.rentalId})</strong> — Last Cleaned: ${v.pm.cleaning.lastDate} (<strong>${v.pm.cleaning.status}</strong>)</li>`);
+
+  // 3. Expiring Plates & Leases (<= 30 days)
+  const expiryItems = [];
+  vehicles.forEach(v => {
+    const expParts = [];
+    if (v.plateExpiringSoon) expParts.push(`Plate expires <strong>${v.plateExpDate}</strong> (${v.plateDaysLeft}d)`);
+    if (v.contractExpiringSoon) expParts.push(`Lease/Contract ends <strong>${v.contractEndDate}</strong> (${v.contractDaysLeft}d)`);
+    if (expParts.length > 0) {
+      expiryItems.push(`<li><strong>${v.cleanName} (${v.rentalId})</strong> [${v.ownershipType} / ${v.agency}] — ${expParts.join(' | ')}</li>`);
+    }
+  });
+
+  // 4. Idle Rentals (<30% util) & Repeat Issues (>=3 tickets/90d)
+  const idleItems = [];
+  vehicles.forEach(v => {
+    const flagParts = [];
+    if (v.idleRentalFlag) flagParts.push(`Idle Rental: <strong>${v.utilizationPct}% util</strong> (${v.shiftsCount} shifts / 30d)`);
+    if (v.lemonFlag) flagParts.push(`Repeat Issues: <strong>${v.tickets90d} tickets in 90d</strong>`);
+    if (flagParts.length > 0) {
+      idleItems.push(`<li><strong>${v.cleanName} (${v.rentalId})</strong> [${v.agency}] — ${flagParts.join(' | ')}</li>`);
+    }
+  });
+
+  let emailsSent = 0;
+
+  recipients.forEach(rec => {
+    const blocks = [];
+    let actionableCount = 0;
+
+    if (rec.sections.has('pm')) {
+      actionableCount += pmItems.length;
+      blocks.push(`
+        <h3 style="margin:14px 0 6px; color:#00B8CC;">🔧 Preventive Maintenance Due / Overdue (${pmItems.length})</h3>
+        ${pmItems.length ? `<ul style="margin:0; padding-left:18px;">${pmItems.join('')}</ul>` : '<p style="margin:0; color:#5f6368;">All tracked vehicles are current on oil &amp; tire rotations.</p>'}
+      `);
+    }
+    if (rec.sections.has('clean')) {
+      actionableCount += cleanItems.length;
+      blocks.push(`
+        <h3 style="margin:14px 0 6px; color:#00B8CC;">🧼 Cleaning &amp; Detailing Schedule (${cleanItems.length})</h3>
+        ${cleanItems.length ? `<ul style="margin:0; padding-left:18px;">${cleanItems.join('')}</ul>` : '<p style="margin:0; color:#5f6368;">All active vehicles are clean and within schedule.</p>'}
+      `);
+    }
+    if (rec.sections.has('expiry')) {
+      actionableCount += expiryItems.length;
+      blocks.push(`
+        <h3 style="margin:14px 0 6px; color:#FF3B30;">⏰ Expiring Plates &amp; Contracts ≤ 30 Days (${expiryItems.length})</h3>
+        ${expiryItems.length ? `<ul style="margin:0; padding-left:18px;">${expiryItems.join('')}</ul>` : '<p style="margin:0; color:#5f6368;">No plates or contracts expiring in the next 30 days.</p>'}
+      `);
+    }
+    if (rec.sections.has('idle')) {
+      actionableCount += idleItems.length;
+      blocks.push(`
+        <h3 style="margin:14px 0 6px; color:#d97706;">💸 Idle Rentals &amp; Repeat-Issue Radar (${idleItems.length})</h3>
+        ${idleItems.length ? `<ul style="margin:0; padding-left:18px;">${idleItems.join('')}</ul>` : '<p style="margin:0; color:#5f6368;">No underutilized rentals or repeat-issue vehicles flagged.</p>'}
+      `);
+    }
+
+    if (actionableCount === 0 && !forceSend) return;
+
+    const s = metrics.summary;
+    const htmlBody = `
+      <div style="font-family:Arial,sans-serif; max-width:620px; color:#202124;">
+        <h2 style="margin:0 0 4px;">${cfg.marketName} — Scheduled Fleet Action Report</h2>
+        <div style="font-size:12px; color:#5f6368; margin-bottom:10px;">
+          ${dateLabel} • Active Fleet: ${s.activeFleet} • Health: ${s.fleetHealthPct}% • 30d Util: ${s.avgUtilizationPct}% • PM Compliance: ${s.pmCompliancePct}%
+        </div>
+        <hr style="border:0; border-top:1px solid #e0e0e0;">
+        ${blocks.join('')}
+      </div>`;
+
+    try {
+      MailApp.sendEmail({
+        to: rec.email,
+        subject: `[${cfg.marketName}] Scheduled Fleet Report (${actionableCount} item${actionableCount === 1 ? '' : 's'}) — ${dateLabel}`,
+        body: 'View this email in an HTML-capable client for your scheduled VEO fleet action report.',
+        htmlBody: htmlBody
+      });
+      emailsSent += 1;
+    } catch (err) {
+      console.error('Scheduled fleet report failed for ' + rec.email + ': ' + err.message);
+    }
+  });
+
+  return { emailsSent: emailsSent, snapshotUpdated: snapshotUpdated };
+}
+
+/**
+ * Admin RPC: Manually run all enabled scheduled fleet alerts immediately (with forceSend).
+ */
+function triggerScheduledReportsNow(payload) {
+  if (typeof checkSettingsAuth_ === 'function') {
+    const auth = checkSettingsAuth_(payload && payload.adminPin);
+    if (!auth.authorized) {
+      throw new Error('Authorization failed. Valid Sheet Editor access or Admin PIN is required.');
+    }
+  }
+  const res = sendScheduledFleetReports({ forceSend: true });
+  if (typeof logAudit === 'function') {
+    const actor = (payload && payload.triggeredBy) || Session.getActiveUser().getEmail() || 'Admin';
+    logAudit('MANUAL_SCHEDULE_RUN', 'Notifications', 'Scheduled', `By: ${actor} | Emails Sent: ${res.emailsSent} | HQ Snapshot: ${res.snapshotUpdated}`);
+  }
+  return { success: true, emailsSent: res.emailsSent, snapshotUpdated: res.snapshotUpdated };
+}
+
+/**
  * Scheduled Daily Digest — combines enabled categories per recipient so each person gets 1 email.
+ * Also runs sendScheduledFleetReports() for PM, Cleaning, Expirations, Idle Rentals & HQ Snapshot.
  */
 function sendDailyDigestEmail() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -167,111 +366,106 @@ function sendDailyDigestEmail() {
   const wantFleet    = (cfg.fleetMode === 'digest' || cfg.fleetMode === 'both');
   const wantAccident = (cfg.accidentMode === 'digest' || cfg.accidentMode === 'both');
 
-  if (!wantService && !wantFleet && !wantAccident) return;
-
-  // Map each recipient email to the sections they subscribe to
-  const recipientMap = {};
-  const register = (rawEmails, section) => {
-    parseEmailList_(rawEmails).forEach(email => {
-      const key = email.toLowerCase();
-      if (!recipientMap[key]) recipientMap[key] = { email, sections: new Set() };
-      recipientMap[key].sections.add(section);
-    });
-  };
-  if (wantService)  register(cfg.serviceEmails, 'service');
-  if (wantFleet)    register(cfg.fleetEmails, 'fleet');
-  if (wantAccident) register(cfg.accidentEmails, 'accident');
-
-  const recipients = Object.values(recipientMap);
-  if (recipients.length === 0) return;
-
-  // Gather Open Service Tickets & OOS Vans
-  const openTickets = [];
-  const iSheet = ss.getSheetByName('Incidents_Service');
-  if (iSheet && iSheet.getLastRow() > 1) {
-    const iData = iSheet.getDataRange().getValues();
-    for (let i = 1; i < iData.length; i++) {
-      const r = iData[i];
-      if (!r[0] || String(r[9] || '').trim() !== '') continue;
-      openTickets.push(`<li><strong>${r[2]} (${r[3]})</strong> [${r[13] || 'Minor'}]: ${r[4]} — ${r[7] || r[5]}</li>`);
-    }
-  }
-
-  // Gather Fleet Changes (last 24h from Audit_Log)
-  const fleetChanges = [];
-  const aSheet = ss.getSheetByName('Audit_Log');
-  if (aSheet && aSheet.getLastRow() > 1) {
-    const aData = aSheet.getDataRange().getValues();
-    for (let i = aData.length - 1; i >= 1; i--) {
-      const r = aData[i];
-      const ts = r[1] instanceof Date ? r[1].getTime() : 0;
-      if (ts < cutoffMs) continue;
-      const act = String(r[3] || '').trim();
-      if (['ADD_VEHICLE', 'RETIRE_VEHICLE', 'UNRETIRE_VEHICLE'].includes(act)) {
-        fleetChanges.push(`<li><strong>${act.replace('_', ' ')}</strong> — ${r[5]}: ${r[6]}</li>`);
-      }
-    }
-  }
-
-  // Gather Accidents (last 24h from Accidents_Log)
-  const recentAccidents = [];
-  const accSheet = ss.getSheetByName('Accidents_Log');
-  if (accSheet && accSheet.getLastRow() > 1) {
-    const accData = accSheet.getDataRange().getValues();
-    for (let i = accData.length - 1; i >= 1; i--) {
-      const r = accData[i];
-      const ts = r[11] instanceof Date ? r[11].getTime() : (r[1] instanceof Date ? r[1].getTime() : 0);
-      if (ts < cutoffMs) continue;
-      recentAccidents.push(`<li><strong>${r[2]} (${r[3]})</strong> — Driver: ${r[4]} | Damage: ${r[7]} | Report: ${r[5]} ${r[6] || ''}</li>`);
-    }
-  }
-
-  // Send 1 tailored digest per recipient
-  recipients.forEach(rec => {
-    const blocks = [];
-    if (rec.sections.has('service')) {
-      blocks.push(`
-        <h3 style="margin:14px 0 6px; color:#00B8CC;">🔧 Open Service Tickets (${openTickets.length})</h3>
-        ${openTickets.length ? `<ul style="margin:0; padding-left:18px;">${openTickets.join('')}</ul>` : '<p style="margin:0; color:#5f6368;">No open service tickets.</p>'}
-      `);
-    }
-    if (rec.sections.has('fleet')) {
-      blocks.push(`
-        <h3 style="margin:14px 0 6px; color:#00B8CC;">🚐 Fleet Additions &amp; Retirements (Last 24h: ${fleetChanges.length})</h3>
-        ${fleetChanges.length ? `<ul style="margin:0; padding-left:18px;">${fleetChanges.join('')}</ul>` : '<p style="margin:0; color:#5f6368;">No vehicles added or retired in the last 24 hours.</p>'}
-      `);
-    }
-    if (rec.sections.has('accident')) {
-      blocks.push(`
-        <h3 style="margin:14px 0 6px; color:#FF3B30;">🚨 Accidents Reported (Last 24h: ${recentAccidents.length})</h3>
-        ${recentAccidents.length ? `<ul style="margin:0; padding-left:18px;">${recentAccidents.join('')}</ul>` : '<p style="margin:0; color:#5f6368;">No accidents reported in the last 24 hours.</p>'}
-      `);
-    }
-
-    const htmlBody = `
-      <div style="font-family:Arial,sans-serif; max-width:600px; color:#202124;">
-        <h2 style="margin:0 0 4px;">${cfg.marketName} — Daily Operations Digest</h2>
-        <div style="font-size:12px; color:#5f6368; margin-bottom:12px;">${dateLabel} (${cfg.timezone})</div>
-        <hr style="border:0; border-top:1px solid #e0e0e0;">
-        ${blocks.join('')}
-      </div>`;
-
-    try {
-      MailApp.sendEmail({
-        to: rec.email,
-        subject: `[${cfg.marketName}] Daily Fleet Digest — ${dateLabel}`,
-        body: 'View this email in an HTML-capable client for the full daily fleet digest.',
-        htmlBody: htmlBody
+  if (wantService || wantFleet || wantAccident) {
+    const recipientMap = {};
+    const register = (rawEmails, section) => {
+      parseEmailList_(rawEmails).forEach(email => {
+        const key = email.toLowerCase();
+        if (!recipientMap[key]) recipientMap[key] = { email, sections: new Set() };
+        recipientMap[key].sections.add(section);
       });
-    } catch (err) {
-      console.error('Digest failed for ' + rec.email + ': ' + err.message);
+    };
+    if (wantService)  register(cfg.serviceEmails, 'service');
+    if (wantFleet)    register(cfg.fleetEmails, 'fleet');
+    if (wantAccident) register(cfg.accidentEmails, 'accident');
+
+    const recipients = Object.values(recipientMap);
+    if (recipients.length > 0) {
+      const openTickets = [];
+      const iSheet = ss.getSheetByName('Incidents_Service');
+      if (iSheet && iSheet.getLastRow() > 1) {
+        const iData = iSheet.getDataRange().getValues();
+        for (let i = 1; i < iData.length; i++) {
+          const r = iData[i];
+          if (!r[0] || String(r[9] || '').trim() !== '') continue;
+          openTickets.push(`<li><strong>${r[2]} (${r[3]})</strong> [${r[13] || 'Minor'}]: ${r[4]} — ${r[7] || r[5]}</li>`);
+        }
+      }
+
+      const fleetChanges = [];
+      const aSheet = ss.getSheetByName('Audit_Log');
+      if (aSheet && aSheet.getLastRow() > 1) {
+        const aData = aSheet.getDataRange().getValues();
+        for (let i = aData.length - 1; i >= 1; i--) {
+          const r = aData[i];
+          const ts = r[1] instanceof Date ? r[1].getTime() : 0;
+          if (ts < cutoffMs) continue;
+          const act = String(r[3] || '').trim();
+          if (['ADD_VEHICLE', 'RETIRE_VEHICLE', 'UNRETIRE_VEHICLE'].includes(act)) {
+            fleetChanges.push(`<li><strong>${act.replace('_', ' ')}</strong> — ${r[5]}: ${r[6]}</li>`);
+          }
+        }
+      }
+
+      const recentAccidents = [];
+      const accSheet = ss.getSheetByName('Accidents_Log');
+      if (accSheet && accSheet.getLastRow() > 1) {
+        const accData = accSheet.getDataRange().getValues();
+        for (let i = accData.length - 1; i >= 1; i--) {
+          const r = accData[i];
+          const ts = r[11] instanceof Date ? r[11].getTime() : (r[1] instanceof Date ? r[1].getTime() : 0);
+          if (ts < cutoffMs) continue;
+          recentAccidents.push(`<li><strong>${r[2]} (${r[3]})</strong> — Driver: ${r[4]} | Damage: ${r[7]} | Report: ${r[5]} ${r[6] || ''}</li>`);
+        }
+      }
+
+      recipients.forEach(rec => {
+        const blocks = [];
+        if (rec.sections.has('service')) {
+          blocks.push(`
+            <h3 style="margin:14px 0 6px; color:#00B8CC;">🔧 Open Service Tickets (${openTickets.length})</h3>
+            ${openTickets.length ? `<ul style="margin:0; padding-left:18px;">${openTickets.join('')}</ul>` : '<p style="margin:0; color:#5f6368;">No open service tickets.</p>'}
+          `);
+        }
+        if (rec.sections.has('fleet')) {
+          blocks.push(`
+            <h3 style="margin:14px 0 6px; color:#00B8CC;">🚐 Fleet Additions &amp; Retirements (Last 24h: ${fleetChanges.length})</h3>
+            ${fleetChanges.length ? `<ul style="margin:0; padding-left:18px;">${fleetChanges.join('')}</ul>` : '<p style="margin:0; color:#5f6368;">No vehicles added or retired in the last 24 hours.</p>'}
+          `);
+        }
+        if (rec.sections.has('accident')) {
+          blocks.push(`
+            <h3 style="margin:14px 0 6px; color:#FF3B30;">🚨 Accidents Reported (Last 24h: ${recentAccidents.length})</h3>
+            ${recentAccidents.length ? `<ul style="margin:0; padding-left:18px;">${recentAccidents.join('')}</ul>` : '<p style="margin:0; color:#5f6368;">No accidents reported in the last 24 hours.</p>'}
+          `);
+        }
+
+        const htmlBody = `
+          <div style="font-family:Arial,sans-serif; max-width:600px; color:#202124;">
+            <h2 style="margin:0 0 4px;">${cfg.marketName} — Daily Operations Digest</h2>
+            <div style="font-size:12px; color:#5f6368; margin-bottom:12px;">${dateLabel} (${cfg.timezone})</div>
+            <hr style="border:0; border-top:1px solid #e0e0e0;">
+            ${blocks.join('')}
+          </div>`;
+
+        try {
+          MailApp.sendEmail({
+            to: rec.email,
+            subject: `[${cfg.marketName}] Daily Fleet Digest — ${dateLabel}`,
+            body: 'View this email in an HTML-capable client for the full daily fleet digest.',
+            htmlBody: htmlBody
+          });
+        } catch (err) {
+          console.error('Digest failed for ' + rec.email + ': ' + err.message);
+        }
+      });
     }
-  });
+  }
+
+  // Run scheduled PM, Cleaning, Expirations, Idle Rentals & HQ Snapshot
+  sendScheduledFleetReports({ forceSend: false });
 }
 
-/**
- * Run once (or from Settings) to install/update the daily digest time-driven trigger.
- */
 function setupDailyDigestTrigger() {
   const cfg = getNotificationConfig_();
   ScriptApp.getProjectTriggers().forEach(t => {
@@ -294,13 +488,8 @@ function ensureDailyDigestTrigger_() {
   try {
     const props = PropertiesService.getScriptProperties();
     if (props.getProperty('DIGEST_TRIGGER_INSTALLED') === 'true') return;
-
-    const exists = ScriptApp.getProjectTriggers().some(
-      t => t.getHandlerFunction() === 'sendDailyDigestEmail'
-    );
-    if (!exists) {
-      setupDailyDigestTrigger();
-    }
+    const exists = ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'sendDailyDigestEmail');
+    if (!exists) setupDailyDigestTrigger();
     props.setProperty('DIGEST_TRIGGER_INSTALLED', 'true');
   } catch (e) {
     console.warn('Auto-trigger check skipped: ' + e.message);
@@ -310,8 +499,9 @@ function ensureDailyDigestTrigger_() {
 /* istanbul ignore next */
 if (typeof module !== 'undefined') {
   module.exports = {
-    getNotificationConfig_, parseEmailList_, sendImmediateAlert_,
+    getNotificationConfig_, parseEmailList_, shouldRunSchedule_, sendImmediateAlert_,
     notifyServiceEvent, notifyFleetEvent, notifyAccidentEvent,
+    sendScheduledFleetReports, triggerScheduledReportsNow,
     sendDailyDigestEmail, setupDailyDigestTrigger, ensureDailyDigestTrigger_
   };
 }
