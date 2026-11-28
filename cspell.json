@@ -287,6 +287,8 @@
     "rollup",
     "rollups",
     "sched",
+    "Funcs",
+    "Stmts",
     "uncov"
   ],
   "ignoreRegExpList": [
