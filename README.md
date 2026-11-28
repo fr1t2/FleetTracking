@@ -2,7 +2,7 @@
 
 A zero-license-fee, multi-market fleet operations and dispatch web application built on **Google Apps Script + Google Sheets**, managed via **GitHub Actions + `clasp`**, and guarded by automated **ESLint, CSpell, Prettier, and Jest** quality gates.
 
-> **Full Documentation Portal:** Browse the searchable documentation in [`docs/`](./docs/README.md) or host it live via **GitHub Pages** (see [GitHub Pages Setup](./docs/github-pages-setup.md)).
+> **Full Documentation Portal:** Browse the [searchable documentation](https://fr1t2.github.io/FleetTracking/)).
 
 ---
 
