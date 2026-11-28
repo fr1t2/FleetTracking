@@ -3303,9 +3303,13 @@
     };
 
     function loadData(silent = false) {
-      if (isLoadingData) return;
+      const isSilent = (silent === true);
+      if (isLoadingData) {
+        if (!isSilent) window._reloadAfterCurrentLoad = true;
+        return;
+      }
       isLoadingData = true;
-      if (!silent) setWorking(true, 'Syncing fleet data...');
+      if (!isSilent) setWorking(true, 'Syncing fleet data...');
 
       google.script.run
         .withSuccessHandler(state => {
@@ -3327,11 +3331,17 @@
             if (document.getElementById('tech-roster-modal')?.open) renderTechRoster();
 
             isLoadingData = false;
-            if (!silent) setWorking(false);
+            if (window._reloadAfterCurrentLoad) {
+              window._reloadAfterCurrentLoad = false;
+              loadData(false);
+              return;
+            }
+            if (!isSilent) setWorking(false);
         })
         .withFailureHandler(err => {
             isLoadingData = false;
-            if (!silent) {
+            window._reloadAfterCurrentLoad = false;
+            if (!isSilent) {
               setWorking(false);
               showAppAlert("Error loading data: " + err.message);
             }
