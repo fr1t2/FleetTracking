@@ -226,6 +226,9 @@ function setupGasMocks(initialSheets = {}, options = {}) {
     XFrameOptionsMode: { ALLOWALL: 'ALLOWALL' },
     createTemplateFromFile: jest.fn(() => ({
       evaluate: jest.fn(() => mockHtmlOutput)
+    })),
+    createHtmlOutputFromFile: jest.fn((filename) => ({
+      getContent: jest.fn(() => `<!-- included:${filename} -->`)
     }))
   };
 

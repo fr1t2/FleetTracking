@@ -1,0 +1,734 @@
+  <!-- TECH ROSTER HUB MODAL -->
+  <dialog id="tech-roster-modal" style="max-width: 900px; z-index: 1001;">
+    <div class="modal-head">
+      <span>👥 Tech Roster Hub</span>
+      <div class="modal-head-right">
+          <button type="button" class="help-btn" onclick="openHelpModal('tech-roster')" title="Help">?</button>
+          <button onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      </div>
+    </div>
+    <div style="padding: 24px;">
+       <div style="display:flex; justify-content:space-between; margin-bottom:20px; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <input type="text" id="tr-search" placeholder="🔍 Search tech..." class="form-control" style="width:230px; margin:0;" onkeyup="renderTechRoster()" />
+            <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:var(--text-muted); cursor:pointer; white-space:nowrap;">
+              <input type="checkbox" id="tr-show-inactive" onchange="renderTechRoster()"> Show Inactive
+            </label>
+          </div>
+          <button class="btn btn-primary" onclick="openEditTechModal('')">➕ Add New Tech</button>
+       </div>
+       <div id="tr-grid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:16px; max-height:60vh; overflow-y:auto; padding-right:8px;"></div>
+    </div>
+  </dialog>
+
+  <!-- EDIT TECH PROFILE MODAL -->
+  <dialog id="edit-tech-modal" style="max-width: 600px; z-index: 1002;">
+    <div class="modal-head">
+        <span>⚙️ Edit Tech Profile</span>
+        <div class="modal-head-right">
+            <button type="button" class="help-btn" onclick="openHelpModal('tech-edit')" title="Help">?</button>
+            <button onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+        </div>
+    </div>
+    <div style="padding: 24px;">
+      <div id="et-daily-attendance-bar" style="background:var(--bg-modal-head); border:1px solid var(--border-color); border-radius:8px; padding:12px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <span id="et-attendance-label" style="font-size:12px; font-weight:700; color:var(--text-muted);">Today's Attendance: Active</span>
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="et-btn-sick" class="btn btn-danger" style="padding:6px 10px; font-size:11px;" onclick="markTechAbsentFromProfile('Sick')">🤢 Sick Today</button>
+          <button type="button" id="et-btn-ncns" class="btn btn-danger" style="padding:6px 10px; font-size:11px;" onclick="markTechAbsentFromProfile('NCNS')">🚨 NCNS Today</button>
+          <button type="button" id="et-btn-revert" class="btn btn-success" style="padding:6px 10px; font-size:11px; display:none;" onclick="revertTechAbsentFromProfile()">↩️ Revert Call-Off</button>
+        </div>
+      </div>
+      <form onsubmit="submitEditTech(event)">
+        <input type="hidden" id="et_orig_name">
+        <div class="row">
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Name *</label>
+            <input type="text" id="et_name" class="form-control" required>
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Phone</label>
+            <input type="text" id="et_phone" class="form-control">
+          </div>
+        </div>
+        <div class="row">
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">HR Status</label>
+            <input type="text" id="et_hr" class="form-control" placeholder="e.g. Active">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Current Status</label>
+            <select id="et_status" class="form-control">
+              <option value="Available">🟢 Available</option>
+              <option value="Off-Duty">⚪ Off-Duty</option>
+              <option value="Inactive">⛔ Inactive / Terminated</option>
+              <option value="Sick">🤢 Sick (OOS)</option>
+              <option value="NCNS">🚨 NCNS (OOS)</option>
+              <option value="PTO">🌴 PTO (Scheduled)</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Shift</label>
+            <input type="text" id="et_shift" class="form-control" placeholder="e.g. 1st, 2nd, 3rd">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Start Time</label>
+            <input type="time" id="et_start" class="form-control">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">End Time</label>
+            <input type="time" id="et_end" class="form-control">
+          </div>
+        </div>
+        
+        <div class="form-group">
+            <label style="font-size:12px; font-weight:700;">Work Days</label>
+            <input type="text" id="et_days" class="form-control" placeholder="e.g. Mon-Fri">
+        </div>
+        
+        <div style="background:var(--bg-modal-head); padding:16px; border-radius:8px; border:1px solid var(--border-color); margin-bottom:16px;">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+            <label style="font-size:13px; font-weight:600;"><input type="checkbox" id="et_test"> ✅ Passed Drive Test</label>
+            <label style="font-size:13px; font-weight:600;"><input type="checkbox" id="et_gofast"> ⚡ Go-Fast Tech</label>
+            <label style="font-size:13px; font-weight:600;"><input type="checkbox" id="et_coast"> 💳 Coast Fuel Card</label>
+            <label style="font-size:13px; font-weight:600;"><input type="checkbox" id="et_evgo"> 🔋 EVGo Enabled</label>
+            <label style="font-size:13px; font-weight:600;"><input type="checkbox" id="et_trainer"> 🎓 Trainer</label>
+          </div>
+          <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border-color); display:flex; flex-direction:column; gap:8px;">
+             <button type="button" class="btn btn-outline" style="width:100%; text-align:left; display:flex; justify-content:space-between; align-items:center;" onclick="openRestrictionManager()">
+                <span id="et_restricted_display" style="font-size:13px; font-weight:700; color:var(--oos);">🛑 Manage Driving Restriction</span>
+                <span>⚙️</span>
+             </button>
+             <button type="button" class="btn btn-outline" style="width:100%; text-align:left; display:flex; justify-content:space-between; align-items:center;" onclick="openSamsaraManager()">
+                <span id="et_samsara_display" style="font-size:13px; font-weight:700; color:var(--warning);">🚨 Manage Samsara Violations</span>
+                <span>⚙️</span>
+             </button>
+          </div>
+        </div>
+        
+        <input type="hidden" id="et_restricted">
+        <input type="hidden" id="et_samsara">
+        
+        <div class="form-group">
+            <label style="font-size:12px; font-weight:700;">Admin Notes / Flag Status</label>
+            <input type="text" id="et_notes" class="form-control" placeholder="e.g. Needs retraining, reliable...">
+        </div>
+        <div class="form-group">
+            <label style="font-size:12px; font-weight:700;">Flagged Issue (Optional)</label>
+            <input type="text" id="et_flag" class="form-control" placeholder="e.g. Speeding 10/12">
+        </div>
+        
+        <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none; justify-content: space-between; align-items: center;">
+          <button id="et-btn-deactivate" class="btn btn-danger" type="button" style="display:none; padding:8px 12px; font-size:12px;" onclick="promptDeactivateTech()">🚫 Deactivate / Terminate</button>
+          <div style="display:flex; gap:10px; margin-left:auto;">
+            <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+            <button class="btn btn-primary" type="submit">Save Profile</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- FLEET MANAGEMENT HUB MODAL -->
+  <dialog id="manage-fleet-modal" style="max-width: 780px; z-index: 1001;">
+    <div class="modal-head">
+      <span>🚐 Fleet Roster Hub</span>
+      <div class="modal-head-right">        
+          <button type="button" class="help-btn" onclick="openHelpModal('fleet-hub')" title="Help">?</button>
+          <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      </div>      
+    </div>
+    <div style="padding: 20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="mf-search" class="form-control" placeholder="🔍 Search van..." style="width:200px; margin:0;" onkeyup="renderFleetHub()">
+          <span id="mf-health-pill" class="kpi-pill kpi-pill-ok" title="Fleet Health Score">❤️ Health: --%</span>
+          <label style="display:flex; align-items:center; gap:5px; font-size:12px; font-weight:700; color:var(--text-muted); cursor:pointer; white-space:nowrap;">
+            <input type="checkbox" id="mf-show-retired" onchange="renderFleetHub()"> Show Retired
+          </label>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline" style="padding:8px 10px; font-size:12px;" onclick="openLogService('', '')">🔧 Log Service</button>
+          <button type="button" class="btn btn-outline" style="padding:8px 10px; font-size:12px; color:var(--oos); border-color:var(--oos);" onclick="openLogAccident('', '')">🚨 Accident</button>
+          <button type="button" class="btn btn-primary" style="padding:8px 12px; font-size:12px;" onclick="openAddVanModal()">➕ Add New Van</button>
+        </div>
+      </div>
+
+      <div style="max-height: 60vh; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 8px;">
+        <table style="width:100%; border-collapse:collapse; table-layout:fixed;">
+          <tbody id="mf-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- FLEET VAN ACTION PROMPT MODAL -->
+  <dialog id="fleet-van-action-modal" style="max-width: 400px; z-index: 1002;">
+    <div class="modal-head">
+      <span id="fva-title">🚐 Van Options</span>
+      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+    </div>
+    <div style="padding: 24px; display:flex; flex-direction:column; gap:12px;">
+      <input type="hidden" id="fva-rental-id">
+      <div id="fva-meta" style="font-size:12px; color:var(--text-muted); margin-bottom:4px;"></div>
+
+      <button type="button" class="btn btn-primary" style="width:100%;" onclick="fleetActionEdit()">✏️ Update Van Details</button>
+      <button type="button" id="fva-service-btn" class="btn btn-outline" style="width:100%;" onclick="fleetActionService()">🔧 Log Service Ticket</button>
+      <button type="button" id="fva-accident-btn" class="btn btn-outline" style="width:100%; color:var(--oos); border-color:var(--oos);" onclick="fleetActionAccident()">🚨 Report Accident</button>
+      <button type="button" id="fva-retire-btn" class="btn btn-danger" style="width:100%;" onclick="fleetActionRetire()">🛑 Retire Vehicle</button>
+      <button type="button" id="fva-unretire-btn" class="btn btn-success" style="width:100%; display:none;" onclick="fleetActionUnretire()">🔄 Bring Back to Service</button>
+      <button type="button" class="btn btn-outline" style="width:100%;" onclick="closeCurrentModal(); openAddVanModal();">➕ Add New Van</button>
+
+      <div class="dlg-footer" style="padding: 12px 0 0 0; background: transparent; border-top: none;">
+        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ADD VAN MODAL -->
+  <dialog id="add-van-modal" style="max-width: 600px; z-index: 1002;">
+    <div class="modal-head">
+        <span>➕ Add New Van</span>
+        <div class="modal-head-right">
+            <button type="button" class="help-btn" onclick="openHelpModal('van-add')" title="Help">?</button>
+            <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+        </div>
+    </div>
+    <div style="padding: 24px;">
+      <form onsubmit="submitAddVan(event)">
+        <div class="row">
+            <div class="col form-group">
+                <label style="font-size:12px; font-weight:700;">Van Name *</label>
+                <input type="text" id="av_name" class="form-control" required>
+            </div>
+            <div class="col form-group">
+                <label style="font-size:12px; font-weight:700;">Van ID *</label>
+                <input type="text" id="av_rental" class="form-control" required>
+            </div>
+        </div>
+        <div class="row">
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Owner (Agency)</label>
+            <select id="av_owner" class="form-control"></select>
+          </div>
+          <div class="col form-group">
+              <label style="font-size:12px; font-weight:700;">Make & Model</label>
+              <input type="text" id="av_model" class="form-control">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Vehicle Type</label>
+            <select id="av_type" class="form-control"></select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col form-group">
+              <label style="font-size:12px; font-weight:700;">VIN</label>
+              <input type="text" id="av_vin" class="form-control">
+          </div>
+          <div class="col form-group">
+              <label style="font-size:12px; font-weight:700;">License Plate *</label>
+              <input type="text" id="av_plate" class="form-control" required>
+          </div>
+          <div class="col form-group">
+              <label style="font-size:12px; font-weight:700;">Plate Expiration</label>
+              <input type="date" id="av_plate_exp" class="form-control">
+          </div>
+        </div>
+        <div class="row">
+          <div class="col form-group">
+              <label style="font-size:12px; font-weight:700;">Samsara Serial #</label>
+              <input type="text" id="av_samsara" class="form-control">
+          </div>
+          <div class="col form-group">
+              <label style="font-size:12px; font-weight:700;">Samsara Link</label>
+              <input type="text" id="av_sam_link" class="form-control">
+          </div>
+          <div class="col form-group">
+              <label style="font-size:12px; font-weight:700;">Coast Enrolled</label>
+             <select id="av_coast" class="form-control">
+                 <option value="Yes">Yes</option>
+                 <option value="No" selected>No</option>
+             </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Last Oil Date</label>
+            <input type="date" id="av_oil_date" class="form-control">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Last Oil Miles</label>
+            <input type="number" id="av_oil_miles" class="form-control" placeholder="e.g. 45000">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Last Tires Date</label>
+            <input type="date" id="av_tires_date" class="form-control">
+          </div>
+        </div>
+        <div class="form-group">
+            <label style="font-size:12px; font-weight:700;">Notes</label>
+            <input type="text" id="av_notes" class="form-control" placeholder="e.g. Inverter, Shelving, Dents...">
+        </div>
+        
+        <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
+          <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Van</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- DECOMMISSION MODAL -->
+  <dialog id="decom-van-modal" style="max-width: 450px; z-index: 1002;">
+    <div class="modal-head" style="color:var(--danger)">
+        <span>🛑 Retire Vehicle</span>
+        <div class="modal-head-right">
+            <button type="button" class="help-btn" onclick="openHelpModal('retire-van')" title="Help">?</button>
+        </div>
+    </div>
+    <div style="padding: 24px;">
+      <div class="form-group">
+        <label style="font-size:12px; font-weight:700;">Select Vehicle *</label>
+        <select id="dec_van" class="form-control" required></select>
+      </div>
+      
+      <label style="font-size:12px; font-weight:700; margin-bottom:8px; display:block;">Retirement Checklist</label>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom:16px;">
+        <label style="display:flex; align-items:center; gap:6px; font-size:13px;"><input type="checkbox" id="dec_chk_sam"> Samsara Removed</label>
+        <label style="display:flex; align-items:center; gap:6px; font-size:13px;"><input type="checkbox" id="dec_chk_assets"> Assets Removed</label>
+        <label style="display:flex; align-items:center; gap:6px; font-size:13px;"><input type="checkbox" id="dec_chk_ops"> Fleet Ops Notified</label>
+        <label style="display:flex; align-items:center; gap:6px; font-size:13px;"><input type="checkbox" id="dec_chk_clean"> Cleaned</label>
+      </div>
+
+      <div class="form-group">
+        <label style="font-size:12px; font-weight:700;">Reason for Retirement *</label>
+        <textarea id="dec_reason" class="form-control" rows="2" placeholder="e.g. Lease expired, totaled..."></textarea>
+      </div>
+      
+      <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
+        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+        <button class="btn btn-danger" type="button" onclick="submitDecomVan()">Retire Vehicle</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- UN-RETIRE / VERIFY VEHICLE MODAL -->
+  <dialog id="unretire-van-modal" style="max-width: 640px; z-index: 1003;">
+    <div class="modal-head" style="color:var(--ready)">
+      <span>🔄 Verify Details &amp; Bring Back to Service</span>
+      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+    </div>
+    <div style="padding: 24px; max-height: 75vh; overflow-y: auto;">
+      <p style="font-size:13px; color:var(--text-muted); margin-top:0;">Verify that all previous vehicle specifications are still accurate and update any changed details before returning this van to the warehouse.</p>
+      <form onsubmit="submitUnretireVan(event)">
+        <input type="hidden" id="ur_rental_id">
+
+        <div class="row">
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Van Name *</label>
+            <input type="text" id="ur_name" class="form-control" required>
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Van ID (Read-Only)</label>
+            <input type="text" id="ur_rental_display" class="form-control" disabled style="background:var(--bg-modal-head); color:var(--text-muted);">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Service / Contract #</label>
+            <input type="text" id="ur_service_num" class="form-control" placeholder="e.g. SV-001">
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Owner (Agency)</label>
+            <select id="ur_owner" class="form-control"></select>
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Make &amp; Model</label>
+            <input type="text" id="ur_model" class="form-control">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Vehicle Type</label>
+            <select id="ur_type" class="form-control"></select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">VIN</label>
+            <input type="text" id="ur_vin" class="form-control">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">License Plate *</label>
+            <input type="text" id="ur_plate" class="form-control" required>
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Plate Expiration</label>
+            <input type="date" id="ur_plate_exp" class="form-control">
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Samsara Serial #</label>
+            <input type="text" id="ur_samsara" class="form-control">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Samsara Link</label>
+            <input type="text" id="ur_sam_link" class="form-control">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Coast Enrolled</label>
+            <select id="ur_coast" class="form-control">
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Last Oil Date</label>
+            <input type="date" id="ur_oil_date" class="form-control">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Last Oil Miles</label>
+            <input type="number" id="ur_oil_miles" class="form-control" placeholder="e.g. 45000">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Last Tires Date</label>
+            <input type="date" id="ur_tires_date" class="form-control">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700;">Notes &amp; Addons</label>
+          <input type="text" id="ur_notes" class="form-control" placeholder="e.g. Inverter, Shelving, Dents...">
+        </div>
+
+        <div style="background:var(--bg-modal-head); padding:12px; border-radius:8px; border:1px solid var(--border-color); margin-bottom:14px;">
+          <label style="font-size:12px; font-weight:700; margin-bottom:8px; display:block;">Re-Entry Verification Checklist</label>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+            <label style="display:flex; align-items:center; gap:6px; font-size:13px;"><input type="checkbox" id="ur_chk_sam"> Samsara Installed &amp; Active</label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:13px;"><input type="checkbox" id="ur_chk_assets"> Racks / Equipment Ready</label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:13px;"><input type="checkbox" id="ur_chk_insp"> Safety Inspection Passed</label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:13px;"><input type="checkbox" id="ur_chk_clean"> Cleaned &amp; Ready</label>
+          </div>
+        </div>
+
+        <div class="form-group" style="padding-top: 12px; border-top: 1px solid var(--border-color); margin-top: 12px;">
+          <label style="font-size:12px; font-weight:700;">Reason for Reactivation *</label>
+          <input type="text" id="ur_reason" class="form-control" placeholder="e.g. Returned from Penske, repairs completed..." required>
+        </div>
+
+        <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
+          <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+          <button class="btn btn-success" type="submit">Verify &amp; Bring to Warehouse</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- EDIT VEHICLE MODAL -->
+  <dialog id="edit-vehicle-modal" style="max-width: 600px; z-index: 1003;">
+    <div class="modal-head">
+        <span>✏️ Edit Vehicle Specs</span>
+        <div class="modal-head-right">
+            <button type="button" class="help-btn" onclick="openHelpModal('van-edit')" title="Help">?</button>
+        </div>
+    </div>
+    <div style="padding: 24px;">
+      <form onsubmit="submitEditVehicle(event)">
+        <input type="hidden" id="ev_rental_id">
+        <div class="row">
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Van Name *</label>
+            <input type="text" id="ev_name" class="form-control" required>
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Van ID (Read-Only)</label>
+            <input type="text" id="ev_rental_display" class="form-control" disabled style="background:#f1f3f4; color:#5f6368;">
+          </div>
+        </div>
+        <div class="row">
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Owner (Agency)</label>
+            <select id="ev_owner" class="form-control"></select>
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Make & Model</label>
+            <input type="text" id="ev_model" class="form-control">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Vehicle Type</label>
+            <select id="ev_type" class="form-control"></select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">VIN</label>
+            <input type="text" id="ev_vin" class="form-control">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">License Plate *</label>
+            <input type="text" id="ev_plate" class="form-control" required>
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Plate Expiration</label>
+            <input type="date" id="ev_plate_exp" class="form-control">
+          </div>
+        </div>
+        <div class="row">
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Samsara Serial #</label>
+            <input type="text" id="ev_samsara" class="form-control">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Samsara Link</label>
+            <input type="text" id="ev_sam_link" class="form-control">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Coast Enrolled</label>
+             <select id="ev_coast" class="form-control">
+                <option value="Yes">Yes</option>
+                <option value="No">No</option>
+             </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700;">Notes & Addons</label>
+          <input type="text" id="ev_notes" class="form-control">
+        </div>
+        
+        <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
+          <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- LOG MAINTENANCE MODAL -->
+  <dialog id="log-service-modal" style="max-width: 470px; z-index: 1004;">
+    <div class="modal-head">
+      <span>📝 Log Maintenance</span>
+      <div class="modal-head-right">
+          <button type="button" class="help-btn" onclick="openHelpModal('log-service')" title="Help">?</button>
+          <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      </div>
+    </div>
+    <div style="padding: 24px;">
+      <input type="hidden" id="ls-rental-id">
+      <input type="hidden" id="ls-clean-name">
+
+      <div class="form-group" id="ls-van-select-group" style="display:none;">
+        <label style="font-size:12px; font-weight:700;">Select Vehicle *</label>
+        <select id="ls-van-select" class="form-control" onchange="onLogServiceVanPick(this.value)"></select>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Issue Category</label>
+          <select id="ls-category" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;" title="Points subtracted from this van's 100-pt health score while open">Impact Weight (0–100)</label>
+          <input type="number" id="ls-weight" class="form-control" min="0" max="100" value="10">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label style="font-size:12px; font-weight:700;">Issue *</label>
+        <input type="text" id="ls-impact" class="form-control" placeholder="e.g. Rear door latch broken, missing side mirror">
+      </div>
+
+      <div class="form-group">
+        <label style="font-size:12px; font-weight:700;">Description / Event Details</label>
+        <textarea id="ls-desc" class="form-control" rows="3" placeholder="Describe the issue, parts needed, or shop details..."></textarea>
+      </div>
+
+      <label style="display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; margin-bottom:16px; cursor: pointer;">
+        <input type="checkbox" id="ls-oos" style="transform:scale(1.2);"> 🚨 Mark Vehicle Out of Service (0 Health)
+      </label>
+
+      <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
+        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+        <button class="btn btn-danger" type="button" onclick="submitNewService()">Submit Ticket</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- LOG ACCIDENT MODAL -->
+  <dialog id="log-accident-modal" style="max-width: 500px; z-index: 1004; border-top: 5px solid var(--oos);">
+    <div class="modal-head" style="color:var(--oos);">
+      <span>🚨 Report Vehicle Accident</span>
+      <div class="modal-head-right">
+          <button type="button" class="help-btn" onclick="openHelpModal('log-accident')" title="Help">?</button>
+          <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      </div>
+    </div>
+    <div style="padding: 24px; max-height: 75vh; overflow-y: auto;">
+      <form onsubmit="submitAccidentReport(event)">
+        <input type="hidden" id="acc-rental-id">
+        <input type="hidden" id="acc-clean-name">
+
+        <div class="form-group" id="acc-van-select-group" style="display:none;">
+          <label style="font-size:12px; font-weight:700;">Select Vehicle *</label>
+          <select id="acc-van-select" class="form-control" onchange="onAccidentVanPick(this.value)"></select>
+        </div>
+
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700;">Who Was Driving? *</label>
+          <input type="text" id="acc-driver" list="acc-driver-list" class="form-control" placeholder="Select or type driver name..." required>
+          <datalist id="acc-driver-list"></datalist>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Accident Report Filed? *</label>
+            <select id="acc-report-filed" class="form-control" onchange="toggleAccidentReportNum()">
+              <option value="No">No</option>
+              <option value="Yes">Yes</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Report Number</label>
+            <input type="text" id="acc-report-num" class="form-control" placeholder="e.g. PD-2026-4410" disabled>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700;">Where Is Damage Located? *</label>
+          <input type="text" id="acc-damage-loc" class="form-control" placeholder="e.g. Front bumper, passenger sliding door, rear corner..." required>
+        </div>
+
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700;">Accident Details / Notes</label>
+          <textarea id="acc-desc" class="form-control" rows="3" placeholder="What happened, other parties involved, photos taken..."></textarea>
+        </div>
+
+        <div style="background:var(--bg-modal-head); border:1px solid var(--border-color); border-radius:8px; padding:12px; margin-bottom:14px;">
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; cursor:pointer;">
+            <input type="checkbox" id="acc-create-ticket" checked onchange="toggleAccidentTicketOpts()" style="transform:scale(1.15);"> 🔧 Also create linked Service Ticket
+          </label>
+          <div id="acc-ticket-opts" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-color); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+            <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; color:var(--oos); cursor:pointer;">
+              <input type="checkbox" id="acc-oos" style="transform:scale(1.15);"> 🚨 Mark Out of Service
+            </label>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <label style="font-size:11.5px; font-weight:700;">Weight:</label>
+              <input type="number" id="acc-weight" class="form-control" style="width:72px; padding:5px 8px; margin:0;" min="0" max="100" value="20">
+            </div>
+          </div>
+        </div>
+
+        <div class="dlg-footer" style="padding: 12px 0 0 0; background: transparent; border-top: none;">
+          <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+          <button class="btn btn-danger" type="submit">🚨 Submit Accident Report</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- LOG OIL MODAL -->
+  <dialog id="log-oil-modal" style="max-width: 400px; z-index: 1010;">
+    <div class="modal-head">🛢️ Log Oil Change</div>
+    <div style="padding: 24px;">
+      <form onsubmit="submitLogRoutine(event, 'oil')">
+        <input type="hidden" id="lo_rental_id">
+        <div class="form-group"><label style="font-size:12px; font-weight:700;">Date of Oil Change *</label><input type="date" id="lo_date" class="form-control" required></div>
+        <div class="form-group"><label style="font-size:12px; font-weight:700;">Mileage</label><input type="number" id="lo_miles" class="form-control" placeholder="e.g. 45000"></div>
+        <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
+          <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Record</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- LOG TIRES MODAL -->
+  <dialog id="log-tires-modal" style="max-width: 400px; z-index: 1010;">
+    <div class="modal-head">🛞 Log Tire Replacement</div>
+    <div style="padding: 24px;">
+      <form onsubmit="submitLogRoutine(event, 'tires')">
+        <input type="hidden" id="lt_rental_id">
+        <div class="form-group"><label style="font-size:12px; font-weight:700;">Date of Tire Replacement *</label><input type="date" id="lt_date" class="form-control" required></div>
+        <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
+          <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Record</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- RESTRICTION MANAGER MODAL -->
+  <dialog id="restriction-manager-modal" style="max-width: 520px; z-index: 1020;">
+    <div class="modal-head" style="color:var(--oos);">
+      <span>🛑 Driving Restrictions</span>
+      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+    </div>
+    <div style="padding: 24px;">
+      <input type="hidden" id="rm_tech_name">
+
+      <div id="rm_active_section" style="display:none; margin-bottom:20px;">
+        <div style="background:rgba(255,59,48,0.08); border:1px solid var(--oos); border-radius:8px; padding:14px; margin-bottom:14px;">
+          <div style="font-size:11px; font-weight:800; color:var(--oos); text-transform:uppercase; margin-bottom:4px;">Active Restriction</div>
+          <div id="rm_active_reason" style="font-size:14px; font-weight:700; margin-bottom:6px;"></div>
+          <div id="rm_active_meta" style="font-size:11px; color:var(--text-muted);"></div>
+        </div>
+
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700;">Resolution / Lift Note *</label>
+          <textarea id="rm_lift_note" class="form-control" rows="2" placeholder="e.g. Cleared by HR, retraining completed..."></textarea>
+        </div>
+        <button class="btn btn-success" type="button" style="width:100%;" onclick="submitLiftRestrictionFromManager()">✅ Lift Restriction</button>
+      </div>
+
+      <div id="rm_new_section" style="display:none; margin-bottom:20px;">
+        <p style="font-size:13px; color:var(--text-muted); margin-top:0;">Place this driver on a Co-Driver Only driving hold. A reason is required and will be saved to their permanent history.</p>
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700;">Reason for Restriction *</label>
+          <textarea id="rm_new_reason" class="form-control" rows="3" placeholder="Enter reason for placing this driver on restriction..."></textarea>
+        </div>
+        <button class="btn btn-danger" type="button" style="width:100%;" onclick="submitPlaceRestriction()">🛑 Place on Driving Restriction</button>
+      </div>
+
+      <div style="border-top:1px solid var(--border-color); padding-top:14px;">
+        <strong style="font-size:13px; display:block; margin-bottom:10px;">📜 Restriction History</strong>
+        <div id="rm_history_list" style="max-height:180px; overflow-y:auto; font-size:12px;"></div>
+      </div>
+
+      <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
+        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- SAMSARA MANAGER MODAL -->
+  <dialog id="samsara-manager-modal" style="max-width: 450px; z-index: 1020;">
+    <div class="modal-head" style="color:var(--warning);">🚨 Manage Samsara Violations</div>
+    <div style="padding: 24px;">
+      <p style="font-size:14px; margin-top:0;" id="sm_prompt_text">Does this tech have an active Samsara violation on record?</p>
+      
+      <div id="sm_input_area">
+          <div style="display:flex; gap:16px; margin-bottom:16px;">
+             <label style="font-size:14px; font-weight:700;"><input type="radio" name="sm_status" id="sm_status_yes" value="yes" onchange="toggleSmFlag()"> Yes, Active Violation</label>
+             <label style="font-size:14px; font-weight:700;"><input type="radio" name="sm_status" id="sm_status_no" value="no" onchange="toggleSmFlag()"> No Violations</label>
+          </div>
+          <div class="form-group">
+            <label style="font-size:12px; font-weight:700;">Flagged Issue Summary *</label>
+            <input type="text" id="sm_flag" class="form-control" placeholder="e.g. Speeding 10/12">
+          </div>
+      </div>
+      
+      <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none; justify-content:space-between;">
+        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+        <div style="display:flex; gap:12px;">
+            <button id="sm_coached_btn" class="btn btn-success" type="button" style="display:none;" onclick="coachSamsaraViolation()">✅ Coached (Clear)</button>
+            <button class="btn btn-primary" type="button" onclick="saveSamsaraManager()">Save Samsara Record</button>
+        </div>
+      </div>
+    </div>
+  </dialog>

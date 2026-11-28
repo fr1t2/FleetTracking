@@ -1,0 +1,367 @@
+  <!-- 360 VEHICLE MODAL -->
+  <dialog id="van-modal">
+    <div class="modal-head">
+      <span id="vm-title">Van Name</span>
+      <div class="modal-head-right">
+          <button type="button" class="help-btn" onclick="openHelpModal('van-modal')" title="Help">?</button>
+          <button onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      </div>
+    </div>
+    
+    <div class="modal-tabs">
+      <button class="tab-btn active" onclick="switchTab('dispatch')">Dispatch</button>
+      <button class="tab-btn" onclick="switchTab('driver')">Driver</button>
+      <button class="tab-btn" onclick="switchTab('specs')">Specs</button>
+      <button class="tab-btn" onclick="switchTab('service')">Service</button>
+    </div>
+
+    <div id="tab-dispatch" class="tab-content active">
+      <input type="hidden" id="vm-rental-id">
+      <div id="dispatch-view"></div>
+    </div>
+    <div id="tab-driver" class="tab-content">
+      <div id="driver-view"></div>
+    </div>
+    <div id="tab-specs" class="tab-content">
+      <div id="specs-view"></div>
+    </div>
+    <div id="tab-service" class="tab-content">
+      <div id="service-view"></div>
+    </div>
+    
+    <div class="dlg-footer" id="vm-footer"></div>
+  </dialog>
+
+  <!-- STAGE SHIFT MODAL -->
+  <dialog id="stage-shift-modal" style="max-width: 600px; z-index: 1001;">
+    <div class="modal-head">➕ Stage Upcoming Shift</div>
+    <div style="padding: 24px;">
+      <p style="margin-top:0; font-size:14px; color:var(--text-muted);">Select all available technicians to add them to the Bullpen for dispatch.</p>
+      
+      <div style="margin-bottom: 16px;">
+        <label style="font-size:12px; font-weight:700;">Select Shift *</label>
+        <select id="stage-shift-selector" class="form-control">
+            <option value="First Shift">First Shift</option>
+            <option value="Second Shift">Second Shift</option>
+            <option value="Third Shift">Third Shift</option>
+        </select>
+      </div>
+
+      <input type="text" id="stage-search" class="form-control" placeholder="Search available techs..." onkeyup="renderStageRoster()">
+      
+      <div id="stage-roster-list" style="max-height: 300px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 6px; padding: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;"></div>
+      
+      <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
+        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+        <button class="btn btn-primary" type="button" onclick="saveStagedShift()">Stage Selected Techs</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- TECH ACTION MODAL (BULLPEN OPTIONS) -->
+  <dialog id="tech-action-modal" style="max-width: 400px; z-index: 1025;">
+    <div class="modal-head">🛠️ Tech Options</div>
+    <div style="padding: 24px;">
+      <input type="hidden" id="ta-tech-name">
+      <h3 id="ta-tech-display" style="margin-top:0; font-size:18px;">Driver Name</h3>
+      <div id="ta-tech-details" class="tech-details-full" style="margin-bottom:14px; padding:10px; background:var(--bg-modal-head); border:1px solid var(--border-color); border-radius:8px;"></div>
+
+      <div id="ta-active-options">
+          <div class="form-group">
+              <label style="font-size:12px; font-weight:700;">Pre-Assign Zone(s)</label>
+              <div class="multi-select-container" id="ta-zone-container" style="position:relative; margin-bottom:12px;">
+                <div class="form-control" style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; user-select:none; margin-bottom:0;" onclick="toggleZoneDropdownTechAction()">
+                  <span id="ta-zone-display-text" style="color:var(--text-muted);">-- Select Zones --</span>
+                  <span style="font-size:10px;">▼</span>
+                </div>
+                <div id="ta-zone-dropdown" style="position:absolute; top:100%; left:0; right:0; background:var(--bg-panel); border:1px solid var(--border-color); border-radius:6px; max-height:180px; overflow-y:auto; z-index:1000; display:none; padding:8px; box-shadow:0 8px 24px rgba(0,0,0,0.15);"></div>
+              </div>
+              <button class="btn btn-outline" style="width:100%; margin-bottom:16px;" onclick="saveTechZone()">📍 Save Zone Assignment</button>
+          </div>
+          
+          <button class="btn btn-primary" style="width:100%; margin-bottom:12px;" onclick="prepareTechForDispatch()">🚀 Assign to Van</button>
+          
+          <div style="display:flex; gap:12px; margin-bottom:12px;">
+              <button class="btn btn-danger" style="flex:1;" onclick="markTechAbsent('Sick')">🤢 Mark Sick</button>
+              <button class="btn btn-danger" style="flex:1;" onclick="markTechAbsent('NCNS')">🚨 Mark NCNS</button>
+          </div>
+          <button class="btn btn-outline" style="width:100%; color:var(--text-muted);" onclick="removeTechFromStage()">❌ Remove from Shift</button>
+      </div>
+      
+      <div id="ta-absent-options" style="display:none;">
+          <div style="background:var(--oos); color:#fff; padding:12px; border-radius:6px; margin-bottom:16px; text-align:center; font-weight:bold;">
+              Currently Marked Absent
+          </div>
+          <button class="btn btn-success" style="width:100%; margin-bottom:12px;" onclick="revertTechCalloff()">↩️ Revert Call-off (Arrived)</button>
+      </div>
+      
+      <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none; margin-top:20px;">
+        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- DISPATCHED VAN DROP PROMPT MODAL -->
+  <dialog id="dispatched-drop-modal" style="max-width: 430px; z-index: 1030;">
+    <div class="modal-head">
+      <span>🚐 Van Already Dispatched</span>
+      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+    </div>
+    <div style="padding: 24px;">
+      <input type="hidden" id="ddp-tech-name">
+      <input type="hidden" id="ddp-rental-id">
+      <input type="hidden" id="ddp-dep-id">
+
+      <p id="ddp-msg" style="margin-top:0; font-size:14px; line-height:1.45;"></p>
+
+      <div style="display:flex; flex-direction:column; gap:10px; margin-top:16px;">
+        <button type="button" class="btn btn-primary" style="width:100%;" onclick="confirmDispatchedDrop('codriver')">
+          👥 Add as Co-Driver (Current Shift)
+        </button>
+        <button type="button" class="btn btn-dark" style="width:100%;" onclick="confirmDispatchedDrop('reissue')">
+          🔄 End Current Shift &amp; Re-Issue Van (New Shift)
+        </button>
+      </div>
+
+      <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
+        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ZONE COVERAGE MODAL -->
+  <dialog id="zone-coverage-modal" style="max-width: 620px; z-index: 1015;">
+    <div class="modal-head">
+      <span>📍 Active Zone Coverage</span>
+      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+    </div>
+    <div style="padding: 18px 20px;">
+      <div id="zc-summary" class="zc-summary"></div>
+      <div id="zc-content"></div>
+      <div id="zc-uncovered"></div>
+      <div class="dlg-footer" style="padding: 14px 0 0 0; background: transparent; border-top: none;">
+        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- EDIT DISPATCH MODAL -->
+  <dialog id="edit-dispatch-modal" style="max-width: 600px; z-index: 1005;">
+    <div class="modal-head">
+      <span>✏️ Edit Active Shift</span>
+      <div class="modal-head-right">
+          <button type="button" class="help-btn" onclick="openHelpModal('edit-dispatch')" title="Help">?</button>
+          <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      </div>
+    </div>
+    <div style="padding: 24px;">
+      <input type="hidden" id="ed-dep-id">
+      <input type="hidden" id="ed-rental-id">
+      
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Primary Driver (Locked)</label>
+          <input type="hidden" id="ed-selected-tech">
+          <input type="text" id="ed-live-driver-search" class="form-control" readonly
+                 style="background:var(--bg-modal-head); color:var(--text-muted); cursor:not-allowed;"
+                 title="End the shift to assign a different primary driver.">
+          <div style="font-size:10.5px; color:var(--text-muted); margin-top:3px;">End shift to change primary driver.</div>
+        </div>
+        
+        <div class="form-group" style="position:relative;">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Co-Driver / Trainee</label>
+          <input type="hidden" id="ed-selected-codriver">
+          <input type="text" id="ed-live-codriver-search" class="form-control" placeholder="Search co-driver..." autocomplete="off"
+                 onkeyup="searchDriverEdit('codriver')" onfocus="searchDriverEdit('codriver')" onblur="handleDriverBlurEdit('codriver')">
+          <div id="ed-codriver-result-card" style="position:absolute; top:100%; left:0; right:0; z-index:1000; max-height:200px; overflow-y:auto; background:var(--bg-panel); border-radius:6px; box-shadow:0 8px 24px rgba(0,0,0,0.15); display:none; border:1px solid var(--border-color); padding:4px;"></div>
+        </div>
+      </div>
+
+      <div class="form-grid-4">
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Shift</label>
+          <select id="ed-shift" class="form-control">
+            <option value="First Shift">First Shift</option>
+            <option value="Second Shift">Second Shift</option>
+            <option value="Third Shift">Third Shift</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Role</label>
+          <select id="ed-role" class="form-control">
+            <option value="Technician">🔧 Technician</option>
+            <option value="Rover">🧭 Rover</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">E-Key Number</label>
+          <input type="text" id="ed-ekey" class="form-control" placeholder="e.g. 1234">
+        </div>
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Training</label>
+          <label class="form-check-box">
+            <input type="checkbox" id="ed-training" style="transform:scale(1.15);"> Training Shift
+          </label>
+        </div>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Zone(s)</label>
+          <div class="multi-select-container" style="position:relative;">
+            <div class="form-control" style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; user-select:none;" onclick="toggleZoneDropdownEdit()">
+              <span id="ed-zone-display-text" style="color:var(--text-muted);">-- Select Zones --</span>
+              <span style="font-size:10px;">▼</span>
+            </div>
+            <div id="ed-zone-dropdown" style="position:absolute; top:100%; left:0; right:0; background:var(--bg-panel); border:1px solid var(--border-color); border-radius:6px; max-height:150px; overflow-y:auto; z-index:1000; display:none; padding:8px; box-shadow:0 8px 24px rgba(0,0,0,0.15);"></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Shift Focus</label>
+          <select id="ed-focus" class="form-control">
+            <option value="">-- Select --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Battery Out</label>
+          <input type="number" id="ed-battery" class="form-control" placeholder="0">
+        </div>
+      </div>
+
+      <label style="font-size:12px; font-weight:700; margin-top:4px; margin-bottom:6px; display:inline-block; cursor:help; border-bottom:1px dotted var(--text-muted);"
+             title="Starting snapshot of the zone(s) the driver is tasked with at the beginning of the shift.">Shift Baseline</label>
+      <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:8px; margin-bottom:12px;">
+         <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">Damaged</label><input type="number" id="ed-tgt-dm" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+         <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">Error</label><input type="number" id="ed-tgt-er" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+         <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">IoT Batt</label><input type="number" id="ed-tgt-ib" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+         <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">Idle</label><input type="number" id="ed-tgt-id" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+         <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">Low Batt</label><input type="number" id="ed-tgt-lb" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+         <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">Offline</label><input type="number" id="ed-tgt-of" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+         <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">Retrieval</label><input type="number" id="ed-tgt-rt" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+         <div><label style="font-size:10.5px; font-weight:700; display:block; margin-bottom:2px;">Ticket</label><input type="number" id="ed-tgt-tk" class="form-control" style="padding:6px; font-size:12px; margin-bottom:0;" min="0" max="999"></div>
+      </div>
+      
+      <div class="form-group">
+        <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Dispatch Notes</label>
+        <textarea id="ed-notes" class="form-control" rows="2" placeholder="e.g. Special instructions, access codes..." style="margin-bottom:0;"></textarea>
+      </div>
+
+      <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
+        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+        <button class="btn btn-primary" type="button" onclick="submitEditDispatch()">Save Changes</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- RESTRICTED DRIVER WARNING MODAL -->
+  <dialog id="restricted-driver-modal" style="max-width: 450px; z-index: 1010; border-top: 5px solid var(--oos);">
+    <div class="modal-head" style="color:var(--oos);">⚠️ Driver Restricted</div>
+    <div style="padding: 24px;">
+      <p style="font-size:15px; font-weight:600; margin-top:0;" id="rd-msg">Tech is restricted from operating a vehicle.</p>
+      
+      <div style="background: rgba(255, 59, 48, 0.05); padding: 12px; border-radius: 6px; border: 1px dashed var(--oos); margin-bottom: 20px;">
+        <strong style="font-size:12px; color:var(--oos);">Restriction Reason:</strong>
+        <div id="rd-reason" style="font-size:14px; font-weight:600; margin-top:4px;"></div>
+      </div>
+
+      <p style="font-size:13px; color:var(--text-muted); margin-bottom: 16px;">
+        To dispatch this driver, you must lift the restriction below and provide a resolution note.
+      </p>
+
+      <form onsubmit="submitLiftRestriction(event)">
+        <input type="hidden" id="rd-tech-name">
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700;">Resolution Note / Action Taken *</label>
+          <input type="text" id="rd-lift-note" class="form-control" placeholder="e.g. Cleared by HR, Retraining completed..." required>
+        </div>
+        
+        <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
+          <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel Dispatch</button>
+          <button class="btn btn-danger" type="submit">Lift Restriction & Assign</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- END SHIFT MODAL -->
+  <dialog id="end-shift-modal" style="max-width: 440px; z-index: 1015;">
+    <div class="modal-head">
+      <span>🛑 End Shift Details</span>
+      <div class="modal-head-right">
+          <button type="button" class="help-btn" onclick="openHelpModal('end-shift')" title="Help">?</button>
+          <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      </div>
+    </div>
+    <div style="padding: 24px;">
+      <form onsubmit="submitEndShift(event)">
+        <input type="hidden" id="es_dep_id">
+        <input type="hidden" id="es_rental_id">
+
+        <div style="background:rgba(0, 229, 255, 0.05); padding:12px; border-radius:6px; border:1px solid var(--veo-cyan); margin-bottom:14px;">
+           <span style="font-size:12px; font-weight:700; color:var(--text-muted);">Batteries Out: </span>
+           <span id="es_batt_out_display" style="font-size:16px; font-weight:800; color:var(--veo-cyan-dark);">0</span>
+        </div>
+
+        <div class="row">
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Batteries In</label>
+            <input type="number" id="es_batt_in" class="form-control" placeholder="e.g. 25">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">E-Key Returned</label>
+            <select id="es_ekey" class="form-control">
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+              <option value="N/A" selected>N/A</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="background:var(--bg-modal-head); border:1px solid var(--border-color); border-radius:8px; padding:12px; margin-bottom:14px; display:flex; flex-direction:column; gap:8px;">
+          <label style="font-size:11px; font-weight:800; color:var(--text-muted); text-transform:uppercase;">End-of-Shift Check-In</label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; cursor:pointer;">
+            <input type="checkbox" id="es_tools" style="transform:scale(1.15);"> 🧰 Tools / Tool Bag Returned
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; cursor:pointer;">
+            <input type="checkbox" id="es_clean" style="transform:scale(1.15);"> 🧹 Van Clean &amp; Trash Removed
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--oos); cursor:pointer;">
+            <input type="checkbox" id="es_report_issue" style="transform:scale(1.15);"> 🔧 Report a Van Issue after Check-In
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label style="font-size:12px; font-weight:700;">Check-In Notes</label>
+          <textarea id="es_notes" class="form-control" rows="2" placeholder="e.g. Returned with flat tire, missing tool..."></textarea>
+        </div>
+
+        <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
+          <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+          <button class="btn btn-dark" type="submit">Complete Shift</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- END SHIFT SAFETY CONFIRMATION MODAL (STEP 2) -->
+  <dialog id="end-shift-confirm-modal" style="max-width: 430px; z-index: 1020; border-top: 5px solid var(--ready);">
+    <div class="modal-head">
+      <span>🛡️ Safe Operation &amp; Loading Confirmation</span>
+      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+    </div>
+    <div style="padding: 24px;">
+      <p id="esc-msg" style="margin-top:0; font-size:14px; line-height:1.5;"></p>
+      <div style="background:var(--bg-modal-head); border:1px solid var(--border-color); border-radius:8px; padding:12px; font-size:12.5px; line-height:1.5; margin-bottom:16px;">
+        <strong>Please verify before completing check-in:</strong>
+        <ul style="margin:6px 0 0 18px; padding:0;">
+          <li>Vehicle was operated safely with no unreported incidents.</li>
+          <li>All cargo, batteries, and equipment are properly unloaded or secured.</li>
+          <li>Keys, tools, and vehicle condition have been verified.</li>
+        </ul>
+      </div>
+      <div class="dlg-footer" style="padding: 12px 0 0 0; background: transparent; border-top: none;">
+        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Go Back</button>
+        <button class="btn btn-success" type="button" onclick="finalizeEndShift()">✅ Confirm &amp; Complete Shift</button>
+      </div>
+    </div>
+  </dialog>

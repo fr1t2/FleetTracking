@@ -10,6 +10,11 @@ function doGet(e) {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
+function include(filename) {
+  return HtmlService.createHtmlOutputFromFile(filename).getContent();
+}
+
+
 function getDashboardState() {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -518,5 +523,5 @@ function logAudit(actionType, entity, recordId, details) {
 
 /* istanbul ignore next */
 if (typeof module !== 'undefined') {
-  module.exports = { doGet, getDashboardState, bumpStateVersion_, getStateVersion, logAudit };
+  module.exports = { doGet, getDashboardState, bumpStateVersion_, getStateVersion, logAudit, include };
 }

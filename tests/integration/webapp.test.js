@@ -148,4 +148,12 @@ describe('WebApp.gs Integration Tests', () => {
     webApp.logAudit('ERR', 'System', '1', 'msg');
     expect(Logger.log).toHaveBeenCalledWith(expect.stringContaining('Audit logger failure'));
   });
+
+  test('include loads partial HTML content via HtmlService.createHtmlOutputFromFile', () => {
+    setupGasMocks();
+    const content = webApp.include('ui/Styles');
+    expect(HtmlService.createHtmlOutputFromFile).toHaveBeenCalledWith('ui/Styles');
+    expect(content).toBe('<!-- included:ui/Styles -->');
+  });
+  
 });
