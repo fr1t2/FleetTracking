@@ -22,7 +22,7 @@
  * ============================================================================
  */
 
-const CURRENT_SCHEMA_VERSION = 3;
+const CURRENT_SCHEMA_VERSION = 5;
 
 /**
  * Called automatically at the start of getDashboardState() in WebApp.gs.
@@ -161,6 +161,32 @@ function ensureSchemaUpToDate_() {
       ensureConfigKey_(ss, 'Sched_Idle_Emails', '');
 
       ensureConfigKey_(ss, 'HQ_Auto_Snapshot', 'TRUE');
+    }
+
+    // ------------------------------------------------------------------------
+    // STANZA v4: Employee Schedule, Employment Type & Shift Headcount Targets
+    // ------------------------------------------------------------------------
+    if (lockedCurrent < 4) {
+      ensureColumnHeader_(ss, 'Tech_Profiles', 20, 'Employment Type'); // Full-Time | Part-Time
+      ensureConfigKey_(ss, 'Shift_1_Positions', '20');
+      ensureConfigKey_(ss, 'Shift_2_Positions', '20');
+      ensureConfigKey_(ss, 'Shift_3_Positions', '15');
+    }
+
+    // ------------------------------------------------------------------------
+    // STANZA v5: Configurable Active Shifts (1-3) & Per-Shift Time Presets
+    // ------------------------------------------------------------------------
+    if (lockedCurrent < 5) {
+      ensureConfigKey_(ss, 'Shift_1_Enabled', 'TRUE');
+      ensureConfigKey_(
+        ss,
+        'Shift_1_Presets',
+        '05:00-13:00, 05:30-13:30, 06:00-14:00, 06:30-14:30, 07:00-15:00, 06:00-16:00'
+      );
+      ensureConfigKey_(ss, 'Shift_2_Enabled', 'TRUE');
+      ensureConfigKey_(ss, 'Shift_2_Presets', '13:00-21:00, 13:30-21:30, 14:00-22:00, 14:30-22:30, 15:00-23:00');
+      ensureConfigKey_(ss, 'Shift_3_Enabled', 'TRUE');
+      ensureConfigKey_(ss, 'Shift_3_Presets', '21:00-05:00, 21:30-05:30, 22:00-06:00, 22:30-06:30, 23:00-07:00');
     }
 
     SpreadsheetApp.flush();

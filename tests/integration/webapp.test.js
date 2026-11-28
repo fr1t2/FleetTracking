@@ -247,7 +247,8 @@ describe('WebApp.gs Integration Tests', () => {
             'SamVio',
             'Flag',
             'NeedTrn',
-            'Staged'
+            'Staged',
+            'Employment Type'
           ],
           [
             'Alex',
@@ -267,8 +268,9 @@ describe('WebApp.gs Integration Tests', () => {
             'Yes',
             'No',
             '',
-            'No',
-            '{"shift":"First Shift","status":"Active","zone":"Zone 2"}'
+            'Yes',
+            '{"shift":"First Shift","status":"Active","zone":"Zone 2"}',
+            'Part-Time'
           ],
           [
             'Jordan',
@@ -471,7 +473,7 @@ describe('WebApp.gs Integration Tests', () => {
       {
         activeUserEmail: 'owner@example.com',
         ownerEmail: 'owner@example.com',
-        properties: { SCHEMA_VERSION: '3', DIGEST_TRIGGER_INSTALLED: 'true' }
+        properties: { SCHEMA_VERSION: '5', DIGEST_TRIGGER_INSTALLED: 'true' }
       }
     );
 
@@ -481,6 +483,11 @@ describe('WebApp.gs Integration Tests', () => {
     expect(state.config.canEditSettings).toBe(true);
     expect(state.config.requireBatteryMatch).toBe(true);
     expect(state.config.shifts[0].end).toBe('13:30');
+    expect(state.config.shifts[0].positions).toBe(20);
+    expect(state.config.shifts[0].enabled).toBe(true);
+    expect(state.config.shifts[0].presets).toContain('05:00-13:00');
+    expect(state.techs[0].needsTraining).toBe(true);
+    expect(state.techs[0].employmentType).toBe('Part-Time');
     expect(state.zones).toEqual(['All Zones', 'Zone 2', 'Zone 10', 'Denver OZ']);
     expect(state.vehicles[2].safeToDrive).toBe('true');
     expect(state.vehicles[1].safeToDrive).toBe('false');
@@ -505,7 +512,7 @@ describe('WebApp.gs Integration Tests', () => {
           ['Van Empty', 'EP011', '', '', '', '', '', '', '', 'Warehouse (Ready)']
         ]
       },
-      { activeUserEmail: 'guest@example.com', properties: { SCHEMA_VERSION: '3', DIGEST_TRIGGER_INSTALLED: 'true' } }
+      { activeUserEmail: 'guest@example.com', properties: { SCHEMA_VERSION: '5', DIGEST_TRIGGER_INSTALLED: 'true' } }
     );
 
     // Force getOwner() error -> caught gracefully (canEditSettings = false)

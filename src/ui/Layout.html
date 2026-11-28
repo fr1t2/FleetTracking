@@ -56,7 +56,7 @@
     </div>
 
     <div class="topbar-actions">
-      <button class="btn btn-outline" onclick="openTechRoster()">👥 Roster</button>
+      <button class="btn btn-outline" onclick="toggleRosterView()" id="rv-toggle-btn">👥 Roster</button>
       <button class="btn btn-outline" onclick="toggleFleetView()" id="fv-toggle-btn">🚐 Fleet</button>
       <button class="btn btn-primary" onclick="toggleCommandCenter()" id="cc-toggle-btn">🚀 Staging</button>
     </div>
@@ -248,6 +248,133 @@
   <div class="fv-table-shell">
     <div id="fv-table-body" style="padding: 24px; text-align: center; color: var(--text-muted)">
       Loading fleet analytics...
+    </div>
+  </div>
+</div>
+
+<!-- FULL-SCREEN EMPLOYEE ROSTER & WEEKLY SCHEDULE VIEW -->
+<div id="roster-view">
+  <div class="fv-toolbar">
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+      <h2 style="margin: 0; font-size: 20px; font-weight: 800">👥 Employee Roster &amp; Weekly Schedule</h2>
+      <button
+        type="button"
+        class="help-btn no-print"
+        onclick="openHelpModal('roster-view')"
+        title="Roster &amp; Schedule Help"
+      >
+        ?
+      </button>
+    </div>
+    <div class="no-print" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+      <button
+        type="button"
+        class="btn btn-primary"
+        style="padding: 7px 12px; font-size: 12px"
+        onclick="openEditTechModal('')"
+      >
+        ➕ Add New Tech
+      </button>
+      <button
+        type="button"
+        class="btn btn-outline"
+        style="padding: 7px 11px; font-size: 12px"
+        onclick="exportRosterScheduleCSV()"
+      >
+        📥 Export CSV
+      </button>
+      <button type="button" class="btn btn-outline" style="padding: 7px 11px; font-size: 12px" onclick="window.print()">
+        🖨️ Print
+      </button>
+      <button
+        type="button"
+        class="btn btn-outline"
+        style="padding: 7px 11px; font-size: 12px"
+        onclick="toggleRosterView()"
+      >
+        ✖ Exit Roster
+      </button>
+    </div>
+  </div>
+
+  <div id="rv-kpi-strip" class="kpi-strip" style="padding: 0 0 12px 0; margin: 0; max-width: none"></div>
+
+  <div class="fv-filters no-print">
+    <input
+      type="text"
+      id="rv-search"
+      class="form-control"
+      placeholder="🔍 Search employee..."
+      style="min-width: 190px"
+      onkeyup="renderRosterView()"
+    />
+    <select id="rv-filter-shift" class="form-control" onchange="renderRosterView()">
+      <option value="All">All Shifts</option>
+      <option value="First Shift">🌅 First Shift</option>
+      <option value="Second Shift">☀️ Second Shift</option>
+      <option value="Third Shift">🌙 Third Shift</option>
+    </select>
+    <select id="rv-filter-day" class="form-control" onchange="renderRosterView()">
+      <option value="All">All Days (Weekly)</option>
+      <option value="Sun">On Sunday</option>
+      <option value="Mon">On Monday</option>
+      <option value="Tue">On Tuesday</option>
+      <option value="Wed">On Wednesday</option>
+      <option value="Thu">On Thursday</option>
+      <option value="Fri">On Friday</option>
+      <option value="Sat">On Saturday</option>
+    </select>
+    <select id="rv-filter-emp" class="form-control" onchange="renderRosterView()">
+      <option value="All">All Types (FT / PT)</option>
+      <option value="Full-Time">Full-Time</option>
+      <option value="Part-Time">Part-Time</option>
+    </select>
+    <select id="rv-filter-flag" class="form-control" onchange="renderRosterView()">
+      <option value="All">All Flags</option>
+      <option value="needsTraining">⚠️ Needs Training</option>
+      <option value="restricted">🛑 Restricted</option>
+      <option value="samsara">🚨 Samsara Violation</option>
+    </select>
+    <select id="rv-sort" class="form-control" onchange="renderRosterView()" title="Sort Roster">
+      <option value="shift">Sort: Shift &amp; Start Time</option>
+      <option value="name">Sort: Name (A–Z)</option>
+      <option value="emp">Sort: FT / PT First</option>
+    </select>
+    <div style="display: flex; align-items: center; gap: 12px; margin-left: auto; flex-wrap: wrap">
+      <label
+        style="
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          font-size: 12px;
+          font-weight: 700;
+          color: var(--veo-cyan-dark);
+          cursor: pointer;
+          white-space: nowrap;
+        "
+      >
+        <input type="checkbox" id="rv-show-open" checked onchange="renderRosterView()" /> Show Open Positions
+      </label>
+      <label
+        style="
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          font-size: 12px;
+          font-weight: 700;
+          color: var(--text-muted);
+          cursor: pointer;
+          white-space: nowrap;
+        "
+      >
+        <input type="checkbox" id="rv-show-inactive" onchange="renderRosterView()" /> Show Inactive
+      </label>
+    </div>
+  </div>
+
+  <div class="fv-table-shell">
+    <div id="rv-table-body" style="padding: 24px; text-align: center; color: var(--text-muted)">
+      Loading employee schedule...
     </div>
   </div>
 </div>

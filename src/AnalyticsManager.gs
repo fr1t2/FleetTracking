@@ -528,6 +528,194 @@ function writeHqSnapshot_(options) {
   return payload;
 }
 
+/**
+ * Computes individual employee performance, shift history, accidents, attendance,
+ * and driving restriction metrics for the Employee 360 Profile modal.
+ *
+ * @param {string} techName
+ * @returns {Object}
+ */
+function getTechProfileMetrics(techName) {
+  try {
+    const cleanTarget = String(techName || '').trim();
+    if (!cleanTarget) throw new Error('Tech name is required.');
+    const targetLower = cleanTarget.toLowerCase();
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const tz = Session.getScriptTimeZone();
+    const nowMs = Date.now();
+    const thirtyDaysAgoMs = nowMs - 30 * 86400000;
+
+    let totalShifts = 0;
+    let shifts30d = 0;
+    let primaryShifts = 0;
+    let coDriverShifts = 0;
+    let totalHoursWorked = 0;
+    let totalBatteriesMoved = 0;
+    const recentShifts = [];
+
+    const dSheet = ss.getSheetByName('Deployments');
+    if (dSheet && dSheet.getLastRow() > 1) {
+      const dData = dSheet.getDataRange().getValues();
+      for (let i = dData.length - 1; i >= 1; i--) {
+        const r = dData[i];
+        if (!r[0]) continue;
+        const primary = String(r[5] || '').trim();
+        const coDriver = String(r[14] || '').trim();
+        const isPrimary = primary.toLowerCase() === targetLower;
+        const isCoDriver = coDriver.toLowerCase() === targetLower;
+        if (!isPrimary && !isCoDriver) continue;
+
+        totalShifts += 1;
+        if (isPrimary) primaryShifts += 1;
+        else coDriverShifts += 1;
+
+        const depDate = parseAnalyticsDate_(r[1]);
+        const dateStr = depDate ? Utilities.formatDate(depDate, tz, 'yyyy-MM-dd') : String(r[1] || '').split(' ')[0];
+        if (depDate && depDate.getTime() >= thirtyDaysAgoMs) shifts30d += 1;
+
+        const batt = parseFloat(r[8]);
+        if (!isNaN(batt) && batt > 0) totalBatteriesMoved += batt;
+
+        const tOut = r[10] instanceof Date ? r[10] : null;
+        const tIn = r[11] instanceof Date ? r[11] : null;
+        if (tOut && tIn && tIn.getTime() >= tOut.getTime()) {
+          totalHoursWorked += (tIn.getTime() - tOut.getTime()) / 3600000;
+        } else {
+          totalHoursWorked += 8;
+        }
+
+        if (recentShifts.length < 50) {
+          recentShifts.push({
+            id: String(r[0] || ''),
+            date: dateStr,
+            shift: String(r[2] || '').trim(),
+            vehicle: String(r[3] || '').trim(),
+            rentalId: String(r[4] || '').trim(),
+            zone: String(r[6] || '—').trim(),
+            goals: String(r[7] || '—').trim(),
+            status: String(r[9] || '').trim(),
+            timeOut: tOut ? Utilities.formatDate(tOut, tz, 'hh:mm a') : String(r[10] || '—'),
+            timeIn: tIn ? Utilities.formatDate(tIn, tz, 'hh:mm a') : String(r[11] || '—'),
+            role: String(r[29] || 'Technician').trim(),
+            isPrimary: isPrimary,
+            partner: isPrimary ? coDriver : primary,
+            notes: String(r[19] || '').trim()
+          });
+        }
+      }
+    }
+
+    const accidents = [];
+    const accSheet = ss.getSheetByName('Accidents_Log');
+    if (accSheet && accSheet.getLastRow() > 1) {
+      const accData = accSheet.getDataRange().getValues();
+      for (let i = accData.length - 1; i >= 1; i--) {
+        const r = accData[i];
+        if (!r[0]) continue;
+        if (
+          String(r[4] || '')
+            .trim()
+            .toLowerCase() !== targetLower
+        )
+          continue;
+        const d = parseAnalyticsDate_(r[1]);
+        accidents.push({
+          id: String(r[0] || '').trim(),
+          date: d ? Utilities.formatDate(d, tz, 'yyyy-MM-dd') : String(r[1] || ''),
+          vehicle: String(r[2] || '').trim(),
+          rentalId: String(r[3] || '').trim(),
+          reportFiled: String(r[5] || 'No').trim(),
+          reportNumber: String(r[6] || '').trim(),
+          damageLocation: String(r[7] || '').trim(),
+          description: String(r[8] || '').trim()
+        });
+      }
+    }
+
+    let sickCount = 0;
+    let ncnsCount = 0;
+    const attendance = [];
+    const aSheet = ss.getSheetByName('Attendance_Log');
+    if (aSheet && aSheet.getLastRow() > 1) {
+      const aData = aSheet.getDataRange().getValues();
+      for (let i = aData.length - 1; i >= 1; i--) {
+        const r = aData[i];
+        if (!r[0] || !r[2]) continue;
+        if (
+          String(r[2] || '')
+            .trim()
+            .toLowerCase() !== targetLower
+        )
+          continue;
+        const st = String(r[4] || '').trim();
+        const stLow = st.toLowerCase();
+        if (stLow === 'reverted / present') continue;
+        if (stLow === 'sick') sickCount += 1;
+        else if (stLow === 'ncns') ncnsCount += 1;
+        const d = parseAnalyticsDate_(r[0]);
+        attendance.push({
+          date: d ? Utilities.formatDate(d, tz, 'yyyy-MM-dd') : String(r[0] || '').split(' ')[0],
+          shift: String(r[3] || '').trim(),
+          status: st,
+          notes: String(r[5] || '').trim()
+        });
+      }
+    }
+
+    let activeRestrictionsCount = 0;
+    const restrictions = [];
+    const rSheet = ss.getSheetByName('Restriction_Log');
+    if (rSheet && rSheet.getLastRow() > 1) {
+      const rData = rSheet.getDataRange().getValues();
+      for (let i = rData.length - 1; i >= 1; i--) {
+        const r = rData[i];
+        if (!r[0]) continue;
+        if (
+          String(r[1] || '')
+            .trim()
+            .toLowerCase() !== targetLower
+        )
+          continue;
+        const status = String(r[2] || 'Active').trim();
+        if (status.toLowerCase() === 'active') activeRestrictionsCount += 1;
+        restrictions.push({
+          id: String(r[0] || '').trim(),
+          status: status,
+          dateRestricted: r[3] instanceof Date ? Utilities.formatDate(r[3], tz, 'yyyy-MM-dd') : String(r[3] || ''),
+          reason: String(r[4] || '').trim(),
+          restrictedBy: String(r[5] || '').trim(),
+          dateLifted: r[6] instanceof Date ? Utilities.formatDate(r[6], tz, 'yyyy-MM-dd') : String(r[6] || ''),
+          liftNote: String(r[7] || '').trim()
+        });
+      }
+    }
+
+    return {
+      techName: cleanTarget,
+      summary: {
+        totalShifts: totalShifts,
+        shifts30d: shifts30d,
+        primaryShifts: primaryShifts,
+        coDriverShifts: coDriverShifts,
+        totalHoursWorked: Math.round(totalHoursWorked * 10) / 10,
+        totalBatteriesMoved: totalBatteriesMoved,
+        accidentsCount: accidents.length,
+        sickCount: sickCount,
+        ncnsCount: ncnsCount,
+        restrictionsTotal: restrictions.length,
+        activeRestrictionsCount: activeRestrictionsCount
+      },
+      recentShifts: recentShifts,
+      accidents: accidents,
+      attendance: attendance.slice(0, 30),
+      restrictions: restrictions
+    };
+  } catch (err) {
+    throw new Error('Failed to load employee metrics: ' + err.message);
+  }
+}
+
 /* istanbul ignore next */
 if (typeof module !== 'undefined') {
   module.exports = {
@@ -538,6 +726,7 @@ if (typeof module !== 'undefined') {
     resolveAnalyticsWindow_,
     getMarketFleetMetrics,
     queryFleetReport,
-    writeHqSnapshot_
+    writeHqSnapshot_,
+    getTechProfileMetrics
   };
 }

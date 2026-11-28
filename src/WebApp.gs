@@ -167,17 +167,29 @@ function getDashboardState() {
         {
           name: cfgStr('Shift_1_Name', 'First Shift'),
           start: cfgTime('Shift_1_Start', '05:00'),
-          end: cfgTime('Shift_1_End', '13:30')
+          end: cfgTime('Shift_1_End', '13:30'),
+          positions: cfgNum('Shift_1_Positions', 20),
+          enabled: cfgStr('Shift_1_Enabled', 'TRUE').toLowerCase() !== 'false',
+          presets: cfgStr(
+            'Shift_1_Presets',
+            '05:00-13:00, 05:30-13:30, 06:00-14:00, 06:30-14:30, 07:00-15:00, 06:00-16:00'
+          )
         },
         {
           name: cfgStr('Shift_2_Name', 'Second Shift'),
           start: cfgTime('Shift_2_Start', '13:30'),
-          end: cfgTime('Shift_2_End', '22:00')
+          end: cfgTime('Shift_2_End', '22:00'),
+          positions: cfgNum('Shift_2_Positions', 20),
+          enabled: cfgStr('Shift_2_Enabled', 'TRUE').toLowerCase() !== 'false',
+          presets: cfgStr('Shift_2_Presets', '13:00-21:00, 13:30-21:30, 14:00-22:00, 14:30-22:30, 15:00-23:00')
         },
         {
           name: cfgStr('Shift_3_Name', 'Third Shift'),
           start: cfgTime('Shift_3_Start', '22:00'),
-          end: cfgTime('Shift_3_End', '05:00')
+          end: cfgTime('Shift_3_End', '05:00'),
+          positions: cfgNum('Shift_3_Positions', 15),
+          enabled: cfgStr('Shift_3_Enabled', 'TRUE').toLowerCase() !== 'false',
+          presets: cfgStr('Shift_3_Presets', '21:00-05:00, 21:30-05:30, 22:00-06:00, 22:30-06:30, 23:00-07:00')
         }
       ],
       health: {
@@ -329,7 +341,8 @@ function getDashboardState() {
     // 3b. Fetch Tech Profiles
     const techs = [];
     if (tSheet && tSheet.getLastRow() > 1) {
-      const tRows = tSheet.getRange(2, 1, tSheet.getLastRow() - 1, 19).getValues();
+      const tCols = Math.min(Math.max(tSheet.getLastColumn ? tSheet.getLastColumn() : 20, 19), 20);
+      const tRows = tSheet.getRange(2, 1, tSheet.getLastRow() - 1, tCols).getValues();
       tRows.forEach((r) => {
         if (!r[0]) return;
         let rawStart = r[3];
@@ -397,6 +410,7 @@ function getDashboardState() {
             String(r[17] || '')
               .trim()
               .toLowerCase() === 'yes',
+          employmentType: String(r[19] || 'Full-Time').trim(),
           stagedInfo: stagedInfo,
           todayAttendance: attToday
         });

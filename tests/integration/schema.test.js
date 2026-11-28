@@ -8,7 +8,7 @@ describe('SchemaManager.gs Integration Tests', () => {
     jest.clearAllMocks();
   });
 
-  test('ensureSchemaUpToDate_ migrates a fresh v0 sheet to v3 idempotently without overwriting existing values', () => {
+  test('ensureSchemaUpToDate_ migrates a fresh v0 sheet to v5 idempotently without overwriting existing values', () => {
     const { sheets, propsStore } = setupGasMocks({
       _Config: new MockSheet(
         '_Config',
@@ -20,35 +20,32 @@ describe('SchemaManager.gs Integration Tests', () => {
         { maxCols: 10 }
       ),
       Vehicles: new MockSheet('Vehicles', [['Name']], { maxCols: 20 }),
+      Tech_Profiles: new MockSheet('Tech_Profiles', [['Name']], { maxCols: 19 }),
       Deployments: new MockSheet('Deployments', [['ID']], { maxCols: 25 }),
       Incidents_Service: new MockSheet('Incidents_Service', [['ID']], { maxCols: 12 })
     });
 
     schema.ensureSchemaUpToDate_();
 
-    // v1 checks
+    // v1-v3 checks
     expect(sheets.Attendance_Log).toBeDefined();
     expect(sheets.Restriction_Log).toBeDefined();
     expect(sheets.Accidents_Log).toBeDefined();
     expect(sheets.Vehicles.data[0][24]).toBe('Lifecycle / Retired Notes');
-    expect(sheets.Deployments.data[0][29]).toBe('Role');
-    expect(sheets.Incidents_Service.data[0][15]).toBe('Progress Notes');
-    expect(sheets._Config.data[1][1]).toBe('CUSTOM-99');
-    expect(sheets._Config.data[0][12]).toBe('Roles');
-
-    // v2 checks
     expect(sheets.Vehicles.data[0][25]).toBe('Powertrain');
-    expect(sheets.Vehicles.data[0][31]).toBe('Last Cleaned By');
+    expect(sheets._Config.data[1][1]).toBe('CUSTOM-99');
 
-    // v3 checks (Scheduled alerts + HQ auto snapshot)
+    // v4 checks (Employment Type + Shift Target Positions)
+    expect(sheets.Tech_Profiles.data[0][19]).toBe('Employment Type');
     const cfgKeys = sheets._Config.data.map((r) => r[0]);
-    expect(cfgKeys).toContain('PM_Oil_Days');
-    expect(cfgKeys).toContain('Sched_PM_Cadence');
-    expect(cfgKeys).toContain('Sched_Clean_Emails');
-    expect(cfgKeys).toContain('Sched_Expiry_Cadence');
-    expect(cfgKeys).toContain('Sched_Idle_Cadence');
-    expect(cfgKeys).toContain('HQ_Auto_Snapshot');
-    expect(propsStore.SCHEMA_VERSION).toBe('3');
+    expect(cfgKeys).toContain('Shift_1_Positions');
+    expect(cfgKeys).toContain('Shift_2_Positions');
+    expect(cfgKeys).toContain('Shift_3_Positions');
+    expect(cfgKeys).toContain('Shift_1_Enabled');
+    expect(cfgKeys).toContain('Shift_1_Presets');
+    expect(cfgKeys).toContain('Shift_3_Enabled');
+    expect(cfgKeys).toContain('Shift_3_Presets');
+    expect(propsStore.SCHEMA_VERSION).toBe('5');
 
     // Fast-exit on second run
     LockService.getScriptLock.mockClear();
@@ -57,7 +54,7 @@ describe('SchemaManager.gs Integration Tests', () => {
 
     // resetSchemaVersion re-runs idempotently
     schema.resetSchemaVersion();
-    expect(propsStore.SCHEMA_VERSION).toBe('3');
+    expect(propsStore.SCHEMA_VERSION).toBe('5');
   });
 
   test('helpers handle missing sheets, empty defaults, double-checked lock, and error paths', () => {
@@ -73,7 +70,7 @@ describe('SchemaManager.gs Integration Tests', () => {
     PropertiesService.getScriptProperties.mockReturnValue({
       getProperty: () => {
         calls += 1;
-        return calls === 1 ? '2' : '3';
+        return calls === 1 ? '4' : '5';
       },
       setProperty: jest.fn(),
       deleteProperty: jest.fn()

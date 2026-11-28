@@ -109,6 +109,9 @@
       const samFlag = t.samsaraViolation
         ? `<span class="d-badge b-fail" title="Active Samsara Violation on Record">SAMSARA VIO</span>`
         : '';
+      const trnFlag = t.needsTraining
+        ? `<span class="d-badge" style="background:rgba(255,204,0,0.25); color:var(--text-main);" title="Flagged: Needs Training">⚠️ NEEDS TRAINING</span>`
+        : '';
       html += `
             <div class="driver-card ${isMuted}" onclick="openEditTechModal('${t.name.replace(/'/g, "\\'")}')">
                <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
@@ -118,7 +121,7 @@
                <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">
                  Shift ${t.shift || '-'} | ${formatTechTime(t.start)} to ${formatTechTime(t.end)}
                </div>
-               <div>${passFlag} ${restrFlag} ${samFlag}</div>
+               <div>${passFlag} ${trnFlag} ${restrFlag} ${samFlag}</div>
             </div>
          `;
     });
@@ -374,22 +377,209 @@
     closeCurrentModal();
   }
 
-  function openEditTechModal(techName) {
+  const WEEK_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  function parseSingleTimeToken(token) {
+    const clean = String(token || '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, '');
+    const m = clean.match(/^(\d{1,2})(?::(\d{2}))?(am|pm)?$/);
+    if (!m) return '';
+    let h = parseInt(m[1], 10);
+    const mins = m[2] || '00';
+    const ap = m[3] || '';
+    if (ap === 'pm' && h < 12) h += 12;
+    else if (ap === 'am' && h === 12) h = 0;
+    if (h < 0 || h > 23) return '';
+    return String(h).padStart(2, '0') + ':' + mins;
+  }
+
+  function parseShiftPresets(presetsStr, fallbackStart = '', fallbackEnd = '') {
+    const out = [];
+    String(presetsStr || '')
+      .split(',')
+      .forEach((part) => {
+        const clean = part.trim();
+        if (!clean) return;
+        const pieces = clean
+          .split(/[-–]/)
+          .map((p) => p.trim())
+          .filter(Boolean);
+        if (pieces.length !== 2) return;
+        const s24 = parseSingleTimeToken(pieces[0]);
+        const e24 = parseSingleTimeToken(pieces[1]);
+        if (s24 && e24) {
+          out.push({ label: formatShiftRangeLabel(s24, e24), start: s24, end: e24 });
+        }
+      });
+    if (out.length === 0 && fallbackStart && fallbackEnd) {
+      out.push({ label: formatShiftRangeLabel(fallbackStart, fallbackEnd), start: fallbackStart, end: fallbackEnd });
+    }
+    return out;
+  }
+
+  function normalizeShiftName(raw) {
+    const activeShifts = getActiveConfiguredShifts();
+    const allShifts =
+      globalState && globalState.config && globalState.config.shifts ? globalState.config.shifts : activeShifts;
+    const defaultName = activeShifts[0]?.name || 'First Shift';
+    const clean = String(raw || '').trim();
+    if (!clean) return defaultName;
+    const s = clean.toLowerCase();
+
+    const exact = allShifts.find((sh) => sh && sh.name && sh.name.toLowerCase() === s);
+    if (exact) return exact.name;
+
+    if (s.includes('first') || s === '1st' || s === '1' || s === 'shift 1') return allShifts[0]?.name || 'First Shift';
+    if (s.includes('second') || s === '2nd' || s === '2' || s === 'shift 2')
+      return allShifts[1]?.name || 'Second Shift';
+    if (s.includes('third') || s === '3rd' || s === '3' || s === 'shift 3') return allShifts[2]?.name || 'Third Shift';
+    return clean;
+  }
+
+  function parseWorkDays(workDaysStr) {
+    const active = new Set();
+    const raw = String(workDaysStr || '').trim();
+    if (!raw) return active;
+
+    const dayIdx = (tok) => {
+      const t = tok.trim().toLowerCase().slice(0, 3);
+      const map = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+      return map[t] !== undefined ? map[t] : -1;
+    };
+
+    raw.split(/[,/\s]+/).forEach((part) => {
+      if (!part) return;
+      if (part.includes('-')) {
+        const [a, b] = part.split('-');
+        const startIdx = dayIdx(a || '');
+        const endIdx = dayIdx(b || '');
+        if (startIdx > -1 && endIdx > -1) {
+          let cur = startIdx;
+          for (let step = 0; step < 7; step++) {
+            active.add(WEEK_DAYS[cur]);
+            if (cur === endIdx) break;
+            cur = (cur + 1) % 7;
+          }
+        }
+      } else {
+        const idx = dayIdx(part);
+        if (idx > -1) active.add(WEEK_DAYS[idx]);
+      }
+    });
+    return active;
+  }
+
+  function onEditTechShiftChange(currentStart = '', currentEnd = '') {
+    const shiftVal = document.getElementById('et_shift').value || getActiveConfiguredShifts()[0]?.name || 'First Shift';
+    const allShifts =
+      globalState && globalState.config && globalState.config.shifts
+        ? globalState.config.shifts
+        : getActiveConfiguredShifts();
+    const shiftObj = allShifts.find((s) => s && s.name === shiftVal) || getActiveConfiguredShifts()[0] || {};
+    const presets = parseShiftPresets(shiftObj.presets, shiftObj.start, shiftObj.end);
+    const sel = document.getElementById('et_time_preset');
+    if (!sel) return;
+    sel.innerHTML =
+      '<option value="custom">-- Custom / Pick Preset --</option>' +
+      presets.map((p) => `<option value="${p.start}|${p.end}">${p.label}</option>`).join('');
+    const matchKey = `${currentStart}|${currentEnd}`;
+    if (presets.some((p) => `${p.start}|${p.end}` === matchKey)) {
+      sel.value = matchKey;
+    } else {
+      sel.value = 'custom';
+    }
+  }
+
+  function applyShiftTimePreset(val) {
+    if (!val || val === 'custom') return;
+    const [s, e] = val.split('|');
+    if (s) document.getElementById('et_start').value = s;
+    if (e) document.getElementById('et_end').value = e;
+  }
+
+  function syncDayPillsFromInput() {
+    const active = parseWorkDays(document.getElementById('et_days').value);
+    document.querySelectorAll('#et-day-toggles .rv-day-toggle').forEach((btn) => {
+      const d = btn.dataset.day;
+      const isOn = active.has(d);
+      btn.classList.toggle('working', isOn);
+      btn.innerText = isOn ? d : `${d} ✕`;
+    });
+  }
+
+  function toggleEditTechWorkDay(btn) {
+    btn.classList.toggle('working');
+    const d = btn.dataset.day;
+    btn.innerText = btn.classList.contains('working') ? d : `${d} ✕`;
+    const selected = [];
+    document.querySelectorAll('#et-day-toggles .rv-day-toggle').forEach((b) => {
+      if (b.classList.contains('working')) selected.push(b.dataset.day);
+    });
+    document.getElementById('et_days').value = selected.join(',');
+  }
+
+  function formatShortTime24To12(tStr) {
+    if (!tStr || tStr === '?' || tStr === '—') return '';
+    const clean = String(tStr).replace(/'/g, '').trim();
+    const m = clean.match(/^(\d{1,2}):(\d{2})/);
+    if (!m) return clean;
+    let h = parseInt(m[1], 10);
+    const mins = m[2];
+    const ap = h >= 12 ? 'pm' : 'am';
+    h = h % 12;
+    if (h === 0) h = 12;
+    return mins === '00' ? `${h}${ap}` : `${h}:${mins}${ap}`;
+  }
+
+  function formatShiftRangeLabel(start, end) {
+    const s = formatShortTime24To12(start);
+    const e = formatShortTime24To12(end);
+    if (s && e) return `${s}–${e}`;
+    return s || e || '—';
+  }
+
+  function openEditTechModal(techName, presetShift = '') {
     const t = (globalState.techs || []).find((x) => x.name === techName);
     document.getElementById('et_orig_name').value = techName || '';
     document.getElementById('et_name').value = t ? t.name : '';
     document.getElementById('et_phone').value = t ? t.phone : '';
-    document.getElementById('et_hr').value = t ? t.hrStatus : '';
-    document.getElementById('et_shift').value = t ? t.shift : '';
-    document.getElementById('et_start').value = t ? formatTimeForInput(t.start) : '';
-    document.getElementById('et_end').value = t ? formatTimeForInput(t.end) : '';
-    document.getElementById('et_days').value = t ? t.workDays : '';
+    document.getElementById('et_hr').value = t ? t.hrStatus : 'Active';
+
+    const activeShiftNames = getActiveConfiguredShifts().map((s) => s.name);
+    const shiftVal = t ? normalizeShiftName(t.shift) : presetShift || activeShiftNames[0] || 'First Shift';
+    const etShiftEl = document.getElementById('et_shift');
+    if (etShiftEl) {
+      const opts = [...activeShiftNames];
+      if (shiftVal && !opts.includes(shiftVal)) opts.push(shiftVal);
+      etShiftEl.innerHTML = opts.map((s) => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join('');
+      etShiftEl.value = shiftVal;
+    }
+    document.getElementById('et_emp_type').value = t && t.employmentType ? t.employmentType : 'Full-Time';
+
+    const normInputTime = (v) => {
+      if (!v) return '';
+      const clean = String(v).replace(/'/g, '').trim();
+      const m = clean.match(/^(\d{2}):(\d{2})/);
+      return m ? `${m[1]}:${m[2]}` : formatTimeForInput(clean);
+    };
+    const startVal = t ? normInputTime(t.start) : '';
+    const endVal = t ? normInputTime(t.end) : '';
+    document.getElementById('et_start').value = startVal;
+    document.getElementById('et_end').value = endVal;
+    onEditTechShiftChange(startVal, endVal);
+
+    document.getElementById('et_days').value = t ? t.workDays : 'Sun,Mon,Tue,Wed,Thu';
+    syncDayPillsFromInput();
+
     document.getElementById('et_status').value = t ? t.status : 'Available';
     document.getElementById('et_test').checked = t ? t.passedTest : false;
     document.getElementById('et_gofast').checked = t ? t.goFast : false;
     document.getElementById('et_coast').checked = t ? t.coastEnrolled : false;
     document.getElementById('et_evgo').checked = t ? t.evgo : false;
     document.getElementById('et_trainer').checked = t ? t.trainer : false;
+    document.getElementById('et_needs_training').checked = t ? !!t.needsTraining : false;
     document.getElementById('et_restricted').value = t && t.restricted ? 'true' : 'false';
     document.getElementById('et_samsara').value = t && t.samsaraViolation ? 'true' : 'false';
     document.getElementById('et_notes').value = t ? t.notes : '';
@@ -474,6 +664,8 @@
       coast: document.getElementById('et_coast').checked,
       evgo: document.getElementById('et_evgo').checked,
       trainer: document.getElementById('et_trainer').checked,
+      needsTraining: document.getElementById('et_needs_training').checked,
+      employmentType: document.getElementById('et_emp_type').value || 'Full-Time',
       restricted: document.getElementById('et_restricted').value === 'true',
       samsaraViolation: document.getElementById('et_samsara').value === 'true',
       notes: document.getElementById('et_notes').value,
@@ -485,6 +677,7 @@
     if (tIdx > -1) globalState.techs[tIdx] = { ...globalState.techs[tIdx], ...payload };
     else globalState.techs.push(payload);
     if (document.getElementById('tech-roster-modal')?.open) renderTechRoster();
+    if (isRosterView) renderRosterView();
 
     setWorking(true, 'Saving tech profile...');
     google.script.run
@@ -1459,6 +1652,7 @@
 
     if (isFleetView) {
       if (isCommandCenter) toggleCommandCenter();
+      if (isRosterView) toggleRosterView();
       document.body.classList.add('fleet-view-active');
       if (btn) {
         btn.innerText = '🔙 Exit Fleet';
@@ -1653,5 +1847,500 @@
 
     html += '</tbody></table>';
     container.innerHTML = html;
+  }
+
+  /* --- FULL-SCREEN EMPLOYEE ROSTER & WEEKLY SCHEDULE VIEW --- */
+  function toggleRosterView() {
+    isRosterView = !isRosterView;
+    const btn = document.getElementById('rv-toggle-btn');
+    if (isRosterView) {
+      if (isCommandCenter) toggleCommandCenter();
+      if (isFleetView) toggleFleetView();
+      document.body.classList.add('roster-view-active');
+      if (btn) {
+        btn.innerText = '🔙 Exit Roster';
+        btn.classList.replace('btn-outline', 'btn-primary');
+      }
+      renderRosterView();
+    } else {
+      document.body.classList.remove('roster-view-active');
+      if (btn) {
+        btn.innerText = '👥 Roster';
+        btn.classList.replace('btn-primary', 'btn-outline');
+      }
+    }
+  }
+
+  function getShiftTargetPositions() {
+    const map = {};
+    getActiveConfiguredShifts().forEach((s) => {
+      map[s.name] = Number(s.positions ?? 20);
+    });
+    return map;
+  }
+
+  function renderRosterView() {
+    const container = document.getElementById('rv-table-body');
+    const kpiStrip = document.getElementById('rv-kpi-strip');
+    if (!container || !globalState) return;
+
+    const allTechs = globalState.techs || [];
+    const activeTechs = allTechs.filter((t) => !isTechInactive(t));
+    const activeShifts = getActiveConfiguredShifts();
+    const shiftOrder = activeShifts.map((s) => s.name);
+    const targets = getShiftTargetPositions();
+
+    // Keep the Roster Shift filter dropdown synced with active market shifts
+    const shiftSel = document.getElementById('rv-filter-shift');
+    if (shiftSel) {
+      const prev = shiftSel.value || 'All';
+      const icons = ['🌅', '☀️', '🌙'];
+      shiftSel.innerHTML =
+        '<option value="All">All Shifts</option>' +
+        shiftOrder
+          .map((s, idx) => `<option value="${s.replace(/"/g, '&quot;')}">${icons[idx] || '🕒'} ${s}</option>`)
+          .join('');
+      shiftSel.value = prev === 'All' || shiftOrder.includes(prev) ? prev : 'All';
+    }
+
+    // Headcount per active shift
+    const shiftFilled = {};
+    shiftOrder.forEach((s) => {
+      shiftFilled[s] = 0;
+    });
+    let ftCount = 0;
+    let ptCount = 0;
+    let needsTrnCount = 0;
+
+    activeTechs.forEach((t) => {
+      const sName = normalizeShiftName(t.shift);
+      if (shiftFilled[sName] !== undefined) shiftFilled[sName] += 1;
+      if ((t.employmentType || 'Full-Time').toLowerCase().includes('part')) ptCount += 1;
+      else ftCount += 1;
+      if (t.needsTraining) needsTrnCount += 1;
+    });
+
+    const totalTarget = shiftOrder.reduce((sum, s) => sum + (targets[s] || 0), 0);
+    const totalOpen = shiftOrder.reduce((sum, s) => sum + Math.max(0, (targets[s] || 0) - (shiftFilled[s] || 0)), 0);
+
+    if (kpiStrip) {
+      const icons = ['🌅', '☀️', '🌙'];
+      const shiftPills = shiftOrder
+        .map((s, idx) => {
+          const filled = shiftFilled[s] || 0;
+          const target = targets[s] || 0;
+          const open = Math.max(0, target - filled);
+          const cls = open > 0 ? 'kpi-pill-warn' : 'kpi-pill-ok';
+          const icon = icons[idx] || '🕒';
+          return `<span class="kpi-pill ${cls}" title="${s}: ${filled} filled out of ${target} target positions (${open} open)">${icon} ${s.replace(' Shift', '')}: ${filled}/${target}${open > 0 ? ' (' + open + ' Open)' : ' ✓'}</span>`;
+        })
+        .join('');
+
+      kpiStrip.innerHTML = `
+          <span class="kpi-pill">👥 Active: ${activeTechs.length}/${totalTarget} (${ftCount} FT • ${ptCount} PT)</span>
+          <span class="kpi-pill ${totalOpen > 0 ? 'kpi-pill-cyan' : 'kpi-pill-ok'}">📋 Open Slots: ${totalOpen}</span>
+          ${shiftPills}
+          ${needsTrnCount > 0 ? `<span class="kpi-pill kpi-pill-warn">⚠️ Needs Training: ${needsTrnCount}</span>` : ''}
+        `;
+    }
+
+    // Filters
+    const q = (document.getElementById('rv-search')?.value || '').trim().toLowerCase();
+    const fShift = document.getElementById('rv-filter-shift')?.value || 'All';
+    const fDay = document.getElementById('rv-filter-day')?.value || 'All';
+    const fEmp = document.getElementById('rv-filter-emp')?.value || 'All';
+    const fFlag = document.getElementById('rv-filter-flag')?.value || 'All';
+    const showOpen = !!document.getElementById('rv-show-open')?.checked;
+    const showInactive = !!document.getElementById('rv-show-inactive')?.checked;
+
+    let list = allTechs.filter((t) => {
+      if (!showInactive && isTechInactive(t)) return false;
+      if (q && !(t.name || '').toLowerCase().includes(q)) return false;
+      const sName = normalizeShiftName(t.shift);
+      if (fShift !== 'All' && sName !== fShift) return false;
+      const empType = t.employmentType || 'Full-Time';
+      if (fEmp !== 'All' && empType.toLowerCase() !== fEmp.toLowerCase()) return false;
+      if (fFlag === 'needsTraining' && !t.needsTraining) return false;
+      if (fFlag === 'restricted' && !t.restricted) return false;
+      if (fFlag === 'samsara' && !t.samsaraViolation) return false;
+      if (fDay !== 'All') {
+        const daysSet = parseWorkDays(t.workDays);
+        if (!daysSet.has(fDay)) return false;
+      }
+      return true;
+    });
+
+    const shiftRank = (s) => {
+      const idx = shiftOrder.indexOf(normalizeShiftName(s));
+      return idx > -1 ? idx : 99;
+    };
+
+    const sortMode = document.getElementById('rv-sort')?.value || 'shift';
+    list.sort((a, b) => {
+      if (sortMode === 'name') {
+        return (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' });
+      }
+      if (sortMode === 'emp') {
+        const eA = (a.employmentType || 'Full-Time').toLowerCase();
+        const eB = (b.employmentType || 'Full-Time').toLowerCase();
+        if (eA !== eB) return eA.localeCompare(eB);
+      }
+      const sr = shiftRank(a.shift) - shiftRank(b.shift);
+      if (sr !== 0) return sr;
+      const stA = String(a.start || '99:99').replace(/'/g, '');
+      const stB = String(b.start || '99:99').replace(/'/g, '');
+      if (stA !== stB) return stA.localeCompare(stB);
+      return (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' });
+    });
+
+    // Compute daily coverage counts for visible active rows
+    const dayCounts = { Sun: 0, Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0 };
+
+    let rowsHtml = '';
+    list.forEach((t) => {
+      const safeName = (t.name || '').replace(/'/g, "\\'");
+      const sName = normalizeShiftName(t.shift);
+      const empType = t.employmentType || 'Full-Time';
+      const isPt = empType.toLowerCase().includes('part');
+      const isInact = isTechInactive(t);
+      const daysSet = parseWorkDays(t.workDays);
+
+      if (!isInact) {
+        WEEK_DAYS.forEach((d) => {
+          if (daysSet.has(d)) dayCounts[d] += 1;
+        });
+      }
+
+      const badges = [];
+      if (t.needsTraining)
+        badges.push('<span class="fv-flag-pill fv-flag-warn" title="Flagged: Needs Training">⚠️ Needs Training</span>');
+      if (t.restricted)
+        badges.push(
+          '<span class="fv-flag-pill fv-flag-danger" title="Driving Restricted (Co-Driver Only)">🛑 Restricted</span>'
+        );
+      if (t.samsaraViolation)
+        badges.push('<span class="fv-flag-pill fv-flag-danger" title="Active Samsara Violation">🚨 Samsara</span>');
+      if (t.todayAttendance)
+        badges.push(`<span class="fv-flag-pill fv-flag-danger">${t.todayAttendance.status} Today</span>`);
+      if (t.passedTest) badges.push('<span class="fv-flag-pill fv-flag-ok" title="Passed Drive Test">🚗✓</span>');
+      if (t.coastEnrolled) badges.push('<span class="fv-flag-pill fv-flag-ok" title="Coast Fuel Card">💳</span>');
+      if (t.evgo) badges.push('<span class="fv-flag-pill fv-flag-info" title="EVGo Enabled">🔋</span>');
+      if (t.trainer) badges.push('<span class="fv-flag-pill fv-flag-info" title="Certified Trainer">🎓</span>');
+
+      const dayCells = WEEK_DAYS.map((d) => {
+        const on = daysSet.has(d);
+        return `<td class="rv-day-cell ${on ? 'rv-day-on' : 'rv-day-off'}" title="${t.name} — ${d}: ${on ? 'Scheduled' : 'Off'}">${on ? 'ON' : 'X'}</td>`;
+      }).join('');
+
+      rowsHtml += `
+          <tr style="cursor:pointer; opacity:${isInact ? '0.55' : '1'};" onclick="openTechDetailModal('${safeName}')">
+            <td>
+              <div style="font-weight:800; color:var(--text-main);">${t.name}${isInact ? ' <span style="font-size:10px; color:var(--oos);">(Inactive)</span>' : ''}</div>
+              <div style="margin-top:2px;">${badges.join('')}</div>
+            </td>
+            <td style="white-space:nowrap;">
+              <div style="font-weight:700; font-size:12px;">${sName}</div>
+              <span class="fv-flag-pill ${isPt ? 'fv-flag-warn' : 'fv-flag-info'}">${isPt ? 'Part-Time' : 'Full-Time'}</span>
+            </td>
+            <td style="white-space:nowrap; font-weight:700; font-size:12px;">${formatShiftRangeLabel(t.start, t.end)}</td>
+            ${dayCells}
+            <td class="no-print" onclick="event.stopPropagation();" style="white-space:nowrap;">
+              <button type="button" class="btn btn-outline" style="padding:3px 8px; font-size:11px;" onclick="openEditTechModal('${safeName}')">✏️ Edit</button>
+            </td>
+          </tr>
+        `;
+    });
+
+    // Append Open Position placeholder rows when Show Open Positions is ON
+    if (showOpen && !q && fDay === 'All' && fFlag === 'All' && fEmp === 'All') {
+      const shiftsToShow = fShift === 'All' ? shiftOrder : [fShift];
+      shiftsToShow.forEach((sName) => {
+        const openCount = Math.max(0, (targets[sName] || 0) - (shiftFilled[sName] || 0));
+        for (let k = 1; k <= openCount; k++) {
+          const safeShift = sName.replace(/'/g, "\\'");
+          rowsHtml += `
+              <tr class="rv-open-row">
+                <td><strong style="color:var(--veo-cyan-dark);">⬜ OPEN POSITION #${k}</strong><div style="font-size:10.5px;">Unfilled headcount slot</div></td>
+                <td style="white-space:nowrap;"><strong>${sName}</strong></td>
+                <td style="font-style:italic; font-size:11.5px;">Unassigned</td>
+                ${WEEK_DAYS.map(() => '<td class="rv-day-cell" style="color:var(--text-muted);">—</td>').join('')}
+                <td class="no-print" style="white-space:nowrap;">
+                  <button type="button" class="btn btn-outline" style="padding:3px 8px; font-size:11px; color:var(--veo-cyan-dark); border-color:var(--veo-cyan-dark);" onclick="openEditTechModal('', '${safeShift}')">➕ Fill</button>
+                </td>
+              </tr>
+            `;
+        }
+      });
+    }
+
+    if (!rowsHtml) {
+      container.innerHTML =
+        '<div style="padding:28px; text-align:center; color:var(--text-muted); font-style:italic;">No employees match the selected filters.</div>';
+      return;
+    }
+
+    const summaryRow = `
+        <tr class="rv-summary-row">
+          <td colspan="3">📊 Scheduled Headcount by Day (${list.filter((t) => !isTechInactive(t)).length} Active Shown)</td>
+          ${WEEK_DAYS.map((d) => `<td class="rv-day-cell" style="color:var(--veo-cyan-dark);">${dayCounts[d]}</td>`).join('')}
+          <td class="no-print"></td>
+        </tr>
+      `;
+
+    container.innerHTML = `
+        <table class="sh-table">
+          <thead>
+            <tr>
+              <th>Employee &amp; Flags</th>
+              <th>Shift &amp; Type</th>
+              <th>Shift Times</th>
+              <th class="rv-day-cell">Sun</th>
+              <th class="rv-day-cell">Mon</th>
+              <th class="rv-day-cell">Tue</th>
+              <th class="rv-day-cell">Wed</th>
+              <th class="rv-day-cell">Thu</th>
+              <th class="rv-day-cell">Fri</th>
+              <th class="rv-day-cell">Sat</th>
+              <th class="no-print">Actions</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}${summaryRow}</tbody>
+        </table>
+      `;
+  }
+
+  function exportRosterScheduleCSV() {
+    if (!globalState) return;
+    const allTechs = globalState.techs || [];
+    const targets = getShiftTargetPositions();
+    const shiftOrder = getActiveConfiguredShifts().map((s) => s.name);
+    const shiftFilled = {};
+    shiftOrder.forEach((s) => {
+      shiftFilled[s] = 0;
+    });
+    allTechs
+      .filter((t) => !isTechInactive(t))
+      .forEach((t) => {
+        const s = normalizeShiftName(t.shift);
+        if (shiftFilled[s] !== undefined) shiftFilled[s] += 1;
+      });
+
+    const showOpen = !!document.getElementById('rv-show-open')?.checked;
+    const showInactive = !!document.getElementById('rv-show-inactive')?.checked;
+    const fShift = document.getElementById('rv-filter-shift')?.value || 'All';
+
+    const headers = [
+      'Employee',
+      'Shift',
+      'Employment Type',
+      'Shift Times',
+      'Sun',
+      'Mon',
+      'Tue',
+      'Wed',
+      'Thu',
+      'Fri',
+      'Sat',
+      'Status',
+      'Needs Training',
+      'Restricted',
+      'Samsara Violation'
+    ];
+    const lines = [headers.join(',')];
+
+    const esc = (v) => {
+      const s = String(v === undefined || v === null ? '' : v);
+      return s.includes(',') || s.includes('"') || s.includes('\n') ? '"' + s.replace(/"/g, '""') + '"' : s;
+    };
+
+    allTechs
+      .filter(
+        (t) => (showInactive || !isTechInactive(t)) && (fShift === 'All' || normalizeShiftName(t.shift) === fShift)
+      )
+      .forEach((t) => {
+        const daysSet = parseWorkDays(t.workDays);
+        const row = [
+          t.name,
+          normalizeShiftName(t.shift),
+          t.employmentType || 'Full-Time',
+          formatShiftRangeLabel(t.start, t.end),
+          ...WEEK_DAYS.map((d) => (daysSet.has(d) ? 'ON' : 'X')),
+          t.status || 'Available',
+          t.needsTraining ? 'Yes' : 'No',
+          t.restricted ? 'Yes' : 'No',
+          t.samsaraViolation ? 'Yes' : 'No'
+        ];
+        lines.push(row.map(esc).join(','));
+      });
+
+    if (showOpen) {
+      const shiftsToShow = fShift === 'All' ? shiftOrder : [fShift];
+      shiftsToShow.forEach((sName) => {
+        const openCount = Math.max(0, (targets[sName] || 0) - (shiftFilled[sName] || 0));
+        for (let k = 1; k <= openCount; k++) {
+          lines.push(
+            [`OPEN POSITION #${k}`, sName, 'Open', '', '', '', '', '', '', '', '', 'Open', '', '', '']
+              .map(esc)
+              .join(',')
+          );
+        }
+      });
+    }
+
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `VEO_Employee_Schedule_${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  /* --- EMPLOYEE 360 DETAIL & METRICS MODAL --- */
+  function switchTechDetailTab(tab) {
+    ['overview', 'metrics', 'shifts'].forEach((t) => {
+      document.getElementById('td-pane-' + t).classList.toggle('active', t === tab);
+      document.getElementById('td-tab-btn-' + t).classList.toggle('active', t === tab);
+    });
+  }
+
+  function editTechFromDetail() {
+    const name = document.getElementById('td-tech-name').value;
+    closeCurrentModal();
+    openEditTechModal(name);
+  }
+
+  function openTechDetailModal(techName) {
+    const t = (globalState.techs || []).find((x) => x.name === techName);
+    if (!t) return;
+
+    document.getElementById('td-tech-name').value = t.name;
+    document.getElementById('td-title').innerText = `👤 ${t.name}`;
+
+    const daysSet = parseWorkDays(t.workDays);
+    const weekStrip = WEEK_DAYS.map((d) => {
+      const on = daysSet.has(d);
+      return `<div class="rv-day-toggle ${on ? 'working' : ''}" style="cursor:default;">${on ? d + ' ✓' : d + ' X'}</div>`;
+    }).join('');
+
+    document.getElementById('td-pane-overview').innerHTML = `
+        <div class="spec-grid">
+          <div class="spec-item"><div class="spec-label">Shift</div><div class="spec-val">${normalizeShiftName(t.shift)}</div></div>
+          <div class="spec-item"><div class="spec-label">Shift Times</div><div class="spec-val">${formatShiftRangeLabel(t.start, t.end)}</div></div>
+          <div class="spec-item"><div class="spec-label">Employment Type</div><div class="spec-val">${t.employmentType || 'Full-Time'}</div></div>
+          <div class="spec-item"><div class="spec-label">Phone</div><div class="spec-val">${t.phone || '—'}</div></div>
+          <div class="spec-item"><div class="spec-label">Status / HR</div><div class="spec-val">${t.status || 'Available'} • ${t.hrStatus || 'Active'}</div></div>
+          <div class="spec-item"><div class="spec-label">Flagged Issue</div><div class="spec-val" style="color:${t.flagged ? 'var(--oos)' : 'inherit'};">${t.flagged || 'None'}</div></div>
+          <div class="spec-item spec-item-full">
+            <div class="spec-label">Weekly Schedule</div>
+            <div class="rv-day-pill-group" style="margin:6px 0 0 0;">${weekStrip}</div>
+          </div>
+          <div class="spec-item spec-item-full">
+            <div class="spec-label">Certifications &amp; Flags</div>
+            <div class="tech-details-full">${getTechBadgesHTML(t)}</div>
+          </div>
+          <div class="spec-item spec-item-full">
+            <div class="spec-label">Admin Notes</div>
+            <div class="spec-val" style="font-weight:normal; font-size:12.5px;">${t.notes || 'No admin notes recorded.'}</div>
+          </div>
+        </div>
+      `;
+
+    document.getElementById('td-pane-metrics').innerHTML =
+      '<div style="padding:28px; text-align:center; color:var(--text-muted);">Loading employee metrics &amp; compliance history...</div>';
+    document.getElementById('td-pane-shifts').innerHTML =
+      '<div style="padding:28px; text-align:center; color:var(--text-muted);">Loading shift history...</div>';
+
+    switchTechDetailTab('overview');
+    openStackModal('tech-detail-modal');
+
+    google.script.run
+      .withSuccessHandler((data) => renderTechDetailMetrics(t, data))
+      .withFailureHandler((err) => {
+        const msg = `<div style="padding:16px; color:var(--oos); font-weight:700;">Error loading metrics: ${err.message}</div>`;
+        document.getElementById('td-pane-metrics').innerHTML = msg;
+        document.getElementById('td-pane-shifts').innerHTML = msg;
+      })
+      .getTechProfileMetrics(t.name);
+  }
+
+  function renderTechDetailMetrics(t, data) {
+    const s = data.summary || {};
+
+    const accHtml =
+      data.accidents && data.accidents.length > 0
+        ? data.accidents
+            .map(
+              (a) =>
+                `<div style="padding:6px 0; border-bottom:1px solid var(--border-color); font-size:12px;"><strong style="color:var(--oos);">🚨 ${a.date} — ${a.vehicle} (${a.rentalId})</strong><div>Damage: ${a.damageLocation || '—'} • Report: ${a.reportFiled}${a.reportNumber ? ' #' + a.reportNumber : ''}</div>${a.description ? `<div style="color:var(--text-muted);">${a.description}</div>` : ''}</div>`
+            )
+            .join('')
+        : '<div style="font-size:12px; color:var(--text-muted);">No accidents reported.</div>';
+
+    const rstHtml =
+      data.restrictions && data.restrictions.length > 0
+        ? data.restrictions
+            .map(
+              (r) =>
+                `<div style="padding:6px 0; border-bottom:1px solid var(--border-color); font-size:12px;"><strong style="color:${r.status === 'Active' ? 'var(--oos)' : 'var(--ready)'};">${r.status === 'Active' ? '🛑 ACTIVE' : '✅ LIFTED'} (${r.dateRestricted || '—'})</strong><div>Reason: ${r.reason || '—'}</div>${r.liftNote ? `<div style="color:var(--ready);">Lifted (${r.dateLifted}): ${r.liftNote}</div>` : ''}</div>`
+            )
+            .join('')
+        : '<div style="font-size:12px; color:var(--text-muted);">No past or present driving restrictions.</div>';
+
+    const attHtml =
+      data.attendance && data.attendance.length > 0
+        ? data.attendance
+            .map(
+              (a) =>
+                `<div style="padding:5px 0; border-bottom:1px solid var(--border-color); font-size:12px;"><strong>${a.date}</strong> (${a.shift}) — <span class="d-badge b-fail">${a.status}</span> ${a.notes || ''}</div>`
+            )
+            .join('')
+        : '<div style="font-size:12px; color:var(--text-muted);">No Sick or NCNS call-offs recorded.</div>';
+
+    document.getElementById('td-pane-metrics').innerHTML = `
+        <div class="td-metric-grid">
+          <div class="td-metric-box"><div class="td-metric-val">${s.totalShifts || 0}</div><div class="td-metric-lbl">Total Shifts (${s.shifts30d || 0} / 30d)</div></div>
+          <div class="td-metric-box"><div class="td-metric-val">${s.totalHoursWorked || 0}h</div><div class="td-metric-lbl">Total Hours Worked</div></div>
+          <div class="td-metric-box"><div class="td-metric-val">${s.totalBatteriesMoved || 0}</div><div class="td-metric-lbl">Batteries Moved</div></div>
+          <div class="td-metric-box"><div class="td-metric-val" style="color:${s.accidentsCount > 0 ? 'var(--oos)' : 'var(--ready)'};">${s.accidentsCount || 0}</div><div class="td-metric-lbl">Accidents Reported</div></div>
+          <div class="td-metric-box"><div class="td-metric-val" style="color:${s.sickCount + s.ncnsCount > 0 ? 'var(--warning)' : 'var(--ready)'};">${s.sickCount || 0} / ${s.ncnsCount || 0}</div><div class="td-metric-lbl">Sick / NCNS Call-Offs</div></div>
+          <div class="td-metric-box"><div class="td-metric-val" style="color:${s.activeRestrictionsCount > 0 ? 'var(--oos)' : 'inherit'};">${s.restrictionsTotal || 0}</div><div class="td-metric-lbl">Restrictions (${s.activeRestrictionsCount || 0} Active)</div></div>
+        </div>
+        <div class="vm-section-head"><h4>🚨 Accidents (${(data.accidents || []).length})</h4></div>
+        <div class="spec-item" style="margin-bottom:12px; max-height:130px; overflow-y:auto;">${accHtml}</div>
+        <div class="vm-section-head"><h4>🛑 Driving Restrictions — Past &amp; Present (${(data.restrictions || []).length})</h4></div>
+        <div class="spec-item" style="margin-bottom:12px; max-height:130px; overflow-y:auto;">${rstHtml}</div>
+        <div class="vm-section-head"><h4>📅 Attendance Call-Offs (${(data.attendance || []).length})</h4></div>
+        <div class="spec-item" style="max-height:130px; overflow-y:auto;">${attHtml}</div>
+      `;
+
+    const shifts = data.recentShifts || [];
+    if (shifts.length === 0) {
+      document.getElementById('td-pane-shifts').innerHTML =
+        '<div style="padding:28px; text-align:center; color:var(--text-muted); font-style:italic;">No past shifts recorded for this employee.</div>';
+    } else {
+      document.getElementById('td-pane-shifts').innerHTML = `
+          <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:8px;">Showing most recent ${shifts.length} shift(s) • Primary: <strong>${s.primaryShifts}</strong> | Co-Driver: <strong>${s.coDriverShifts}</strong></div>
+          <table class="sh-table">
+            <thead><tr><th>Date &amp; Shift</th><th>Role</th><th>Van</th><th>Zone</th><th>Focus</th><th>Times</th></tr></thead>
+            <tbody>
+              ${shifts
+                .map(
+                  (sh) => `<tr>
+                <td style="white-space:nowrap;"><strong>${sh.date}</strong><div style="font-size:10.5px; color:var(--text-muted);">${sh.shift}</div></td>
+                <td><span class="d-badge ${sh.isPrimary ? 'b-pass' : ''}">${sh.isPrimary ? 'Primary' : 'Co-Driver'}</span>${sh.partner ? `<div style="font-size:10px; color:var(--text-muted);">w/ ${sh.partner}</div>` : ''}</td>
+                <td style="white-space:nowrap;"><strong>${sh.vehicle}</strong><div style="font-size:10px; color:var(--text-muted);">${sh.rentalId}</div></td>
+                <td style="font-weight:700; color:var(--veo-cyan-dark);">${sh.zone}</td>
+                <td>${sh.goals}</td>
+                <td style="white-space:nowrap; font-size:11px;">${sh.timeOut}<br><span style="color:var(--text-muted);">${sh.timeIn}</span></td>
+              </tr>`
+                )
+                .join('')}
+            </tbody>
+          </table>
+        `;
+    }
   }
 </script>

@@ -1,3 +1,48 @@
+<!-- EMPLOYEE 360 DETAIL & METRICS MODAL -->
+<dialog id="tech-detail-modal" style="max-width: 720px; z-index: 1002">
+  <div class="modal-head">
+    <span id="td-title">👤 Employee Profile</span>
+    <div class="modal-head-right">
+      <button
+        type="button"
+        class="btn btn-outline"
+        style="padding: 5px 10px; font-size: 11.5px"
+        onclick="editTechFromDetail()"
+      >
+        ✏️ Edit Profile
+      </button>
+      <button
+        type="button"
+        onclick="closeCurrentModal()"
+        style="border: none; background: none; font-size: 24px; color: var(--text-muted); cursor: pointer"
+      >
+        &times;
+      </button>
+    </div>
+  </div>
+
+  <div class="modal-tabs">
+    <button type="button" class="tab-btn active" id="td-tab-btn-overview" onclick="switchTechDetailTab('overview')">
+      Overview &amp; Schedule
+    </button>
+    <button type="button" class="tab-btn" id="td-tab-btn-metrics" onclick="switchTechDetailTab('metrics')">
+      Metrics &amp; Compliance
+    </button>
+    <button type="button" class="tab-btn" id="td-tab-btn-shifts" onclick="switchTechDetailTab('shifts')">
+      Past Shifts
+    </button>
+  </div>
+
+  <input type="hidden" id="td-tech-name" />
+  <div id="td-pane-overview" class="tab-content active"></div>
+  <div id="td-pane-metrics" class="tab-content"></div>
+  <div id="td-pane-shifts" class="tab-content"></div>
+
+  <div class="dlg-footer">
+    <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Close</button>
+  </div>
+</dialog>
+
 <!-- TECH ROSTER HUB MODAL -->
 <dialog id="tech-roster-modal" style="max-width: 900px; z-index: 1001">
   <div class="modal-head">
@@ -157,7 +202,24 @@
       <div class="row">
         <div class="col form-group">
           <label style="font-size: 12px; font-weight: 700">Shift</label>
-          <input type="text" id="et_shift" class="form-control" placeholder="e.g. 1st, 2nd, 3rd" />
+          <select id="et_shift" class="form-control" onchange="onEditTechShiftChange()">
+            <option value="First Shift">First Shift</option>
+            <option value="Second Shift">Second Shift</option>
+            <option value="Third Shift">Third Shift</option>
+          </select>
+        </div>
+        <div class="col form-group">
+          <label style="font-size: 12px; font-weight: 700">Employment Type</label>
+          <select id="et_emp_type" class="form-control">
+            <option value="Full-Time">Full-Time</option>
+            <option value="Part-Time">Part-Time</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col form-group">
+          <label style="font-size: 12px; font-weight: 700">Shift Time Preset</label>
+          <select id="et_time_preset" class="form-control" onchange="applyShiftTimePreset(this.value)"></select>
         </div>
         <div class="col form-group">
           <label style="font-size: 12px; font-weight: 700">Start Time</label>
@@ -170,8 +232,26 @@
       </div>
 
       <div class="form-group">
-        <label style="font-size: 12px; font-weight: 700">Work Days</label>
-        <input type="text" id="et_days" class="form-control" placeholder="e.g. Mon-Fri" />
+        <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 5px"
+          >Weekly Schedule (Green = Working • Red X = Off)</label
+        >
+        <div class="rv-day-pill-group" id="et-day-toggles">
+          <button type="button" class="rv-day-toggle" data-day="Sun" onclick="toggleEditTechWorkDay(this)">Sun</button>
+          <button type="button" class="rv-day-toggle" data-day="Mon" onclick="toggleEditTechWorkDay(this)">Mon</button>
+          <button type="button" class="rv-day-toggle" data-day="Tue" onclick="toggleEditTechWorkDay(this)">Tue</button>
+          <button type="button" class="rv-day-toggle" data-day="Wed" onclick="toggleEditTechWorkDay(this)">Wed</button>
+          <button type="button" class="rv-day-toggle" data-day="Thu" onclick="toggleEditTechWorkDay(this)">Thu</button>
+          <button type="button" class="rv-day-toggle" data-day="Fri" onclick="toggleEditTechWorkDay(this)">Fri</button>
+          <button type="button" class="rv-day-toggle" data-day="Sat" onclick="toggleEditTechWorkDay(this)">Sat</button>
+        </div>
+        <input
+          type="text"
+          id="et_days"
+          class="form-control"
+          placeholder="e.g. Sun,Mon,Tue,Wed,Thu"
+          style="font-size: 11.5px; padding: 7px 10px"
+          onchange="syncDayPillsFromInput()"
+        />
       </div>
 
       <div
@@ -197,6 +277,9 @@
             ><input type="checkbox" id="et_evgo" /> 🔋 EVGo Enabled</label
           >
           <label style="font-size: 13px; font-weight: 600"><input type="checkbox" id="et_trainer" /> 🎓 Trainer</label>
+          <label style="font-size: 13px; font-weight: 700; color: var(--warning)"
+            ><input type="checkbox" id="et_needs_training" /> ⚠️ Needs Training</label
+          >
         </div>
         <div
           style="

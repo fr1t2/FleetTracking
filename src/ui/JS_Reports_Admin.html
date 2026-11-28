@@ -8,7 +8,14 @@
 
   function openShiftReportModal(presetDriver = '', presetMode = '') {
     document.getElementById('sr-date').value = new Date().toISOString().split('T')[0];
-    document.getElementById('sr-shift').value = 'All';
+    const srShiftEl = document.getElementById('sr-shift');
+    if (srShiftEl) {
+      const activeShifts = getActiveConfiguredShifts();
+      srShiftEl.innerHTML =
+        `<option value="All">All ${activeShifts.length} Shift${activeShifts.length === 1 ? '' : 's'} (Side-by-Side)</option>` +
+        activeShifts.map((s) => `<option value="${s.name.replace(/"/g, '&quot;')}">${s.name} Only</option>`).join('');
+      srShiftEl.value = 'All';
+    }
 
     const driverSel = document.getElementById('sr-driver');
     if (driverSel) {
@@ -327,11 +334,12 @@
     }
 
     if (filters.mode === 'day' && filters.shift === 'All') {
-      const shiftGroups = [
-        { key: 'First Shift', label: '🌅 First Shift', items: [] },
-        { key: 'Second Shift', label: '☀️ Second Shift', items: [] },
-        { key: 'Third Shift', label: '🌙 Third Shift', items: [] }
-      ];
+      const shIcons = ['🌅', '☀️', '🌙'];
+      const shiftGroups = getActiveConfiguredShifts().map((s, idx) => ({
+        key: s.name,
+        label: `${shIcons[idx] || '🕒'} ${s.name}`,
+        items: []
+      }));
       const otherItems = [];
       rows.forEach((r) => {
         const sLower = (r.shift || '').toLowerCase();
@@ -399,7 +407,7 @@
       };
 
       container.innerHTML =
-        `<div class="sh-3col-grid">` +
+        `<div class="sh-3col-grid" style="grid-template-columns: repeat(${Math.min(shiftGroups.length, 3)}, minmax(0, 1fr));">` +
         shiftGroups
           .map((g) => {
             const gAbs = g.items.filter((x) => x.recordType === 'absence').length;
@@ -882,15 +890,29 @@
     document.getElementById('cfg-req-batt').checked = !!cfg.requireBatteryMatch;
     document.getElementById('cfg-new-pin').value = '';
 
+    document.getElementById('cfg-s1-enabled').checked = shifts[0]?.enabled !== false;
     document.getElementById('cfg-s1-name').value = shifts[0]?.name || 'First Shift';
     document.getElementById('cfg-s1-start').value = shifts[0]?.start || '05:00';
     document.getElementById('cfg-s1-end').value = shifts[0]?.end || '13:30';
+    document.getElementById('cfg-s1-pos').value = shifts[0]?.positions ?? 20;
+    document.getElementById('cfg-s1-presets').value =
+      shifts[0]?.presets || '05:00-13:00, 05:30-13:30, 06:00-14:00, 06:30-14:30, 07:00-15:00, 06:00-16:00';
+
+    document.getElementById('cfg-s2-enabled').checked = shifts[1]?.enabled !== false;
     document.getElementById('cfg-s2-name').value = shifts[1]?.name || 'Second Shift';
     document.getElementById('cfg-s2-start').value = shifts[1]?.start || '13:30';
     document.getElementById('cfg-s2-end').value = shifts[1]?.end || '22:00';
+    document.getElementById('cfg-s2-pos').value = shifts[1]?.positions ?? 20;
+    document.getElementById('cfg-s2-presets').value =
+      shifts[1]?.presets || '13:00-21:00, 13:30-21:30, 14:00-22:00, 14:30-22:30, 15:00-23:00';
+
+    document.getElementById('cfg-s3-enabled').checked = shifts[2]?.enabled !== false;
     document.getElementById('cfg-s3-name').value = shifts[2]?.name || 'Third Shift';
     document.getElementById('cfg-s3-start').value = shifts[2]?.start || '22:00';
     document.getElementById('cfg-s3-end').value = shifts[2]?.end || '05:00';
+    document.getElementById('cfg-s3-pos').value = shifts[2]?.positions ?? 15;
+    document.getElementById('cfg-s3-presets').value =
+      shifts[2]?.presets || '21:00-05:00, 21:30-05:30, 22:00-06:00, 22:30-06:30, 23:00-07:00';
 
     document.getElementById('cfg-health-weight').value = health.defaultWeight ?? 10;
     document.getElementById('cfg-health-green').value = health.greenMin ?? 80;
@@ -965,15 +987,24 @@
         Timezone: document.getElementById('cfg-timezone').value.trim(),
         Require_Battery_Match: document.getElementById('cfg-req-batt').checked ? 'TRUE' : 'FALSE',
         Settings_Admin_PIN: document.getElementById('cfg-new-pin').value.trim(),
+        Shift_1_Enabled: document.getElementById('cfg-s1-enabled').checked ? 'TRUE' : 'FALSE',
         Shift_1_Name: document.getElementById('cfg-s1-name').value.trim(),
         Shift_1_Start: document.getElementById('cfg-s1-start').value,
         Shift_1_End: document.getElementById('cfg-s1-end').value,
+        Shift_1_Positions: document.getElementById('cfg-s1-pos').value,
+        Shift_1_Presets: document.getElementById('cfg-s1-presets').value.trim(),
+        Shift_2_Enabled: document.getElementById('cfg-s2-enabled').checked ? 'TRUE' : 'FALSE',
         Shift_2_Name: document.getElementById('cfg-s2-name').value.trim(),
         Shift_2_Start: document.getElementById('cfg-s2-start').value,
         Shift_2_End: document.getElementById('cfg-s2-end').value,
+        Shift_2_Positions: document.getElementById('cfg-s2-pos').value,
+        Shift_2_Presets: document.getElementById('cfg-s2-presets').value.trim(),
+        Shift_3_Enabled: document.getElementById('cfg-s3-enabled').checked ? 'TRUE' : 'FALSE',
         Shift_3_Name: document.getElementById('cfg-s3-name').value.trim(),
         Shift_3_Start: document.getElementById('cfg-s3-start').value,
         Shift_3_End: document.getElementById('cfg-s3-end').value,
+        Shift_3_Positions: document.getElementById('cfg-s3-pos').value,
+        Shift_3_Presets: document.getElementById('cfg-s3-presets').value.trim(),
         Health_Default_Weight: document.getElementById('cfg-health-weight').value,
         Health_Green_Min: document.getElementById('cfg-health-green').value,
         Health_Yellow_Min: document.getElementById('cfg-health-yellow').value,
@@ -1230,6 +1261,23 @@
         {
           title: 'Deactivate / Terminate',
           body: 'Removes the tech from active rosters, Bullpen, and driver pickers while keeping all past shifts intact in Shift History.'
+        }
+      ]
+    },
+    'roster-view': {
+      title: '👥 Employee Roster & Weekly Schedule Help',
+      cards: [
+        {
+          title: 'Weekly Schedule & Headcount',
+          body: "View every technician's Sun–Sat schedule (Green = ON, Red X = Off), filter by Shift, Day of Week, Full-Time/Part-Time, or Flags (including <strong>⚠️ Needs Training</strong>), and track live Filled vs. Target Positions."
+        },
+        {
+          title: 'Show Open Positions',
+          body: 'Toggle <strong>Show Open Positions</strong> to display unfilled shift slots based on the target headcount configured in <strong>⚙️ Enterprise Settings → Market &amp; Shifts</strong>. Click <strong>➕ Fill</strong> on any open row to onboard directly into that shift.'
+        },
+        {
+          title: 'Employee 360 Profile & Metrics',
+          body: "Click any employee's name to inspect their full weekly schedule, total shifts, hours worked, batteries moved, accidents reported, Sick/NCNS call-offs, and past/present driving restrictions."
         }
       ]
     },

@@ -1730,4 +1730,128 @@
       flex: 1 1 120px;
     }
   }
+
+  /* --- EMPLOYEE ROSTER & WEEKLY SCHEDULE VIEW --- */
+  .roster-view-active #main-view,
+  .roster-view-active #command-center,
+  .roster-view-active #fleet-view {
+    display: none !important;
+  }
+  .roster-view-active #roster-view {
+    display: flex !important;
+  }
+
+  #roster-view {
+    display: none;
+    flex-direction: column;
+    min-height: calc(100vh - 65px);
+    background: var(--bg-main);
+    padding: 16px 24px 28px 24px;
+    max-width: 1800px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .rv-day-cell {
+    text-align: center;
+    font-weight: 800;
+    font-size: 11px;
+    width: 58px;
+    min-width: 48px;
+    border-left: 1px solid var(--border-color);
+    user-select: none;
+  }
+  .rv-day-on {
+    background: rgba(52, 199, 89, 0.18);
+    color: var(--ready);
+  }
+  .rv-day-off {
+    background: rgba(255, 59, 48, 0.13);
+    color: var(--oos);
+  }
+  .rv-open-row {
+    background: rgba(0, 184, 204, 0.05);
+  }
+  .rv-open-row td {
+    border-top: 1px dashed var(--border-color);
+    color: var(--text-muted);
+  }
+  .rv-summary-row td {
+    background: var(--bg-modal-head);
+    font-weight: 800;
+    border-top: 2px solid var(--border-color);
+  }
+  .rv-day-pill-group {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .rv-day-toggle {
+    padding: 7px 4px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background: rgba(255, 59, 48, 0.12);
+    color: var(--oos);
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .rv-day-toggle.working {
+    background: rgba(52, 199, 89, 0.18);
+    border-color: rgba(52, 199, 89, 0.55);
+    color: var(--ready);
+  }
+  .td-metric-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .td-metric-box {
+    background: var(--bg-modal-head);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .td-metric-val {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text-main);
+    line-height: 1.2;
+  }
+  .td-metric-lbl {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  @media (max-width: 768px) {
+    #roster-view {
+      padding: 10px;
+    }
+    .td-metric-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media print {
+    body.roster-view-active * {
+      visibility: hidden !important;
+    }
+    body.roster-view-active #roster-view,
+    body.roster-view-active #roster-view * {
+      visibility: visible !important;
+    }
+    body.roster-view-active #roster-view {
+      position: absolute !important;
+      inset: 0 !important;
+      padding: 8px !important;
+      background: #fff !important;
+      color: #000 !important;
+    }
+  }
 </style>

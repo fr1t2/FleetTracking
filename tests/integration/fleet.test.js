@@ -480,7 +480,8 @@ describe('FleetManager.gs Integration Tests', () => {
       samsaraViolation: false,
       notes: 'Good',
       flagged: '',
-      needsTraining: false
+      needsTraining: true,
+      employmentType: 'Part-Time'
     });
     fleet.processEditTech({
       origName: '',
@@ -490,6 +491,8 @@ describe('FleetManager.gs Integration Tests', () => {
       status: 'Available'
     });
     expect(sheets.Tech_Profiles.data).toHaveLength(4);
+    expect(sheets.Tech_Profiles.data[1][17]).toBe('Yes');
+    expect(sheets.Tech_Profiles.data[1][19]).toBe('Part-Time');
 
     // Staging & stage actions (including invalid JSON row Jordan)
     fleet.saveStagedTechs({ techs: ['Alex', 'NewTech'], shift: 'First Shift' });

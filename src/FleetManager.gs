@@ -585,6 +585,7 @@ function processEditTech(data) {
       checkChange(data.samsaraViolation ? 'Yes' : 'No', oldData[15], 'Samsara Vio');
       checkChange(data.flagged, oldData[16], 'Flagged');
       checkChange(data.needsTraining ? 'Yes' : 'No', oldData[17], 'Needs Training');
+      checkChange(data.employmentType || 'Full-Time', oldData[19] || 'Full-Time', 'Employment Type');
     }
 
     sheet.getRange(row, 1).setValue(data.name);
@@ -605,6 +606,7 @@ function processEditTech(data) {
     sheet.getRange(row, 16).setValue(data.samsaraViolation ? 'Yes' : 'No');
     sheet.getRange(row, 17).setValue(data.flagged);
     sheet.getRange(row, 18).setValue(data.needsTraining ? 'Yes' : 'No');
+    sheet.getRange(row, 20).setValue(data.employmentType || 'Full-Time');
 
     const detailString = changes.length > 0 ? changes.join(' | ') : 'No fields changed';
     logAudit('EDIT_TECH', 'Tech Profile', data.name, detailString);

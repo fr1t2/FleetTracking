@@ -440,4 +440,80 @@ describe('AnalyticsManager.gs Integration Tests', () => {
     });
     expect(() => analytics.getMarketFleetMetrics()).toThrow(/Failed to compute fleet metrics/);
   });
+
+  test('getTechProfileMetrics aggregates employee shifts, hours, batteries, accidents, call-offs, and restrictions', () => {
+    const base = createAnalyticsSheets();
+    const d5 = dateDaysFromNow(-5, 8);
+    const d5End = dateDaysFromNow(-5, 16);
+    base.Deployments.push([
+      'DEP-CO',
+      d5,
+      'First Shift',
+      'Van ICE-1',
+      'EP001',
+      'Jordan',
+      'Zone 1B',
+      'Swap',
+      12,
+      'Completed',
+      d5,
+      d5End,
+      'owner@example.com',
+      d5,
+      'Alex'
+    ]);
+    base.Accidents_Log = [
+      ['ID', 'Date', 'Van', 'Rental ID', 'Driver', 'Filed', 'Num', 'Loc', 'Desc'],
+      ['ACC-1', d5, 'Van EV-2', 'EP002', 'Alex', 'Yes', 'PD-10', 'Bumper', 'Backed into cone'],
+      ['ACC-2', d5, 'Van ICE-1', 'EP001', 'Jordan', 'No', '', 'Door', 'Other driver'],
+      ['']
+    ];
+    base.Attendance_Log = [
+      ['Date', 'Time', 'Tech Name', 'Shift', 'Status', 'Notes', 'Logged By'],
+      [d5, '06:00', 'Alex', 'First Shift', 'Sick', 'Flu', 'owner@example.com'],
+      [d5, '06:05', 'Alex', 'First Shift', 'NCNS', 'No show', 'owner@example.com'],
+      [d5, '06:10', 'Alex', 'First Shift', 'Reverted / Present', 'Arrived', 'owner@example.com'],
+      ['', '', '']
+    ];
+    base.Restriction_Log = [
+      [
+        'ID',
+        'Tech Name',
+        'Status',
+        'Date Restricted',
+        'Reason',
+        'Restricted By',
+        'Date Lifted',
+        'Lift Note',
+        'Lifted By'
+      ],
+      ['RST-1', 'Alex', 'Lifted', d5, 'Speeding', 'owner@example.com', d5, 'Retrained', 'owner@example.com'],
+      ['RST-2', 'Alex', 'Active', d5, 'Pending review', 'owner@example.com', '', '', ''],
+      ['']
+    ];
+
+    setupGasMocks(base);
+
+    const m = analytics.getTechProfileMetrics('Alex');
+    expect(m.techName).toBe('Alex');
+    expect(m.summary.totalShifts).toBe(3); // 2 primary + 1 co-driver
+    expect(m.summary.primaryShifts).toBe(2);
+    expect(m.summary.coDriverShifts).toBe(1);
+    expect(m.summary.totalBatteriesMoved).toBe(47);
+    expect(m.summary.accidentsCount).toBe(1);
+    expect(m.summary.sickCount).toBe(1);
+    expect(m.summary.ncnsCount).toBe(1);
+    expect(m.summary.restrictionsTotal).toBe(2);
+    expect(m.summary.activeRestrictionsCount).toBe(1);
+    expect(m.recentShifts).toHaveLength(3);
+
+    // Missing techName throws
+    expect(() => analytics.getTechProfileMetrics('')).toThrow(/Tech name is required/);
+
+    // Empty sheets produce clean zero summary
+    setupGasMocks({});
+    const emptyM = analytics.getTechProfileMetrics('Ghost');
+    expect(emptyM.summary.totalShifts).toBe(0);
+    expect(emptyM.accidents).toHaveLength(0);
+  });
 });

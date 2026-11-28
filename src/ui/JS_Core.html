@@ -5,6 +5,7 @@
   let stagedTechs = [];
   let isCommandCenter = false;
   let isFleetView = false;
+  let isRosterView = false;
 
   let lastStateVersion = null;
   let isLoadingData = false;
@@ -113,17 +114,45 @@
   }
 
   // --- LIVE MARKET DATE & CURRENT SHIFT CLOCK ---
+  function getActiveConfiguredShifts() {
+    const defaults = [
+      {
+        name: 'First Shift',
+        start: '05:00',
+        end: '13:30',
+        positions: 20,
+        enabled: true,
+        presets: '05:00-13:00, 05:30-13:30, 06:00-14:00, 06:30-14:30, 07:00-15:00, 06:00-16:00'
+      },
+      {
+        name: 'Second Shift',
+        start: '13:30',
+        end: '22:00',
+        positions: 20,
+        enabled: true,
+        presets: '13:00-21:00, 13:30-21:30, 14:00-22:00, 14:30-22:30, 15:00-23:00'
+      },
+      {
+        name: 'Third Shift',
+        start: '22:00',
+        end: '05:00',
+        positions: 15,
+        enabled: true,
+        presets: '21:00-05:00, 21:30-05:30, 22:00-06:00, 22:30-06:30, 23:00-07:00'
+      }
+    ];
+    const cfgShifts =
+      globalState && globalState.config && globalState.config.shifts && globalState.config.shifts.length > 0
+        ? globalState.config.shifts
+        : defaults;
+    const active = cfgShifts.filter((s) => s && s.name && s.enabled !== false);
+    return active.length > 0 ? active : cfgShifts.filter((s) => s && s.name);
+  }
+
   function getCurrentMarketShift() {
     const cfg = globalState && globalState.config ? globalState.config : {};
     const tz = cfg.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const shifts =
-      cfg.shifts && cfg.shifts.length > 0
-        ? cfg.shifts
-        : [
-            { name: 'First Shift', start: '05:00', end: '13:30' },
-            { name: 'Second Shift', start: '13:30', end: '22:00' },
-            { name: 'Third Shift', start: '22:00', end: '05:00' }
-          ];
+    const shifts = getActiveConfiguredShifts();
 
     const now = new Date();
     let dateText = '';
@@ -319,6 +348,7 @@
         if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
         if (isFleetView && typeof loadFleetViewData === 'function') loadFleetViewData(true);
         if (document.getElementById('tech-roster-modal')?.open) renderTechRoster();
+        if (isRosterView && typeof renderRosterView === 'function') renderRosterView();
 
         isLoadingData = false;
         if (window._reloadAfterCurrentLoad) {
@@ -372,6 +402,7 @@
     const isHubModal = [
       'van-modal',
       'tech-roster-modal',
+      'tech-detail-modal',
       'manage-fleet-modal',
       'fleet-van-action-modal',
       'export-dispatch-modal',
