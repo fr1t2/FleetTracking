@@ -11,15 +11,193 @@ describe('DispatchManager.gs Integration Tests', () => {
   function createBaseSheets() {
     return {
       Vehicles: [
-        ['Name', 'Rental ID', 'Agency', 'Model', 'VIN', 'Plate', 'Exp', 'Sam', 'Link', 'Status', 'Pickup', 'Svc', 'Zone', 'Driver', 'LastSvc', 'Notes', 'By', 'Upd'],
-        ['Van 101', 'EP101', 'Enterprise', 'Transit', 'V1', 'P1', '', 'S1', '', 'Warehouse (Ready)', '', '', '', '', '', '', '', ''],
-        ['Van 102', 'EP102', 'Enterprise', 'Transit', 'V2', 'P2', '', 'S2', '', 'Dispatched', '', '', 'Zone 1A', 'Alex', '', '', '', ''],
-        ['Van 103', 'EP103', 'Penske', 'Equinox', 'V3', 'P3', '', 'S3', '', 'Out of Service', '', '', '', '', '', '', '', '']
+        [
+          'Name',
+          'Rental ID',
+          'Agency',
+          'Model',
+          'VIN',
+          'Plate',
+          'Exp',
+          'Sam',
+          'Link',
+          'Status',
+          'Pickup',
+          'Svc',
+          'Zone',
+          'Driver',
+          'LastSvc',
+          'Notes',
+          'By',
+          'Upd'
+        ],
+        [
+          'Van 101',
+          'EP101',
+          'Enterprise',
+          'Transit',
+          'V1',
+          'P1',
+          '',
+          'S1',
+          '',
+          'Warehouse (Ready)',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          ''
+        ],
+        [
+          'Van 102',
+          'EP102',
+          'Enterprise',
+          'Transit',
+          'V2',
+          'P2',
+          '',
+          'S2',
+          '',
+          'Dispatched',
+          '',
+          '',
+          'Zone 1A',
+          'Alex',
+          '',
+          '',
+          '',
+          ''
+        ],
+        [
+          'Van 103',
+          'EP103',
+          'Penske',
+          'Equinox',
+          'V3',
+          'P3',
+          '',
+          'S3',
+          '',
+          'Out of Service',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          ''
+        ]
       ],
       Deployments: [
-        ['ID', 'Date', 'Shift', 'Van', 'Rental ID', 'Tech', 'Zone', 'Goals', 'Batt', 'Status', 'Out', 'In', 'By', 'TS', 'Co', 'Trn', 'EKey', 'BattIn', 'EKeyRet', 'Notes', 'ChkIn', 'DM', 'ER', 'IB', 'ID', 'LB', 'OF', 'RT', 'TK', 'Role', 'DispBy', 'Log', 'Chk'],
-        ['DEP-OLD', new Date(Date.UTC(2026, 10, 27, 8, 0)), 'First Shift', 'Van 102', 'EP102', 'Alex', 'Zone 1A', 'Rebalance', 10, 'Dispatched', new Date(Date.UTC(2026, 10, 27, 8, 0)), '', 'dispatcher@example.com', new Date(Date.UTC(2026, 10, 27, 8, 0)), '', 'No', '123', '', '', 'Initial', '', 1, 0, 0, 0, 0, 0, 0, 0, 'Technician', 'James Gordon (OS)', '[08:00] Start', ''],
-        ['DEP-ANCIENT', '2020-01-01', 'Third Shift', 'Van 101', 'EP101', 'Jordan', 'Zone 9Z', 'Battery Swap', 5, 'Completed', '08:00 PM', '04:00 AM', 'dispatcher@example.com', '', 'Alex', 'Yes', '', '', '', '', '', '', '', '', '', '', '', '', '', 'Rover', '', '', '']
+        [
+          'ID',
+          'Date',
+          'Shift',
+          'Van',
+          'Rental ID',
+          'Tech',
+          'Zone',
+          'Goals',
+          'Batt',
+          'Status',
+          'Out',
+          'In',
+          'By',
+          'TS',
+          'Co',
+          'Trn',
+          'EKey',
+          'BattIn',
+          'EKeyRet',
+          'Notes',
+          'ChkIn',
+          'DM',
+          'ER',
+          'IB',
+          'ID',
+          'LB',
+          'OF',
+          'RT',
+          'TK',
+          'Role',
+          'DispBy',
+          'Log',
+          'Chk'
+        ],
+        [
+          'DEP-OLD',
+          new Date(Date.UTC(2026, 10, 27, 8, 0)),
+          'First Shift',
+          'Van 102',
+          'EP102',
+          'Alex',
+          'Zone 1A',
+          'Rebalance',
+          10,
+          'Dispatched',
+          new Date(Date.UTC(2026, 10, 27, 8, 0)),
+          '',
+          'dispatcher@example.com',
+          new Date(Date.UTC(2026, 10, 27, 8, 0)),
+          '',
+          'No',
+          '123',
+          '',
+          '',
+          'Initial',
+          '',
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          'Technician',
+          'James Gordon (OS)',
+          '[08:00] Start',
+          ''
+        ],
+        [
+          'DEP-ANCIENT',
+          '2020-01-01',
+          'Third Shift',
+          'Van 101',
+          'EP101',
+          'Jordan',
+          'Zone 9Z',
+          'Battery Swap',
+          5,
+          'Completed',
+          '08:00 PM',
+          '04:00 AM',
+          'dispatcher@example.com',
+          '',
+          'Alex',
+          'Yes',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          'Rover',
+          '',
+          '',
+          ''
+        ]
       ],
       Tech_Profiles: [
         ['Name', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 'Staged'],
@@ -28,10 +206,34 @@ describe('DispatchManager.gs Integration Tests', () => {
       ],
       Attendance_Log: [
         ['Date', 'Time', 'Tech Name', 'Shift', 'Status', 'Notes', 'Logged By'],
-        [new Date(Date.UTC(2026, 10, 27, 6, 0)), '06:00:00', 'Sam', 'First Shift', 'Sick', 'Called in', 'dispatcher@example.com'],
+        [
+          new Date(Date.UTC(2026, 10, 27, 6, 0)),
+          '06:00:00',
+          'Sam',
+          'First Shift',
+          'Sick',
+          'Called in',
+          'dispatcher@example.com'
+        ],
         ['2020-01-01', '06:00:00', 'Sam', 'First Shift', 'Sick', 'Old absence', 'dispatcher@example.com'],
-        [new Date(Date.UTC(2026, 10, 27, 6, 5)), '06:05:00', 'Taylor', 'Second Shift', 'NCNS', 'No show', 'dispatcher@example.com'],
-        [new Date(Date.UTC(2026, 10, 27, 6, 20)), '06:20:00', 'Taylor', 'Second Shift', 'Reverted / Present', 'Arrived', 'dispatcher@example.com']
+        [
+          new Date(Date.UTC(2026, 10, 27, 6, 5)),
+          '06:05:00',
+          'Taylor',
+          'Second Shift',
+          'NCNS',
+          'No show',
+          'dispatcher@example.com'
+        ],
+        [
+          new Date(Date.UTC(2026, 10, 27, 6, 20)),
+          '06:20:00',
+          'Taylor',
+          'Second Shift',
+          'Reverted / Present',
+          'Arrived',
+          'dispatcher@example.com'
+        ]
       ],
       Audit_Log: [['Log ID', 'Timestamp', 'User', 'Action', 'Entity', 'Record ID', 'Details']]
     };
@@ -69,25 +271,40 @@ describe('DispatchManager.gs Integration Tests', () => {
 
     // Vehicle not found
     const missingRes = dispatch.processDispatchCheckout({
-      rentalId: 'EP999', cleanName: 'Ghost Van', assignedTech: 'Jordan', workZone: ''
+      rentalId: 'EP999',
+      cleanName: 'Ghost Van',
+      assignedTech: 'Jordan',
+      workZone: ''
     });
     expect(missingRes.success).toBe(false);
 
     // Concurrent Dispatched conflict
-    expect(() => dispatch.processDispatchCheckout({
-      rentalId: 'EP102', cleanName: 'Van 102', assignedTech: 'Jordan'
-    })).toThrow(/CONFLICT: Van 102 was just dispatched/);
+    expect(() =>
+      dispatch.processDispatchCheckout({
+        rentalId: 'EP102',
+        cleanName: 'Van 102',
+        assignedTech: 'Jordan'
+      })
+    ).toThrow(/CONFLICT: Van 102 was just dispatched/);
 
     // Concurrent OOS conflict
-    expect(() => dispatch.processDispatchCheckout({
-      rentalId: 'EP103', cleanName: 'Van 103', assignedTech: 'Jordan'
-    })).toThrow(/CONFLICT: Van 103 was just marked Out of Service/);
+    expect(() =>
+      dispatch.processDispatchCheckout({
+        rentalId: 'EP103',
+        cleanName: 'Van 103',
+        assignedTech: 'Jordan'
+      })
+    ).toThrow(/CONFLICT: Van 103 was just marked Out of Service/);
 
     // Lock timeout
     setupGasMocks(createBaseSheets(), { lockGranted: false });
-    expect(() => dispatch.processDispatchCheckout({
-      rentalId: 'EP101', cleanName: 'Van 101', assignedTech: 'Jordan'
-    })).toThrow(/System is busy/);
+    expect(() =>
+      dispatch.processDispatchCheckout({
+        rentalId: 'EP101',
+        cleanName: 'Van 101',
+        assignedTech: 'Jordan'
+      })
+    ).toThrow(/System is busy/);
   });
 
   test('updateDeploymentRecord logs progression deltas, handles no-delta edits, missing record, and lock timeout', () => {
@@ -106,7 +323,14 @@ describe('DispatchManager.gs Integration Tests', () => {
       eKey: '999',
       dispatchNotes: 'Updated route',
       role: 'Rover',
-      tgtDM: '2', tgtER: '1', tgtIB: '0', tgtID: '0', tgtLB: '0', tgtOF: '0', tgtRT: '0', tgtTK: '0',
+      tgtDM: '2',
+      tgtER: '1',
+      tgtIB: '0',
+      tgtID: '0',
+      tgtLB: '0',
+      tgtOF: '0',
+      tgtRT: '0',
+      tgtTK: '0',
       updatedBy: 'James Gordon (OS)'
     });
 
@@ -130,8 +354,9 @@ describe('DispatchManager.gs Integration Tests', () => {
     expect(res2.success).toBe(true);
 
     // Missing deployment
-    expect(() => dispatch.updateDeploymentRecord({ id: 'DEP-MISSING', rentalId: 'EP102' }))
-      .toThrow(/Deployment record not found/);
+    expect(() => dispatch.updateDeploymentRecord({ id: 'DEP-MISSING', rentalId: 'EP102' })).toThrow(
+      /Deployment record not found/
+    );
 
     // Lock timeout (if updateDeploymentRecord uses LockService)
     setupGasMocks(createBaseSheets(), { lockGranted: false });
@@ -161,17 +386,16 @@ describe('DispatchManager.gs Integration Tests', () => {
     expect(sheets.Vehicles.data[2][13]).toBe('');
 
     // Second call hits CONFLICT
-    expect(() => dispatch.endShift({ deploymentId: 'DEP-OLD', rentalId: 'EP102' }))
-      .toThrow(/CONFLICT: This shift was already ended/);
+    expect(() => dispatch.endShift({ deploymentId: 'DEP-OLD', rentalId: 'EP102' })).toThrow(
+      /CONFLICT: This shift was already ended/
+    );
 
     // Missing deployment
-    expect(() => dispatch.endShift({ deploymentId: 'DEP-NOPE', rentalId: 'EP102' }))
-      .toThrow(/not found/);
+    expect(() => dispatch.endShift({ deploymentId: 'DEP-NOPE', rentalId: 'EP102' })).toThrow(/not found/);
 
     // Lock timeout
     setupGasMocks(createBaseSheets(), { lockGranted: false });
-    expect(() => dispatch.endShift({ deploymentId: 'DEP-OLD', rentalId: 'EP102' }))
-      .toThrow(/System is busy/);
+    expect(() => dispatch.endShift({ deploymentId: 'DEP-OLD', rentalId: 'EP102' })).toThrow(/System is busy/);
   });
 
   test('queryShiftHistory covers day view, driver view with cutoff, empty driver, and error handling', () => {
@@ -179,9 +403,9 @@ describe('DispatchManager.gs Integration Tests', () => {
 
     // Day mode: all shifts
     const dayAll = dispatch.queryShiftHistory({ mode: 'day', date: '2026-11-27', shift: 'All' });
-    expect(dayAll.some(r => r.recordType === 'dispatch' && r.tech === 'Alex')).toBe(true);
-    expect(dayAll.some(r => r.recordType === 'absence' && r.tech === 'Sam')).toBe(true);
-    expect(dayAll.some(r => r.tech === 'Taylor')).toBe(false);
+    expect(dayAll.some((r) => r.recordType === 'dispatch' && r.tech === 'Alex')).toBe(true);
+    expect(dayAll.some((r) => r.recordType === 'absence' && r.tech === 'Sam')).toBe(true);
+    expect(dayAll.some((r) => r.tech === 'Taylor')).toBe(false);
 
     // Day mode: filtered shift
     const secondOnly = dispatch.queryShiftHistory({ mode: 'day', date: '2026-11-27', shift: 'Second Shift' });
@@ -206,7 +430,9 @@ describe('DispatchManager.gs Integration Tests', () => {
     expect(dispatch.queryShiftHistory({ mode: 'driver', driverName: '' })).toHaveLength(0);
 
     // Error handling
-    SpreadsheetApp.getActiveSpreadsheet.mockImplementationOnce(() => { throw new Error('History DB down'); });
+    SpreadsheetApp.getActiveSpreadsheet.mockImplementationOnce(() => {
+      throw new Error('History DB down');
+    });
     expect(() => dispatch.queryShiftHistory({ mode: 'day' })).toThrow(/Failed to load shift history/);
   });
 });

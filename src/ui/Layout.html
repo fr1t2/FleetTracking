@@ -1,152 +1,253 @@
-  <div id="global-loader"></div>
+<div id="global-loader"></div>
 
-  <div id="working-pill">
-    <span class="spinner-ring"></span>
-    <span id="working-pill-text">Working...</span>
-  </div>
+<div id="working-pill">
+  <span class="spinner-ring"></span>
+  <span id="working-pill-text">Working...</span>
+</div>
 
-  <div id="dispatcher-warn-banner">
-    ⚠️ No Active Dispatcher selected — please choose your name in the top bar before making changes.
-  </div>
+<div id="dispatcher-warn-banner">
+  ⚠️ No Active Dispatcher selected — please choose your name in the top bar before making changes.
+</div>
 
-  <div class="topbar">
-    <div class="topbar-brand-row">
-      <div style="display:flex; align-items:center; gap:8px;">
-        <div class="topbar-brand" id="topbar-brand-title">VEO Dispatch</div>
-        <button type="button" class="help-btn" onclick="openHelpModal('dashboard')" title="VEO Dispatch Guide &amp; SOPs">?</button>
-      </div>
-      <div class="topbar-shift-meta" id="topbar-shift-meta" title="Market Date &amp; Current Shift">
-        <span id="live-date-display">--</span>
-        <span>•</span>
-        <span id="live-shift-display" class="topbar-shift-pill">--</span>
-      </div>
-      <div style="display:flex; gap:8px; align-items:center;">
-        <button class="btn btn-outline" style="padding:6px 10px; font-size:12px;" onclick="openShiftReportModal()" title="Reports &amp; Dispatch Exports">📊 Reports</button>
-        <button class="theme-btn" onclick="openSettingsModal()" title="Enterprise Settings &amp; Config" style="font-size:14px;">⚙️</button>
-        <button class="theme-btn" onclick="toggleTheme()" id="theme-toggle">🌙</button>
-      </div>
+<div class="topbar">
+  <div class="topbar-brand-row">
+    <div style="display: flex; align-items: center; gap: 8px">
+      <div class="topbar-brand" id="topbar-brand-title">VEO Dispatch</div>
+      <button type="button" class="help-btn" onclick="openHelpModal('dashboard')" title="VEO Dispatch Guide &amp; SOPs">
+        ?
+      </button>
     </div>
-
-    <div class="topbar-controls">
-      <div id="dispatcher-wrap" class="dispatcher-wrap dispatcher-missing" title="Select who is currently dispatching on this computer">
-        <span style="font-size:11px; font-weight:800; color:var(--text-muted); white-space:nowrap;">👤 On Desk:</span>
-        <select id="active-dispatcher-select" class="dispatcher-select" onchange="onDispatcherChange(this.value)">
-          <option value="">⚠️ Select Dispatcher...</option>
-        </select>
-      </div>
-
-      <div class="topbar-actions">
-        <button class="btn btn-outline" onclick="openTechRoster()">👥 Roster</button>
-        <button class="btn btn-outline" onclick="toggleFleetView()" id="fv-toggle-btn">🚐 Fleet</button>
-        <button class="btn btn-primary" onclick="toggleCommandCenter()" id="cc-toggle-btn">🚀 Staging</button>
-      </div>
+    <div class="topbar-shift-meta" id="topbar-shift-meta" title="Market Date &amp; Current Shift">
+      <span id="live-date-display">--</span>
+      <span>•</span>
+      <span id="live-shift-display" class="topbar-shift-pill">--</span>
     </div>
-  </div>
-
-  <div id="main-view">
-    <div id="main-kpi-strip" class="kpi-strip"></div>
-    <div class="grid-container" id="fleet-grid"></div>
-  </div>
-
-  <div id="command-center" class="cc-mode-split">
-    <!-- Mobile View Switcher -->
-    <div class="cc-mobile-tabs">
-      <button type="button" class="cc-mobile-tab active" id="cc-tab-split" onclick="setCommandCenterMobileTab('split')">↕️ Split</button>
-      <button type="button" class="cc-mobile-tab" id="cc-tab-fleet" onclick="setCommandCenterMobileTab('fleet')">🚐 Fleet</button>
-      <button type="button" class="cc-mobile-tab" id="cc-tab-bullpen" onclick="setCommandCenterMobileTab('bullpen')">👥 Bullpen (<span id="cc-bullpen-count">0</span>)</button>
-    </div>
-
-    <!-- Sticky Tap-to-Assign Banner -->
-    <div id="pending-assign-banner">
-      <span id="pending-assign-text">Assigning driver — tap a van</span>
-      <button type="button" class="btn btn-outline" style="padding:4px 10px; font-size:11px; color:#fff; border-color:rgba(255,255,255,0.6);" onclick="cancelPendingBullpenTech()">Cancel</button>
-    </div>
-
-    <!-- Top Pane matches main dashboard (no Active Fleet header shift) -->
-    <div class="cc-top-pane" style="padding:0;">
-      <div id="cc-fleet-kpis" class="kpi-strip"></div>
-      <div class="grid-container" id="cc-fleet-grid"></div>
-    </div>
-
-    <!-- Bottom Bullpen Pane -->
-    <div class="cc-bottom-pane">
-      <div class="cc-pane-header">
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <h3 style="margin:0;">The Bullpen (Staged Techs)</h3>
-          <button type="button" class="help-btn" onclick="openHelpModal('staging')" title="Staging &amp; Bullpen Help">?</button>
-          <div id="cc-bullpen-kpis" class="cc-inline-kpis"></div>
-        </div>
-        <div class="bullpen-actions">
-          <button class="btn btn-outline" style="color:var(--danger); border-color:var(--danger);" onclick="clearBullpen()">🗑️ Clear</button>
-          <button class="btn btn-primary" onclick="openStageShiftModal()">➕ Stage Shift</button>
-          <button class="btn btn-outline" onclick="toggleCommandCenter()">✖ Exit Staging</button>
-        </div>
-      </div>
-      <div class="bullpen-track" id="bullpen-track">
-        <div style="color:var(--text-muted); font-size:14px; align-self:center; font-style:italic; padding-left:12px;">No techs staged. Click 'Stage Shift' to build your roster.</div>
-      </div>
+    <div style="display: flex; gap: 8px; align-items: center">
+      <button
+        class="btn btn-outline"
+        style="padding: 6px 10px; font-size: 12px"
+        onclick="openShiftReportModal()"
+        title="Reports &amp; Dispatch Exports"
+      >
+        📊 Reports
+      </button>
+      <button
+        class="theme-btn"
+        onclick="openSettingsModal()"
+        title="Enterprise Settings &amp; Config"
+        style="font-size: 14px"
+      >
+        ⚙️
+      </button>
+      <button class="theme-btn" onclick="toggleTheme()" id="theme-toggle">🌙</button>
     </div>
   </div>
 
-  <!-- FULL-SCREEN FLEET COMMAND VIEW -->
-  <div id="fleet-view">
-    <div class="fv-toolbar">
-      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <h2 style="margin:0; font-size:20px; font-weight:800;">🚐 Fleet Command View</h2>
-        <button type="button" class="help-btn" onclick="openHelpModal('fleet-view')" title="Fleet View Help">?</button>
-        <span id="fv-window-badge" class="kpi-pill kpi-pill-cyan">Window: 30d</span>
-      </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-        <button type="button" class="btn btn-outline" style="padding:7px 11px; font-size:12px;" onclick="openLogService('', '')">🔧 Log Service</button>
-        <button type="button" class="btn btn-outline" style="padding:7px 11px; font-size:12px; color:var(--oos); border-color:var(--oos);" onclick="openLogAccident('', '')">🚨 Accident</button>
-        <button type="button" class="btn btn-primary" style="padding:7px 12px; font-size:12px;" onclick="openAddVanModal()">➕ Add New Van</button>
-        <button type="button" class="btn btn-outline" style="padding:7px 11px; font-size:12px;" onclick="openShiftReportModal('', 'utilization')">📊 Fleet Reports</button>
-        <button type="button" class="btn btn-outline" style="padding:7px 11px; font-size:12px;" onclick="toggleFleetView()">✖ Exit Fleet</button>
-      </div>
-    </div>
-
-    <div id="fv-kpi-strip" class="kpi-strip" style="padding:0 0 12px 0; margin:0; max-width:none;"></div>
-
-    <div class="fv-filters">
-      <input type="text" id="fv-search" class="form-control" placeholder="🔍 Search van, ID, agency..." style="min-width:190px;" onkeyup="renderFleetViewTable()">
-      <select id="fv-window" class="form-control" onchange="loadFleetViewData()" title="Utilization & MTTR Time Window">
-        <option value="7">Last 7 Days</option>
-        <option value="30" selected>Last 30 Days</option>
-        <option value="60">Last 60 Days</option>
-        <option value="90">Last 90 Days</option>
+  <div class="topbar-controls">
+    <div
+      id="dispatcher-wrap"
+      class="dispatcher-wrap dispatcher-missing"
+      title="Select who is currently dispatching on this computer"
+    >
+      <span style="font-size: 11px; font-weight: 800; color: var(--text-muted); white-space: nowrap">👤 On Desk:</span>
+      <select id="active-dispatcher-select" class="dispatcher-select" onchange="onDispatcherChange(this.value)">
+        <option value="">⚠️ Select Dispatcher...</option>
       </select>
-      <select id="fv-filter-status" class="form-control" onchange="renderFleetViewTable()">
-        <option value="All">All Statuses</option>
-        <option value="Dispatched">🔵 Dispatched</option>
-        <option value="Warehouse (Ready)">🟢 Ready</option>
-        <option value="Out of Service">🔴 Out of Service</option>
-        <option value="Decommissioned">⚪ Retired</option>
-      </select>
-      <select id="fv-filter-pt" class="form-control" onchange="renderFleetViewTable()">
-        <option value="All">All Powertrains</option>
-        <option value="ICE">⛽ Gas (ICE)</option>
-        <option value="EV">⚡ Electric (EV)</option>
-        <option value="Hybrid">🔋 Hybrid</option>
-      </select>
-      <select id="fv-filter-own" class="form-control" onchange="renderFleetViewTable()">
-        <option value="All">All Ownership</option>
-        <option value="Rental">Rental</option>
-        <option value="Leased">Leased</option>
-        <option value="Owned">Owned</option>
-      </select>
-      <select id="fv-filter-pm" class="form-control" onchange="renderFleetViewTable()">
-        <option value="All">All PM Status</option>
-        <option value="Overdue">🔴 PM Overdue</option>
-        <option value="Due Soon">🟡 PM Due Soon</option>
-        <option value="OK">🟢 PM Current</option>
-        <option value="Not Logged">⚪ PM Not Logged</option>
-      </select>
-      <label style="display:flex; align-items:center; gap:5px; font-size:12px; font-weight:700; color:var(--text-muted); cursor:pointer; white-space:nowrap; margin-left:auto;">
-        <input type="checkbox" id="fv-show-retired" onchange="loadFleetViewData()"> Show Retired
-      </label>
     </div>
 
-    <div class="fv-table-shell">
-      <div id="fv-table-body" style="padding:24px; text-align:center; color:var(--text-muted);">Loading fleet analytics...</div>
+    <div class="topbar-actions">
+      <button class="btn btn-outline" onclick="openTechRoster()">👥 Roster</button>
+      <button class="btn btn-outline" onclick="toggleFleetView()" id="fv-toggle-btn">🚐 Fleet</button>
+      <button class="btn btn-primary" onclick="toggleCommandCenter()" id="cc-toggle-btn">🚀 Staging</button>
     </div>
   </div>
+</div>
+
+<div id="main-view">
+  <div id="main-kpi-strip" class="kpi-strip"></div>
+  <div class="grid-container" id="fleet-grid"></div>
+</div>
+
+<div id="command-center" class="cc-mode-split">
+  <!-- Mobile View Switcher -->
+  <div class="cc-mobile-tabs">
+    <button type="button" class="cc-mobile-tab active" id="cc-tab-split" onclick="setCommandCenterMobileTab('split')">
+      ↕️ Split
+    </button>
+    <button type="button" class="cc-mobile-tab" id="cc-tab-fleet" onclick="setCommandCenterMobileTab('fleet')">
+      🚐 Fleet
+    </button>
+    <button type="button" class="cc-mobile-tab" id="cc-tab-bullpen" onclick="setCommandCenterMobileTab('bullpen')">
+      👥 Bullpen (<span id="cc-bullpen-count">0</span>)
+    </button>
+  </div>
+
+  <!-- Sticky Tap-to-Assign Banner -->
+  <div id="pending-assign-banner">
+    <span id="pending-assign-text">Assigning driver — tap a van</span>
+    <button
+      type="button"
+      class="btn btn-outline"
+      style="padding: 4px 10px; font-size: 11px; color: #fff; border-color: rgba(255, 255, 255, 0.6)"
+      onclick="cancelPendingBullpenTech()"
+    >
+      Cancel
+    </button>
+  </div>
+
+  <!-- Top Pane matches main dashboard (no Active Fleet header shift) -->
+  <div class="cc-top-pane" style="padding: 0">
+    <div id="cc-fleet-kpis" class="kpi-strip"></div>
+    <div class="grid-container" id="cc-fleet-grid"></div>
+  </div>
+
+  <!-- Bottom Bullpen Pane -->
+  <div class="cc-bottom-pane">
+    <div class="cc-pane-header">
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+        <h3 style="margin: 0">The Bullpen (Staged Techs)</h3>
+        <button type="button" class="help-btn" onclick="openHelpModal('staging')" title="Staging &amp; Bullpen Help">
+          ?
+        </button>
+        <div id="cc-bullpen-kpis" class="cc-inline-kpis"></div>
+      </div>
+      <div class="bullpen-actions">
+        <button
+          class="btn btn-outline"
+          style="color: var(--danger); border-color: var(--danger)"
+          onclick="clearBullpen()"
+        >
+          🗑️ Clear
+        </button>
+        <button class="btn btn-primary" onclick="openStageShiftModal()">➕ Stage Shift</button>
+        <button class="btn btn-outline" onclick="toggleCommandCenter()">✖ Exit Staging</button>
+      </div>
+    </div>
+    <div class="bullpen-track" id="bullpen-track">
+      <div
+        style="color: var(--text-muted); font-size: 14px; align-self: center; font-style: italic; padding-left: 12px"
+      >
+        No techs staged. Click 'Stage Shift' to build your roster.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FULL-SCREEN FLEET COMMAND VIEW -->
+<div id="fleet-view">
+  <div class="fv-toolbar">
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+      <h2 style="margin: 0; font-size: 20px; font-weight: 800">🚐 Fleet Command View</h2>
+      <button type="button" class="help-btn" onclick="openHelpModal('fleet-view')" title="Fleet View Help">?</button>
+      <span id="fv-window-badge" class="kpi-pill kpi-pill-cyan">Window: 30d</span>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+      <button
+        type="button"
+        class="btn btn-outline"
+        style="padding: 7px 11px; font-size: 12px"
+        onclick="openLogService('', '')"
+      >
+        🔧 Log Service
+      </button>
+      <button
+        type="button"
+        class="btn btn-outline"
+        style="padding: 7px 11px; font-size: 12px; color: var(--oos); border-color: var(--oos)"
+        onclick="openLogAccident('', '')"
+      >
+        🚨 Accident
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary"
+        style="padding: 7px 12px; font-size: 12px"
+        onclick="openAddVanModal()"
+      >
+        ➕ Add New Van
+      </button>
+      <button
+        type="button"
+        class="btn btn-outline"
+        style="padding: 7px 11px; font-size: 12px"
+        onclick="openShiftReportModal('', 'utilization')"
+      >
+        📊 Fleet Reports
+      </button>
+      <button
+        type="button"
+        class="btn btn-outline"
+        style="padding: 7px 11px; font-size: 12px"
+        onclick="toggleFleetView()"
+      >
+        ✖ Exit Fleet
+      </button>
+    </div>
+  </div>
+
+  <div id="fv-kpi-strip" class="kpi-strip" style="padding: 0 0 12px 0; margin: 0; max-width: none"></div>
+
+  <div class="fv-filters">
+    <input
+      type="text"
+      id="fv-search"
+      class="form-control"
+      placeholder="🔍 Search van, ID, agency..."
+      style="min-width: 190px"
+      onkeyup="renderFleetViewTable()"
+    />
+    <select id="fv-window" class="form-control" onchange="loadFleetViewData()" title="Utilization & MTTR Time Window">
+      <option value="7">Last 7 Days</option>
+      <option value="30" selected>Last 30 Days</option>
+      <option value="60">Last 60 Days</option>
+      <option value="90">Last 90 Days</option>
+    </select>
+    <select id="fv-filter-status" class="form-control" onchange="renderFleetViewTable()">
+      <option value="All">All Statuses</option>
+      <option value="Dispatched">🔵 Dispatched</option>
+      <option value="Warehouse (Ready)">🟢 Ready</option>
+      <option value="Out of Service">🔴 Out of Service</option>
+      <option value="Decommissioned">⚪ Retired</option>
+    </select>
+    <select id="fv-filter-pt" class="form-control" onchange="renderFleetViewTable()">
+      <option value="All">All Powertrains</option>
+      <option value="ICE">⛽ Gas (ICE)</option>
+      <option value="EV">⚡ Electric (EV)</option>
+      <option value="Hybrid">🔋 Hybrid</option>
+    </select>
+    <select id="fv-filter-own" class="form-control" onchange="renderFleetViewTable()">
+      <option value="All">All Ownership</option>
+      <option value="Rental">Rental</option>
+      <option value="Leased">Leased</option>
+      <option value="Owned">Owned</option>
+    </select>
+    <select id="fv-filter-pm" class="form-control" onchange="renderFleetViewTable()">
+      <option value="All">All PM Status</option>
+      <option value="Overdue">🔴 PM Overdue</option>
+      <option value="Due Soon">🟡 PM Due Soon</option>
+      <option value="OK">🟢 PM Current</option>
+      <option value="Not Logged">⚪ PM Not Logged</option>
+    </select>
+    <label
+      style="
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-muted);
+        cursor: pointer;
+        white-space: nowrap;
+        margin-left: auto;
+      "
+    >
+      <input type="checkbox" id="fv-show-retired" onchange="loadFleetViewData()" /> Show Retired
+    </label>
+  </div>
+
+  <div class="fv-table-shell">
+    <div id="fv-table-body" style="padding: 24px; text-align: center; color: var(--text-muted)">
+      Loading fleet analytics...
+    </div>
+  </div>
+</div>

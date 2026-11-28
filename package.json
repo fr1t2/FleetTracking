@@ -2,14 +2,24 @@
   "name": "veo-dispatch",
   "version": "1.0.0",
   "private": true,
-  "description": "VEO Fleet Tracking & Dispatch Web App (Google Apps Script) with Jest Integration Suite",
+  "description": "VEO Fleet Tracking & Dispatch Web App (Google Apps Script) with Jest, ESLint, Prettier & CSpell",
   "scripts": {
     "test": "jest --coverage",
     "test:watch": "jest --watch",
     "test:ci": "jest --ci --coverage",
-    "test:open": "jest --coverage && start coverage\\lcov-report\\index.html"
+    "test:open": "jest --coverage && start coverage\\lcov-report\\index.html",
+    "lint": "eslint --ext .js,.gs,.html src tests",
+    "lint:fix": "eslint --fix --ext .js,.gs,.html src tests",
+    "format": "prettier --write \"src/**/*.{gs,html,json}\" \"tests/**/*.js\" \"*.{json,md,js}\"",
+    "format:check": "prettier --check \"src/**/*.{gs,html,json}\" \"tests/**/*.js\" \"*.{json,md,js}\"",
+    "spellcheck": "cspell \"src/**/*.{gs,html}\" \"tests/**/*.js\" \"*.md\"",
+    "check": "npm run lint && npm run spellcheck && npm run format:check && npm test"
   },
   "devDependencies": {
-    "jest": "^29.7.0"
+    "cspell": "^8.13.3",
+    "eslint": "^8.57.0",
+    "eslint-plugin-html": "^8.1.2",
+    "jest": "^29.7.0",
+    "prettier": "^3.3.3"
   }
 }

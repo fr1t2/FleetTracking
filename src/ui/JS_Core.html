@@ -1,377 +1,426 @@
 <script>
-    let globalState = null;
-    let modalStack = [];
-    let appDialogCallback = null;
-    let stagedTechs = [];
-    let isCommandCenter = false;
-    let isFleetView = false;
+  let globalState = null;
+  let modalStack = [];
+  let appDialogCallback = null;
+  let stagedTechs = [];
+  let isCommandCenter = false;
+  let isFleetView = false;
 
-    let lastStateVersion = null;
-    let isLoadingData = false;
-    let isPollInFlight = false;
+  let lastStateVersion = null;
+  let isLoadingData = false;
+  let isPollInFlight = false;
 
-    function setWorking(active, label = 'Working...') {
-      const bar = document.getElementById('global-loader');
-      const pill = document.getElementById('working-pill');
-      const txt = document.getElementById('working-pill-text');
-      if (bar) bar.style.display = active ? 'block' : 'none';
-      if (pill) pill.style.display = active ? 'flex' : 'none';
-      if (txt && active) txt.innerText = label;
-    }
+  function setWorking(active, label = 'Working...') {
+    const bar = document.getElementById('global-loader');
+    const pill = document.getElementById('working-pill');
+    const txt = document.getElementById('working-pill-text');
+    if (bar) bar.style.display = active ? 'block' : 'none';
+    if (pill) pill.style.display = active ? 'flex' : 'none';
+    if (txt && active) txt.innerText = label;
+  }
 
-    function startBackgroundSync() {
-      if (window._bgSyncInterval) return;
-      window._bgSyncInterval = setInterval(() => {
-        if (document.hidden || isLoadingData || isPollInFlight || !lastStateVersion) return;
+  function startBackgroundSync() {
+    if (window._bgSyncInterval) return;
+    window._bgSyncInterval = setInterval(() => {
+      if (document.hidden || isLoadingData || isPollInFlight || !lastStateVersion) return;
 
-        isPollInFlight = true;
-        google.script.run
-          .withSuccessHandler(serverVer => {
-            isPollInFlight = false;
-            if (serverVer && serverVer !== lastStateVersion) {
-              loadData(true);
-            }
-          })
-          .withFailureHandler(() => {
-            isPollInFlight = false;
-          })
-          .getStateVersion();
-      }, 15000);
-    }
-
-    // --- ACTIVE DISPATCHER & PERSONALIZED MESSAGING ---
-    let activeDispatcher = null;
-
-    function getDispatcherFirstName() {
-      if (!activeDispatcher || !activeDispatcher.name) return '';
-      return activeDispatcher.name.trim().split(/\s+/)[0];
-    }
-
-    function getActiveDispatcherLabel() {
-      return activeDispatcher ? activeDispatcher.label : '';
-    }
-
-    function personalizeMessage(msg) {
-      const firstName = getDispatcherFirstName();
-      if (!firstName || !msg) return msg;
-      if (msg.toLowerCase().startsWith(firstName.toLowerCase() + ',')) return msg;
-      return `${firstName}, ${msg.charAt(0).toLowerCase() + msg.slice(1)}`;
-    }
-
-    function initDispatcherSelector() {
-      const sel = document.getElementById('active-dispatcher-select');
-      if (!sel) return;
-      const list = (globalState && globalState.dispatchers) ? globalState.dispatchers : [];
-      const savedName = localStorage.getItem('veo_active_dispatcher') || '';
-
-      sel.innerHTML = '<option value="">⚠️ Select Dispatcher...</option>' + list.map(d => {
-        const safeName = d.name.replace(/"/g, '&quot;');
-        return `<option value="${safeName}">${d.label}</option>`;
-      }).join('');
-
-      if (savedName && list.some(d => d.name === savedName)) {
-        sel.value = savedName;
-        activeDispatcher = list.find(d => d.name === savedName);
-      } else {
-        sel.value = '';
-        activeDispatcher = null;
-      }
-      updateDispatcherUI();
-    }
-
-    function onDispatcherChange(val) {
-      const list = (globalState && globalState.dispatchers) ? globalState.dispatchers : [];
-      activeDispatcher = list.find(d => d.name === val) || null;
-      if (activeDispatcher) {
-        localStorage.setItem('veo_active_dispatcher', activeDispatcher.name);
-      } else {
-        localStorage.removeItem('veo_active_dispatcher');
-      }
-      updateDispatcherUI();
-    }
-
-    function updateDispatcherUI() {
-      const wrap = document.getElementById('dispatcher-wrap');
-      const banner = document.getElementById('dispatcher-warn-banner');
-      const hasDisp = !!activeDispatcher;
-      if (wrap) wrap.classList.toggle('dispatcher-missing', !hasDisp);
-      if (banner) banner.style.display = hasDisp ? 'none' : 'block';
-    }
-
-    function requireActiveDispatcher() {
-      if (activeDispatcher) return true;
-      showAppAlert(
-        'Please select your name in the "On Desk" dropdown at the top of the screen before performing this action.',
-        '👤 Who is Dispatching?',
-        'warning'
-      );
-      return false;
-    }
-
-    // --- LIVE MARKET DATE & CURRENT SHIFT CLOCK ---
-    function getCurrentMarketShift() {
-      const cfg = (globalState && globalState.config) ? globalState.config : {};
-      const tz = cfg.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
-      const shifts = (cfg.shifts && cfg.shifts.length > 0) ? cfg.shifts : [
-        { name: 'First Shift', start: '05:00', end: '13:30' },
-        { name: 'Second Shift', start: '13:30', end: '22:00' },
-        { name: 'Third Shift', start: '22:00', end: '05:00' }
-      ];
-
-      const now = new Date();
-      let dateText = '';
-      let nowMins = 0;
-      try {
-        dateText = new Intl.DateTimeFormat('en-US', {
-          timeZone: tz, weekday: 'short', month: 'short', day: 'numeric'
-        }).format(now);
-        const timeParts = new Intl.DateTimeFormat('en-GB', {
-          timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false
-        }).formatToParts(now);
-        const hh = parseInt(timeParts.find(p => p.type === 'hour')?.value || '0', 10);
-        const mm = parseInt(timeParts.find(p => p.type === 'minute')?.value || '0', 10);
-        nowMins = hh * 60 + mm;
-      } catch (e) {
-        dateText = now.toLocaleDateString();
-        nowMins = now.getHours() * 60 + now.getMinutes();
-      }
-
-      const toMins = (str) => {
-        const [h, m] = String(str || '00:00').split(':').map(n => parseInt(n, 10) || 0);
-        return h * 60 + m;
-      };
-
-      let activeShift = shifts[0].name;
-      for (const s of shifts) {
-        const startM = toMins(s.start);
-        const endM = toMins(s.end);
-        if (startM < endM) {
-          if (nowMins >= startM && nowMins < endM) { activeShift = s.name; break; }
-        } else {
-          if (nowMins >= startM || nowMins < endM) { activeShift = s.name; break; }
-        }
-      }
-
-      return { dateText, activeShift, timezone: tz };
-    }
-
-    function updateLiveDateShiftHeader() {
-      const info = getCurrentMarketShift();
-      const dateEl = document.getElementById('live-date-display');
-      const shiftEl = document.getElementById('live-shift-display');
-      const brandEl = document.getElementById('topbar-brand-title');
-      if (dateEl) dateEl.innerText = info.dateText;
-      if (shiftEl) shiftEl.innerText = info.activeShift;
-      if (brandEl && globalState?.config?.marketName) {
-        brandEl.title = `${globalState.config.marketName} (${globalState.config.marketId || ''}) — ${info.timezone}`;
-      }
-    }
-
-    // --- UNIVERSAL DIALOG ENGINE ---
-    function showAppDialog({ title = 'Notice', message = '', mode = 'alert', type = 'info', okText = 'OK', cancelText = 'Cancel', placeholder = '', onConfirm = null }) {
-      const dlg = document.getElementById('app-dialog-modal');
-      const titleEl = document.getElementById('ad-title');
-      const msgEl = document.getElementById('ad-message');
-      const inputEl = document.getElementById('ad-input');
-      const cancelBtn = document.getElementById('ad-cancel-btn');
-      const okBtn = document.getElementById('ad-ok-btn');
-
-      titleEl.innerText = title;
-      titleEl.style.color = type === 'error' ? 'var(--oos)' : (type === 'warning' ? 'var(--warning)' : 'var(--text-main)');
-      msgEl.innerText = message;
-
-      inputEl.style.display = (mode === 'prompt') ? 'block' : 'none';
-      inputEl.value = '';
-      inputEl.placeholder = placeholder || '';
-
-      cancelBtn.style.display = (mode === 'alert') ? 'none' : 'inline-block';
-      cancelBtn.innerText = cancelText;
-
-      okBtn.innerText = okText;
-      okBtn.className = 'btn ' + (type === 'error' ? 'btn-danger' : 'btn-primary');
-
-      appDialogCallback = (mode === 'alert') ? null : onConfirm;
-
-      if (!dlg.open) openStackModal('app-dialog-modal');
-      if (mode === 'prompt') setTimeout(() => inputEl.focus(), 50);
-    }
-
-    function showAppAlert(message, title = '⚠️ Notice', type = 'error') {
-      showAppDialog({ title, message: personalizeMessage(message), mode: 'alert', type, okText: 'OK' });
-    }
-
-    function showAppConfirm(message, onConfirm, title = '⚠️ Confirm Action', okText = 'Confirm', isDanger = false) {
-      showAppDialog({ title, message: personalizeMessage(message), mode: 'confirm', type: isDanger ? 'error' : 'info', okText, onConfirm });
-    }
-
-    function showAppPrompt(message, onSubmit, title = '📝 Enter Notes', placeholder = 'Optional notes...') {
-      showAppDialog({ title, message, mode: 'prompt', type: 'info', okText: 'Save', placeholder, onConfirm: onSubmit });
-    }
-
-    function closeAppDialog() {
-      appDialogCallback = null;
-      const dlg = document.getElementById('app-dialog-modal');
-      if (dlg && dlg.open) closeCurrentModal();
-    }
-
-    function confirmAppDialog() {
-      const cb = appDialogCallback;
-      const val = document.getElementById('ad-input').value;
-      appDialogCallback = null;
-      const dlg = document.getElementById('app-dialog-modal');
-      if (dlg && dlg.open) closeCurrentModal();
-      if (typeof cb === 'function') cb(val);
-    }
-
-    // --- 3-WAY THEME ENGINE (LIGHT -> DARK -> 90s NEON UFO) ---
-    const THEME_ORDER = ['light', 'dark', 'neon'];
-    const THEME_META = {
-      light: { icon: '🌙', title: 'Theme: Light (Click for Dark)' },
-      dark:  { icon: '🛸', title: 'Theme: Dark (Click for 90s Neon UFO)' },
-      neon:  { icon: '☀️', title: 'Theme: 90s Neon UFO (Click for Light)' }
-    };
-
-    function applyTheme(theme) {
-      const valid = THEME_ORDER.includes(theme) ? theme : 'light';
-      document.body.setAttribute('data-theme', valid);
-      const btn = document.getElementById('theme-toggle');
-      if (btn) {
-        btn.innerText = THEME_META[valid].icon;
-        btn.title = THEME_META[valid].title;
-      }
-      localStorage.setItem('veo_theme', valid);
-    }
-
-    function toggleTheme() {
-      const current = document.body.getAttribute('data-theme') || 'light';
-      const next = THEME_ORDER[(THEME_ORDER.indexOf(current) + 1) % THEME_ORDER.length];
-      applyTheme(next);
-    }
-
-    window.onload = function() {
-      applyTheme(localStorage.getItem('veo_theme') || 'light');
-      loadData();
-    };
-
-    // --- MAIN DATA LOADER (STRICT BOOLEAN SILENT CHECK) ---
-    function loadData(silent = false) {
-      const isSilent = (silent === true);
-      if (isLoadingData) {
-        if (!isSilent) window._reloadAfterCurrentLoad = true;
-        return;
-      }
-      isLoadingData = true;
-      if (!isSilent) setWorking(true, 'Syncing fleet data...');
-
+      isPollInFlight = true;
       google.script.run
-        .withSuccessHandler(state => {
-            globalState = JSON.parse(state);
-            lastStateVersion = globalState.stateVersion || lastStateVersion;
-            initDispatcherSelector();
-            updateLiveDateShiftHeader();
-            if (!window._shiftClockInterval) {
-              window._shiftClockInterval = setInterval(updateLiveDateShiftHeader, 60000);
-            }
-            startBackgroundSync();
-
-            stagedTechs = (globalState.techs || [])
-              .filter(t => !isTechInactive(t) && t.stagedInfo && (t.stagedInfo.shift || t.stagedInfo === 'Staged'))
-              .map(t => t.name);
-
-            renderGrid();
-            if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
-            if (isFleetView && typeof loadFleetViewData === 'function') loadFleetViewData(true);
-            if (document.getElementById('tech-roster-modal')?.open) renderTechRoster();
-
-            isLoadingData = false;
-            if (window._reloadAfterCurrentLoad) {
-              window._reloadAfterCurrentLoad = false;
-              loadData(false);
-              return;
-            }
-            if (!isSilent) setWorking(false);
-        })
-        .withFailureHandler(err => {
-            isLoadingData = false;
-            window._reloadAfterCurrentLoad = false;
-            if (!isSilent) {
-              setWorking(false);
-              showAppAlert("Error loading data: " + err.message);
-            }
-        })
-        .getDashboardState();
-    }
-
-    /* --- SMART MODAL STACK CONTROLLER --- */
-    function openStackModal(modalId) {
-      const dlg = document.getElementById(modalId);
-      if (!dlg) return;
-      modalStack.push(dlg);
-      dlg.showModal();
-    }
-    
-    function closeCurrentModal() {
-      while (modalStack.length > 0 && !modalStack[modalStack.length - 1].open) {
-        modalStack.pop();
-      }
-      if (modalStack.length > 0) {
-        const topDlg = modalStack.pop();
-        topDlg.dataset.dirty = 'false';
-        topDlg.close();
-      } else {
-        const openDialogs = document.querySelectorAll('dialog[open]');
-        if (openDialogs.length > 0) {
-          const lastOpen = openDialogs[openDialogs.length - 1];
-          lastOpen.dataset.dirty = 'false';
-          lastOpen.close();
-        }
-      }
-    }
-
-    /* --- NATIVE MODAL CLICK-OFF PROTECTION --- */
-    let pendingCloseDialog = null;
-
-    document.querySelectorAll('dialog').forEach(dlg => {
-      const isHubModal = [
-        'van-modal', 'tech-roster-modal', 'manage-fleet-modal',
-        'fleet-van-action-modal', 'export-dispatch-modal', 'zone-coverage-modal',
-        'dispatched-drop-modal', 'app-dialog-modal', 'unsaved-modal',
-        'stage-shift-modal', 'shift-report-modal', 'tech-action-modal',
-        'end-shift-confirm-modal', 'help-modal'
-      ].includes(dlg.id);
-
-      if (!isHubModal) {
-        dlg.addEventListener('input', () => dlg.dataset.dirty = 'true');
-        dlg.addEventListener('change', () => dlg.dataset.dirty = 'true');
-      }
-
-      dlg.addEventListener('close', () => {
-        const idx = modalStack.indexOf(dlg);
-        if (idx > -1) modalStack.splice(idx, 1);
-      });
-
-      dlg.addEventListener('click', (e) => {
-        if (e.target === dlg) {
-          if (dlg.id === 'unsaved-modal') { dlg.close(); return; }
-          if (!isHubModal && dlg.dataset.dirty === 'true') {
-            pendingCloseDialog = dlg;
-            document.getElementById('unsaved-modal').showModal();
-          } else {
-            dlg.dataset.dirty = 'false';
-            dlg.close();
+        .withSuccessHandler((serverVer) => {
+          isPollInFlight = false;
+          if (serverVer && serverVer !== lastStateVersion) {
+            loadData(true);
           }
+        })
+        .withFailureHandler(() => {
+          isPollInFlight = false;
+        })
+        .getStateVersion();
+    }, 15000);
+  }
+
+  // --- ACTIVE DISPATCHER & PERSONALIZED MESSAGING ---
+  let activeDispatcher = null;
+
+  function getDispatcherFirstName() {
+    if (!activeDispatcher || !activeDispatcher.name) return '';
+    return activeDispatcher.name.trim().split(/\s+/)[0];
+  }
+
+  function getActiveDispatcherLabel() {
+    return activeDispatcher ? activeDispatcher.label : '';
+  }
+
+  function personalizeMessage(msg) {
+    const firstName = getDispatcherFirstName();
+    if (!firstName || !msg) return msg;
+    if (msg.toLowerCase().startsWith(firstName.toLowerCase() + ',')) return msg;
+    return `${firstName}, ${msg.charAt(0).toLowerCase() + msg.slice(1)}`;
+  }
+
+  function initDispatcherSelector() {
+    const sel = document.getElementById('active-dispatcher-select');
+    if (!sel) return;
+    const list = globalState && globalState.dispatchers ? globalState.dispatchers : [];
+    const savedName = localStorage.getItem('veo_active_dispatcher') || '';
+
+    sel.innerHTML =
+      '<option value="">⚠️ Select Dispatcher...</option>' +
+      list
+        .map((d) => {
+          const safeName = d.name.replace(/"/g, '&quot;');
+          return `<option value="${safeName}">${d.label}</option>`;
+        })
+        .join('');
+
+    if (savedName && list.some((d) => d.name === savedName)) {
+      sel.value = savedName;
+      activeDispatcher = list.find((d) => d.name === savedName);
+    } else {
+      sel.value = '';
+      activeDispatcher = null;
+    }
+    updateDispatcherUI();
+  }
+
+  function onDispatcherChange(val) {
+    const list = globalState && globalState.dispatchers ? globalState.dispatchers : [];
+    activeDispatcher = list.find((d) => d.name === val) || null;
+    if (activeDispatcher) {
+      localStorage.setItem('veo_active_dispatcher', activeDispatcher.name);
+    } else {
+      localStorage.removeItem('veo_active_dispatcher');
+    }
+    updateDispatcherUI();
+  }
+
+  function updateDispatcherUI() {
+    const wrap = document.getElementById('dispatcher-wrap');
+    const banner = document.getElementById('dispatcher-warn-banner');
+    const hasDisp = !!activeDispatcher;
+    if (wrap) wrap.classList.toggle('dispatcher-missing', !hasDisp);
+    if (banner) banner.style.display = hasDisp ? 'none' : 'block';
+  }
+
+  function requireActiveDispatcher() {
+    if (activeDispatcher) return true;
+    showAppAlert(
+      'Please select your name in the "On Desk" dropdown at the top of the screen before performing this action.',
+      '👤 Who is Dispatching?',
+      'warning'
+    );
+    return false;
+  }
+
+  // --- LIVE MARKET DATE & CURRENT SHIFT CLOCK ---
+  function getCurrentMarketShift() {
+    const cfg = globalState && globalState.config ? globalState.config : {};
+    const tz = cfg.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const shifts =
+      cfg.shifts && cfg.shifts.length > 0
+        ? cfg.shifts
+        : [
+            { name: 'First Shift', start: '05:00', end: '13:30' },
+            { name: 'Second Shift', start: '13:30', end: '22:00' },
+            { name: 'Third Shift', start: '22:00', end: '05:00' }
+          ];
+
+    const now = new Date();
+    let dateText = '';
+    let nowMins = 0;
+    try {
+      dateText = new Intl.DateTimeFormat('en-US', {
+        timeZone: tz,
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric'
+      }).format(now);
+      const timeParts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: tz,
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).formatToParts(now);
+      const hh = parseInt(timeParts.find((p) => p.type === 'hour')?.value || '0', 10);
+      const mm = parseInt(timeParts.find((p) => p.type === 'minute')?.value || '0', 10);
+      nowMins = hh * 60 + mm;
+    } catch (e) {
+      dateText = now.toLocaleDateString();
+      nowMins = now.getHours() * 60 + now.getMinutes();
+    }
+
+    const toMins = (str) => {
+      const [h, m] = String(str || '00:00')
+        .split(':')
+        .map((n) => parseInt(n, 10) || 0);
+      return h * 60 + m;
+    };
+
+    let activeShift = shifts[0].name;
+    for (const s of shifts) {
+      const startM = toMins(s.start);
+      const endM = toMins(s.end);
+      if (startM < endM) {
+        if (nowMins >= startM && nowMins < endM) {
+          activeShift = s.name;
+          break;
         }
-      });
+      } else {
+        if (nowMins >= startM || nowMins < endM) {
+          activeShift = s.name;
+          break;
+        }
+      }
+    }
+
+    return { dateText, activeShift, timezone: tz };
+  }
+
+  function updateLiveDateShiftHeader() {
+    const info = getCurrentMarketShift();
+    const dateEl = document.getElementById('live-date-display');
+    const shiftEl = document.getElementById('live-shift-display');
+    const brandEl = document.getElementById('topbar-brand-title');
+    if (dateEl) dateEl.innerText = info.dateText;
+    if (shiftEl) shiftEl.innerText = info.activeShift;
+    if (brandEl && globalState?.config?.marketName) {
+      brandEl.title = `${globalState.config.marketName} (${globalState.config.marketId || ''}) — ${info.timezone}`;
+    }
+  }
+
+  // --- UNIVERSAL DIALOG ENGINE ---
+  function showAppDialog({
+    title = 'Notice',
+    message = '',
+    mode = 'alert',
+    type = 'info',
+    okText = 'OK',
+    cancelText = 'Cancel',
+    placeholder = '',
+    onConfirm = null
+  }) {
+    const dlg = document.getElementById('app-dialog-modal');
+    const titleEl = document.getElementById('ad-title');
+    const msgEl = document.getElementById('ad-message');
+    const inputEl = document.getElementById('ad-input');
+    const cancelBtn = document.getElementById('ad-cancel-btn');
+    const okBtn = document.getElementById('ad-ok-btn');
+
+    titleEl.innerText = title;
+    titleEl.style.color = type === 'error' ? 'var(--oos)' : type === 'warning' ? 'var(--warning)' : 'var(--text-main)';
+    msgEl.innerText = message;
+
+    inputEl.style.display = mode === 'prompt' ? 'block' : 'none';
+    inputEl.value = '';
+    inputEl.placeholder = placeholder || '';
+
+    cancelBtn.style.display = mode === 'alert' ? 'none' : 'inline-block';
+    cancelBtn.innerText = cancelText;
+
+    okBtn.innerText = okText;
+    okBtn.className = 'btn ' + (type === 'error' ? 'btn-danger' : 'btn-primary');
+
+    appDialogCallback = mode === 'alert' ? null : onConfirm;
+
+    if (!dlg.open) openStackModal('app-dialog-modal');
+    if (mode === 'prompt') setTimeout(() => inputEl.focus(), 50);
+  }
+
+  function showAppAlert(message, title = '⚠️ Notice', type = 'error') {
+    showAppDialog({ title, message: personalizeMessage(message), mode: 'alert', type, okText: 'OK' });
+  }
+
+  function showAppConfirm(message, onConfirm, title = '⚠️ Confirm Action', okText = 'Confirm', isDanger = false) {
+    showAppDialog({
+      title,
+      message: personalizeMessage(message),
+      mode: 'confirm',
+      type: isDanger ? 'error' : 'info',
+      okText,
+      onConfirm
+    });
+  }
+
+  function showAppPrompt(message, onSubmit, title = '📝 Enter Notes', placeholder = 'Optional notes...') {
+    showAppDialog({ title, message, mode: 'prompt', type: 'info', okText: 'Save', placeholder, onConfirm: onSubmit });
+  }
+
+  function closeAppDialog() {
+    appDialogCallback = null;
+    const dlg = document.getElementById('app-dialog-modal');
+    if (dlg && dlg.open) closeCurrentModal();
+  }
+
+  function confirmAppDialog() {
+    const cb = appDialogCallback;
+    const val = document.getElementById('ad-input').value;
+    appDialogCallback = null;
+    const dlg = document.getElementById('app-dialog-modal');
+    if (dlg && dlg.open) closeCurrentModal();
+    if (typeof cb === 'function') cb(val);
+  }
+
+  // --- 3-WAY THEME ENGINE (LIGHT -> DARK -> 90s NEON UFO) ---
+  const THEME_ORDER = ['light', 'dark', 'neon'];
+  const THEME_META = {
+    light: { icon: '🌙', title: 'Theme: Light (Click for Dark)' },
+    dark: { icon: '🛸', title: 'Theme: Dark (Click for 90s Neon UFO)' },
+    neon: { icon: '☀️', title: 'Theme: 90s Neon UFO (Click for Light)' }
+  };
+
+  function applyTheme(theme) {
+    const valid = THEME_ORDER.includes(theme) ? theme : 'light';
+    document.body.setAttribute('data-theme', valid);
+    const btn = document.getElementById('theme-toggle');
+    if (btn) {
+      btn.innerText = THEME_META[valid].icon;
+      btn.title = THEME_META[valid].title;
+    }
+    localStorage.setItem('veo_theme', valid);
+  }
+
+  function toggleTheme() {
+    const current = document.body.getAttribute('data-theme') || 'light';
+    const next = THEME_ORDER[(THEME_ORDER.indexOf(current) + 1) % THEME_ORDER.length];
+    applyTheme(next);
+  }
+
+  window.onload = function () {
+    applyTheme(localStorage.getItem('veo_theme') || 'light');
+    loadData();
+  };
+
+  // --- MAIN DATA LOADER (STRICT BOOLEAN SILENT CHECK) ---
+  function loadData(silent = false) {
+    const isSilent = silent === true;
+    if (isLoadingData) {
+      if (!isSilent) window._reloadAfterCurrentLoad = true;
+      return;
+    }
+    isLoadingData = true;
+    if (!isSilent) setWorking(true, 'Syncing fleet data...');
+
+    google.script.run
+      .withSuccessHandler((state) => {
+        globalState = JSON.parse(state);
+        lastStateVersion = globalState.stateVersion || lastStateVersion;
+        initDispatcherSelector();
+        updateLiveDateShiftHeader();
+        if (!window._shiftClockInterval) {
+          window._shiftClockInterval = setInterval(updateLiveDateShiftHeader, 60000);
+        }
+        startBackgroundSync();
+
+        stagedTechs = (globalState.techs || [])
+          .filter((t) => !isTechInactive(t) && t.stagedInfo && (t.stagedInfo.shift || t.stagedInfo === 'Staged'))
+          .map((t) => t.name);
+
+        renderGrid();
+        if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
+        if (isFleetView && typeof loadFleetViewData === 'function') loadFleetViewData(true);
+        if (document.getElementById('tech-roster-modal')?.open) renderTechRoster();
+
+        isLoadingData = false;
+        if (window._reloadAfterCurrentLoad) {
+          window._reloadAfterCurrentLoad = false;
+          loadData(false);
+          return;
+        }
+        if (!isSilent) setWorking(false);
+      })
+      .withFailureHandler((err) => {
+        isLoadingData = false;
+        window._reloadAfterCurrentLoad = false;
+        if (!isSilent) {
+          setWorking(false);
+          showAppAlert('Error loading data: ' + err.message);
+        }
+      })
+      .getDashboardState();
+  }
+
+  /* --- SMART MODAL STACK CONTROLLER --- */
+  function openStackModal(modalId) {
+    const dlg = document.getElementById(modalId);
+    if (!dlg) return;
+    modalStack.push(dlg);
+    dlg.showModal();
+  }
+
+  function closeCurrentModal() {
+    while (modalStack.length > 0 && !modalStack[modalStack.length - 1].open) {
+      modalStack.pop();
+    }
+    if (modalStack.length > 0) {
+      const topDlg = modalStack.pop();
+      topDlg.dataset.dirty = 'false';
+      topDlg.close();
+    } else {
+      const openDialogs = document.querySelectorAll('dialog[open]');
+      if (openDialogs.length > 0) {
+        const lastOpen = openDialogs[openDialogs.length - 1];
+        lastOpen.dataset.dirty = 'false';
+        lastOpen.close();
+      }
+    }
+  }
+
+  /* --- NATIVE MODAL CLICK-OFF PROTECTION --- */
+  let pendingCloseDialog = null;
+
+  document.querySelectorAll('dialog').forEach((dlg) => {
+    const isHubModal = [
+      'van-modal',
+      'tech-roster-modal',
+      'manage-fleet-modal',
+      'fleet-van-action-modal',
+      'export-dispatch-modal',
+      'zone-coverage-modal',
+      'dispatched-drop-modal',
+      'app-dialog-modal',
+      'unsaved-modal',
+      'stage-shift-modal',
+      'shift-report-modal',
+      'tech-action-modal',
+      'end-shift-confirm-modal',
+      'help-modal'
+    ].includes(dlg.id);
+
+    if (!isHubModal) {
+      dlg.addEventListener('input', () => (dlg.dataset.dirty = 'true'));
+      dlg.addEventListener('change', () => (dlg.dataset.dirty = 'true'));
+    }
+
+    dlg.addEventListener('close', () => {
+      const idx = modalStack.indexOf(dlg);
+      if (idx > -1) modalStack.splice(idx, 1);
     });
 
-    function forceCloseModal() {
-      if (pendingCloseDialog) {
-        pendingCloseDialog.dataset.dirty = 'false';
-        const index = modalStack.indexOf(pendingCloseDialog);
-        if (index > -1) modalStack.splice(index, 1);
-        pendingCloseDialog.close();
-        pendingCloseDialog = null;
+    dlg.addEventListener('click', (e) => {
+      if (e.target === dlg) {
+        if (dlg.id === 'unsaved-modal') {
+          dlg.close();
+          return;
+        }
+        if (!isHubModal && dlg.dataset.dirty === 'true') {
+          pendingCloseDialog = dlg;
+          document.getElementById('unsaved-modal').showModal();
+        } else {
+          dlg.dataset.dirty = 'false';
+          dlg.close();
+        }
       }
-      document.getElementById('unsaved-modal').close();
+    });
+  });
+
+  function forceCloseModal() {
+    if (pendingCloseDialog) {
+      pendingCloseDialog.dataset.dirty = 'false';
+      const index = modalStack.indexOf(pendingCloseDialog);
+      if (index > -1) modalStack.splice(index, 1);
+      pendingCloseDialog.close();
+      pendingCloseDialog = null;
     }
+    document.getElementById('unsaved-modal').close();
+  }
 </script>

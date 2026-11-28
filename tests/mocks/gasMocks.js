@@ -6,16 +6,24 @@
 class MockSheet {
   constructor(name, initialRows = [], options = {}) {
     this.name = name;
-    this.data = initialRows.map(r => [...r]);
-    this.maxCols = options.maxCols || Math.max(26, ...this.data.map(r => r.length));
+    this.data = initialRows.map((r) => [...r]);
+    this.maxCols = options.maxCols || Math.max(26, ...this.data.map((r) => r.length));
     this.richTextMap = options.richTextMap || {};
     this.formulaMap = options.formulaMap || {};
   }
 
-  getName() { return this.name; }
-  getLastRow() { return this.data.length; }
-  getMaxColumns() { return Math.max(this.maxCols, ...this.data.map(r => r.length)); }
-  insertColumnsAfter(afterPos, howMany) { this.maxCols = Math.max(this.maxCols, afterPos) + howMany; }
+  getName() {
+    return this.name;
+  }
+  getLastRow() {
+    return this.data.length;
+  }
+  getMaxColumns() {
+    return Math.max(this.maxCols, ...this.data.map((r) => r.length));
+  }
+  insertColumnsAfter(afterPos, howMany) {
+    this.maxCols = Math.max(this.maxCols, afterPos) + howMany;
+  }
 
   appendRow(row) {
     this.data.push([...row]);
@@ -23,14 +31,18 @@ class MockSheet {
 
   getDataRange() {
     const rows = Math.max(this.data.length, 1);
-    const cols = Math.max(1, ...this.data.map(r => r.length));
+    const cols = Math.max(1, ...this.data.map((r) => r.length));
     return this.getRange(1, 1, rows, cols);
   }
 
   _parseA1(a1) {
     const m = /^([A-Z]+)(\d+)(?::([A-Z]+)(\d+))?$/i.exec(String(a1).trim());
     if (!m) return { row: 1, col: 1, numRows: 1, numCols: 1 };
-    const colToIdx = (letters) => letters.toUpperCase().split('').reduce((acc, ch) => acc * 26 + (ch.charCodeAt(0) - 64), 0);
+    const colToIdx = (letters) =>
+      letters
+        .toUpperCase()
+        .split('')
+        .reduce((acc, ch) => acc * 26 + (ch.charCodeAt(0) - 64), 0);
     const r1 = parseInt(m[2], 10);
     const c1 = colToIdx(m[1]);
     const r2 = m[4] ? parseInt(m[4], 10) : r1;
@@ -52,14 +64,15 @@ class MockSheet {
     const rangeObj = {
       getValue: () => {
         const r = sheet.data[row - 1];
-        return (r && r[col - 1] !== undefined) ? r[col - 1] : '';
+        return r && r[col - 1] !== undefined ? r[col - 1] : '';
       },
-      getValues: () => Array.from({ length: numRows }, (_, rIdx) =>
-        Array.from({ length: numCols }, (_, cIdx) => {
-          const r = sheet.data[row - 1 + rIdx];
-          return (r && r[col - 1 + cIdx] !== undefined) ? r[col - 1 + cIdx] : '';
-        })
-      ),
+      getValues: () =>
+        Array.from({ length: numRows }, (_, rIdx) =>
+          Array.from({ length: numCols }, (_, cIdx) => {
+            const r = sheet.data[row - 1 + rIdx];
+            return r && r[col - 1 + cIdx] !== undefined ? r[col - 1 + cIdx] : '';
+          })
+        ),
       setValue: (val) => {
         while (sheet.data.length < row) sheet.data.push([]);
         sheet.data[row - 1][col - 1] = val;
@@ -84,18 +97,20 @@ class MockSheet {
         return rangeObj;
       },
       setFontWeight: () => rangeObj,
-      getRichTextValues: () => Array.from({ length: numRows }, (_, rIdx) =>
-        Array.from({ length: numCols }, (_, cIdx) => {
-          const key = `${row + rIdx}:${col + cIdx}`;
-          return sheet.richTextMap[key] || null;
-        })
-      ),
-      getFormulas: () => Array.from({ length: numRows }, (_, rIdx) =>
-        Array.from({ length: numCols }, (_, cIdx) => {
-          const key = `${row + rIdx}:${col + cIdx}`;
-          return sheet.formulaMap[key] || '';
-        })
-      )
+      getRichTextValues: () =>
+        Array.from({ length: numRows }, (_, rIdx) =>
+          Array.from({ length: numCols }, (_, cIdx) => {
+            const key = `${row + rIdx}:${col + cIdx}`;
+            return sheet.richTextMap[key] || null;
+          })
+        ),
+      getFormulas: () =>
+        Array.from({ length: numRows }, (_, rIdx) =>
+          Array.from({ length: numCols }, (_, cIdx) => {
+            const key = `${row + rIdx}:${col + cIdx}`;
+            return sheet.formulaMap[key] || '';
+          })
+        )
     };
     return rangeObj;
   }
@@ -132,7 +147,7 @@ function setupGasMocks(initialSheets = {}, options = {}) {
       return sheets[name];
     }),
     getOwner: jest.fn(() => ({ getEmail: () => ownerEmail })),
-    getEditors: jest.fn(() => editorEmails.map(e => ({ getEmail: () => e })))
+    getEditors: jest.fn(() => editorEmails.map((e) => ({ getEmail: () => e })))
   };
 
   global.SpreadsheetApp = {
@@ -147,15 +162,21 @@ function setupGasMocks(initialSheets = {}, options = {}) {
   global.PropertiesService = {
     getScriptProperties: jest.fn(() => ({
       getProperty: jest.fn((k) => (Object.prototype.hasOwnProperty.call(propsStore, k) ? propsStore[k] : null)),
-      setProperty: jest.fn((k, v) => { propsStore[k] = String(v); }),
-      deleteProperty: jest.fn((k) => { delete propsStore[k]; })
+      setProperty: jest.fn((k, v) => {
+        propsStore[k] = String(v);
+      }),
+      deleteProperty: jest.fn((k) => {
+        delete propsStore[k];
+      })
     }))
   };
 
   global.CacheService = {
     getScriptCache: jest.fn(() => ({
       get: jest.fn((k) => (Object.prototype.hasOwnProperty.call(cacheStore, k) ? cacheStore[k] : null)),
-      put: jest.fn((k, v) => { cacheStore[k] = String(v); })
+      put: jest.fn((k, v) => {
+        cacheStore[k] = String(v);
+      })
     }))
   };
 
@@ -195,7 +216,9 @@ function setupGasMocks(initialSheets = {}, options = {}) {
   };
 
   global.MailApp = {
-    sendEmail: jest.fn((msg) => { sentEmails.push(msg); })
+    sendEmail: jest.fn((msg) => {
+      sentEmails.push(msg);
+    })
   };
 
   global.ScriptApp = {
@@ -205,13 +228,31 @@ function setupGasMocks(initialSheets = {}, options = {}) {
       if (idx > -1) triggers.splice(idx, 1);
     }),
     newTrigger: jest.fn((handlerName) => {
-      const created = { handlerName, everyDaysVal: null, atHourVal: null, timezoneVal: null, getHandlerFunction: () => handlerName };
+      const created = {
+        handlerName,
+        everyDaysVal: null,
+        atHourVal: null,
+        timezoneVal: null,
+        getHandlerFunction: () => handlerName
+      };
       const builder = {
         timeBased: () => builder,
-        everyDays: (n) => { created.everyDaysVal = n; return builder; },
-        atHour: (h) => { created.atHourVal = h; return builder; },
-        inTimezone: (tz) => { created.timezoneVal = tz; return builder; },
-        create: () => { triggers.push(created); return created; }
+        everyDays: (n) => {
+          created.everyDaysVal = n;
+          return builder;
+        },
+        atHour: (h) => {
+          created.atHourVal = h;
+          return builder;
+        },
+        inTimezone: (tz) => {
+          created.timezoneVal = tz;
+          return builder;
+        },
+        create: () => {
+          triggers.push(created);
+          return created;
+        }
       };
       return builder;
     })

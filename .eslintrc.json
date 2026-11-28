@@ -1,0 +1,109 @@
+{
+  "root": true,
+  "env": {
+    "es2022": true
+  },
+  "parserOptions": {
+    "ecmaVersion": 2022,
+    "sourceType": "script"
+  },
+  "extends": ["eslint:recommended"],
+  "rules": {
+    "no-empty": [
+      "error",
+      {
+        "allowEmptyCatch": true
+      }
+    ],
+    "no-unused-vars": "off",
+    "no-redeclare": "error",
+    "no-dupe-keys": "error",
+    "no-dupe-args": "error",
+    "no-unreachable": "error",
+    "no-duplicate-case": "error"
+  },
+  "overrides": [
+    {
+      "files": ["src/**/*.gs"],
+      "env": {
+        "node": true
+      },
+      "globals": {
+        "SpreadsheetApp": "readonly",
+        "LockService": "readonly",
+        "PropertiesService": "readonly",
+        "CacheService": "readonly",
+        "Session": "readonly",
+        "Utilities": "readonly",
+        "MailApp": "readonly",
+        "ScriptApp": "readonly",
+        "HtmlService": "readonly",
+        "Logger": "readonly",
+        "CURRENT_SCHEMA_VERSION": "readonly",
+        "ensureSchemaUpToDate_": "readonly",
+        "bumpStateVersion_": "readonly",
+        "getStateVersion": "readonly",
+        "logAudit": "readonly",
+        "notifyServiceEvent": "readonly",
+        "notifyFleetEvent": "readonly",
+        "notifyAccidentEvent": "readonly",
+        "setupDailyDigestTrigger": "readonly",
+        "ensureDailyDigestTrigger_": "readonly",
+        "checkSettingsAuth_": "readonly",
+        "getMarketFleetMetrics": "readonly",
+        "writeHqSnapshot_": "readonly"
+      },
+      "rules": {
+        "no-undef": "error"
+      }
+    },
+    {
+      "files": ["src/**/*.html"],
+      "plugins": ["html"],
+      "env": {
+        "browser": true
+      },
+      "globals": {
+        "google": "readonly"
+      },
+      "rules": {
+        "no-undef": "off"
+      }
+    },
+    {
+      "files": ["tests/**/*.js", "jest.config.js"],
+      "env": {
+        "node": true,
+        "jest": true
+      },
+      "globals": {
+        "SpreadsheetApp": "readonly",
+        "LockService": "readonly",
+        "PropertiesService": "readonly",
+        "CacheService": "readonly",
+        "Session": "readonly",
+        "Utilities": "readonly",
+        "MailApp": "readonly",
+        "ScriptApp": "readonly",
+        "HtmlService": "readonly",
+        "Logger": "readonly",
+        "CURRENT_SCHEMA_VERSION": "readonly",
+        "ensureSchemaUpToDate_": "readonly",
+        "bumpStateVersion_": "readonly",
+        "getStateVersion": "readonly",
+        "logAudit": "readonly",
+        "notifyServiceEvent": "readonly",
+        "notifyFleetEvent": "readonly",
+        "notifyAccidentEvent": "readonly",
+        "setupDailyDigestTrigger": "readonly",
+        "ensureDailyDigestTrigger_": "readonly",
+        "checkSettingsAuth_": "readonly",
+        "getMarketFleetMetrics": "readonly",
+        "writeHqSnapshot_": "readonly"
+      },
+      "rules": {
+        "no-undef": "error"
+      }
+    }
+  ]
+}

@@ -42,38 +42,212 @@ describe('NotificationManager.gs Integration Tests', () => {
         ['Sched_Idle_Emails', 'lead@example.com'],
         ['HQ_Auto_Snapshot', 'TRUE']
       ],
-      Vehicles: emptyLogs ? [['Name', 'Rental ID']] : [
-        ['Name','Rental ID','Agency','Model','VIN','Plate','Exp','Sam','Link','Status','Pickup','Svc','Zone','Driver','LastSvc','Notes','By','Upd','Addons','Coast','Type','Oil','OilMi','Tires','RetNotes','Powertrain','Ownership','ContractEnd','Odometer','LastTireRot','LastCleaned','CleanedBy'],
-        ['Van 1', 'EP001', 'Enterprise', 'Transit', 'V1', 'P1', isoDaysFromNow(10), 'S1', '', 'Warehouse (Ready)', '', '', '—', '—', '', '', '', '', '', 'Yes', 'Van', isoDaysFromNow(-100), '45000', '', '', 'ICE', 'Rental', isoDaysFromNow(12), '50000', isoDaysFromNow(-95), isoDaysFromNow(-20), 'Alex']
-      ],
-      Incidents_Service: emptyLogs ? [['ID']] : [
-        ['ID', 'Date', 'Van', 'Rental ID', 'Cat', 'Desc', 'OOS', 'Impact', 'Res', 'DateRes', 'ResBy', 'By', 'TS', 'Sev'],
-        ['INC-1', recentTs, 'Van 1', 'EP001', 'Tires', 'Flat', 'NO', 'Flat tire', '', '', '', 'owner@example.com', recentTs, 'Minor'],
-        ['INC-2', oldTs, 'Van 2', 'EP002', 'Brakes', 'Fixed', 'NO', 'Brakes', 'Done', oldTs, 'owner@example.com', 'owner@example.com', oldTs, 'Minor']
-      ],
-      Audit_Log: emptyLogs ? [['ID']] : [
-        ['ID', 'TS', 'User', 'Action', 'Entity', 'RecID', 'Details'],
-        ['LOG-1', recentTs, 'owner@example.com', 'ADD_VEHICLE', 'Vehicle', 'EP005', 'Added Van 5'],
-        ['LOG-2', oldTs, 'owner@example.com', 'RETIRE_VEHICLE', 'Vehicle', 'EP009', 'Old retire']
-      ],
-      Accidents_Log: emptyLogs ? [['ID']] : [
-        ['ID', 'Date', 'Van', 'Rental ID', 'Driver', 'Filed', 'Num', 'Loc', 'Desc', 'SvcID', 'By', 'TS'],
-        ['ACC-1', recentTs, 'Van 1', 'EP001', 'Alex', 'Yes', 'PD-7', 'Bumper', 'Scrape', 'INC-1', 'owner@example.com', recentTs]
-      ]
+      Vehicles: emptyLogs
+        ? [['Name', 'Rental ID']]
+        : [
+            [
+              'Name',
+              'Rental ID',
+              'Agency',
+              'Model',
+              'VIN',
+              'Plate',
+              'Exp',
+              'Sam',
+              'Link',
+              'Status',
+              'Pickup',
+              'Svc',
+              'Zone',
+              'Driver',
+              'LastSvc',
+              'Notes',
+              'By',
+              'Upd',
+              'Addons',
+              'Coast',
+              'Type',
+              'Oil',
+              'OilMi',
+              'Tires',
+              'RetNotes',
+              'Powertrain',
+              'Ownership',
+              'ContractEnd',
+              'Odometer',
+              'LastTireRot',
+              'LastCleaned',
+              'CleanedBy'
+            ],
+            [
+              'Van 1',
+              'EP001',
+              'Enterprise',
+              'Transit',
+              'V1',
+              'P1',
+              isoDaysFromNow(10),
+              'S1',
+              '',
+              'Warehouse (Ready)',
+              '',
+              '',
+              '—',
+              '—',
+              '',
+              '',
+              '',
+              '',
+              '',
+              'Yes',
+              'Van',
+              isoDaysFromNow(-100),
+              '45000',
+              '',
+              '',
+              'ICE',
+              'Rental',
+              isoDaysFromNow(12),
+              '50000',
+              isoDaysFromNow(-95),
+              isoDaysFromNow(-20),
+              'Alex'
+            ]
+          ],
+      Incidents_Service: emptyLogs
+        ? [['ID']]
+        : [
+            [
+              'ID',
+              'Date',
+              'Van',
+              'Rental ID',
+              'Cat',
+              'Desc',
+              'OOS',
+              'Impact',
+              'Res',
+              'DateRes',
+              'ResBy',
+              'By',
+              'TS',
+              'Sev'
+            ],
+            [
+              'INC-1',
+              recentTs,
+              'Van 1',
+              'EP001',
+              'Tires',
+              'Flat',
+              'NO',
+              'Flat tire',
+              '',
+              '',
+              '',
+              'owner@example.com',
+              recentTs,
+              'Minor'
+            ],
+            [
+              'INC-2',
+              oldTs,
+              'Van 2',
+              'EP002',
+              'Brakes',
+              'Fixed',
+              'NO',
+              'Brakes',
+              'Done',
+              oldTs,
+              'owner@example.com',
+              'owner@example.com',
+              oldTs,
+              'Minor'
+            ]
+          ],
+      Audit_Log: emptyLogs
+        ? [['ID']]
+        : [
+            ['ID', 'TS', 'User', 'Action', 'Entity', 'RecID', 'Details'],
+            ['LOG-1', recentTs, 'owner@example.com', 'ADD_VEHICLE', 'Vehicle', 'EP005', 'Added Van 5'],
+            ['LOG-2', oldTs, 'owner@example.com', 'RETIRE_VEHICLE', 'Vehicle', 'EP009', 'Old retire']
+          ],
+      Accidents_Log: emptyLogs
+        ? [['ID']]
+        : [
+            ['ID', 'Date', 'Van', 'Rental ID', 'Driver', 'Filed', 'Num', 'Loc', 'Desc', 'SvcID', 'By', 'TS'],
+            [
+              'ACC-1',
+              recentTs,
+              'Van 1',
+              'EP001',
+              'Alex',
+              'Yes',
+              'PD-7',
+              'Bumper',
+              'Scrape',
+              'INC-1',
+              'owner@example.com',
+              recentTs
+            ]
+          ]
     };
   }
 
   test('notifyServiceEvent, notifyFleetEvent, and notifyAccidentEvent send immediate alerts when enabled', () => {
     const { sentEmails } = setupGasMocks(baseNotifySheets('Immediate'));
 
-    notifications.notifyServiceEvent({ rentalId: 'EP001', cleanName: 'Van 1', category: 'Brakes', statusImpact: 'Grinding', isOos: true, loggedBy: 'James Gordon (OS)' }, 'INC-10');
-    notifications.notifyServiceEvent({ rentalId: 'EP002', cleanName: 'Van 2', category: 'Body', statusImpact: 'Scratch', isOos: false }, 'INC-11');
-    notifications.notifyFleetEvent('ADDED', { rentalId: 'EP005', vanName: 'Van 5', makeModel: 'Transit', plate: 'ABC', loggedBy: 'James Gordon (OS)' });
+    notifications.notifyServiceEvent(
+      {
+        rentalId: 'EP001',
+        cleanName: 'Van 1',
+        category: 'Brakes',
+        statusImpact: 'Grinding',
+        isOos: true,
+        loggedBy: 'James Gordon (OS)'
+      },
+      'INC-10'
+    );
+    notifications.notifyServiceEvent(
+      { rentalId: 'EP002', cleanName: 'Van 2', category: 'Body', statusImpact: 'Scratch', isOos: false },
+      'INC-11'
+    );
+    notifications.notifyFleetEvent('ADDED', {
+      rentalId: 'EP005',
+      vanName: 'Van 5',
+      makeModel: 'Transit',
+      plate: 'ABC',
+      loggedBy: 'James Gordon (OS)'
+    });
     notifications.notifyFleetEvent('RETIRED', { rentalId: 'EP005', cleanName: 'Van 5', reason: 'Lease end' });
     notifications.notifyFleetEvent('REACTIVATED', { rentalId: 'EP005', cleanName: 'Van 5', reason: 'Renewed' });
     notifications.notifyFleetEvent('OTHER', { rentalId: 'EP005' });
-    notifications.notifyAccidentEvent({ rentalId: 'EP001', cleanName: 'Van 1', driver: 'Alex', reportFiled: 'Yes', reportNumber: 'PD-1', damageLocation: 'Front', isOos: true }, 'ACC-1', 'INC-10');
-    notifications.notifyAccidentEvent({ rentalId: 'EP002', cleanName: 'Van 2', driver: 'Jordan', reportFiled: 'No', damageLocation: 'Rear', isOos: false }, 'ACC-2', '');
+    notifications.notifyAccidentEvent(
+      {
+        rentalId: 'EP001',
+        cleanName: 'Van 1',
+        driver: 'Alex',
+        reportFiled: 'Yes',
+        reportNumber: 'PD-1',
+        damageLocation: 'Front',
+        isOos: true
+      },
+      'ACC-1',
+      'INC-10'
+    );
+    notifications.notifyAccidentEvent(
+      {
+        rentalId: 'EP002',
+        cleanName: 'Van 2',
+        driver: 'Jordan',
+        reportFiled: 'No',
+        damageLocation: 'Rear',
+        isOos: false
+      },
+      'ACC-2',
+      ''
+    );
 
     expect(sentEmails).toHaveLength(8);
   });
@@ -85,7 +259,9 @@ describe('NotificationManager.gs Integration Tests', () => {
 
     setupGasMocks(baseNotifySheets('Immediate'));
     const spyErr = jest.spyOn(console, 'error').mockImplementation(() => {});
-    MailApp.sendEmail.mockImplementationOnce(() => { throw new Error('Quota exceeded'); });
+    MailApp.sendEmail.mockImplementationOnce(() => {
+      throw new Error('Quota exceeded');
+    });
     notifications.notifyServiceEvent({ rentalId: 'EP001', isOos: true }, 'INC-2');
     expect(spyErr).toHaveBeenCalledWith(expect.stringContaining('Notification send failed'));
     spyErr.mockRestore();
@@ -95,7 +271,7 @@ describe('NotificationManager.gs Integration Tests', () => {
     const { sentEmails } = setupGasMocks(baseNotifySheets('Both', false, 'Off'));
     notifications.sendDailyDigestEmail();
     expect(sentEmails).toHaveLength(4);
-    const sharedMail = sentEmails.find(e => e.to === 'shared@example.com');
+    const sharedMail = sentEmails.find((e) => e.to === 'shared@example.com');
     expect(sharedMail.htmlBody).toContain('Open Service Tickets (1)');
 
     const emptyRun = setupGasMocks(baseNotifySheets('Digest', true, 'Off'));
@@ -105,7 +281,9 @@ describe('NotificationManager.gs Integration Tests', () => {
 
     setupGasMocks(baseNotifySheets('Digest', true, 'Off'));
     const spyErr = jest.spyOn(console, 'error').mockImplementation(() => {});
-    MailApp.sendEmail.mockImplementationOnce(() => { throw new Error('Digest fail'); });
+    MailApp.sendEmail.mockImplementationOnce(() => {
+      throw new Error('Digest fail');
+    });
     notifications.sendDailyDigestEmail();
     expect(spyErr).toHaveBeenCalledWith(expect.stringContaining('Digest failed'));
     spyErr.mockRestore();
@@ -127,7 +305,7 @@ describe('NotificationManager.gs Integration Tests', () => {
     expect(res1.emailsSent).toBe(3);
     expect(res1.snapshotUpdated).toBe(true);
     expect(run1.sheets._HQ_Snapshot).toBeDefined();
-    const leadMail = run1.sentEmails.find(e => e.to === 'lead@example.com');
+    const leadMail = run1.sentEmails.find((e) => e.to === 'lead@example.com');
     expect(leadMail.htmlBody).toContain('Preventive Maintenance Due');
     expect(leadMail.htmlBody).toContain('Cleaning &amp; Detailing');
     expect(leadMail.htmlBody).toContain('Expiring Plates');
@@ -146,13 +324,18 @@ describe('NotificationManager.gs Integration Tests', () => {
     // MailApp error caught cleanly
     setupGasMocks(baseNotifySheets('Off', false, 'Daily'));
     const spyErr = jest.spyOn(console, 'error').mockImplementation(() => {});
-    MailApp.sendEmail.mockImplementationOnce(() => { throw new Error('SMTP down'); });
+    MailApp.sendEmail.mockImplementationOnce(() => {
+      throw new Error('SMTP down');
+    });
     notifications.sendScheduledFleetReports({ forceSend: true });
     expect(spyErr).toHaveBeenCalledWith(expect.stringContaining('Scheduled fleet report failed'));
     spyErr.mockRestore();
 
     // triggerScheduledReportsNow enforces auth & logs audit
-    setupGasMocks(baseNotifySheets('Off', false, 'Weekly'), { activeUserEmail: 'owner@example.com', ownerEmail: 'owner@example.com' });
+    setupGasMocks(baseNotifySheets('Off', false, 'Weekly'), {
+      activeUserEmail: 'owner@example.com',
+      ownerEmail: 'owner@example.com'
+    });
     const trigRes = notifications.triggerScheduledReportsNow({ triggeredBy: 'James Gordon (OS)' });
     expect(trigRes.success).toBe(true);
     expect(trigRes.emailsSent).toBe(3);
@@ -190,7 +373,9 @@ describe('NotificationManager.gs Integration Tests', () => {
 
     setupGasMocks(baseNotifySheets('Digest'));
     const spyWarn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    ScriptApp.getProjectTriggers.mockImplementationOnce(() => { throw new Error('No trigger scope'); });
+    ScriptApp.getProjectTriggers.mockImplementationOnce(() => {
+      throw new Error('No trigger scope');
+    });
     expect(() => notifications.ensureDailyDigestTrigger_()).not.toThrow();
     expect(spyWarn).toHaveBeenCalledWith(expect.stringContaining('Auto-trigger check skipped'));
     spyWarn.mockRestore();

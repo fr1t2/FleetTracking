@@ -47,20 +47,33 @@ function ensureSchemaUpToDate_() {
     // STANZA v1: Enterprise Baseline (Phases 1–6)
     // ------------------------------------------------------------------------
     if (lockedCurrent < 1) {
-      ensureTab_(ss, 'Attendance_Log', [
-        'Date', 'Time', 'Tech Name', 'Shift', 'Status', 'Notes', 'Logged By'
-      ]);
+      ensureTab_(ss, 'Attendance_Log', ['Date', 'Time', 'Tech Name', 'Shift', 'Status', 'Notes', 'Logged By']);
 
       ensureTab_(ss, 'Restriction_Log', [
-        'Restriction ID', 'Tech Name', 'Status',
-        'Date Restricted', 'Reason', 'Restricted By',
-        'Date Lifted', 'Lift Note', 'Lifted By'
+        'Restriction ID',
+        'Tech Name',
+        'Status',
+        'Date Restricted',
+        'Reason',
+        'Restricted By',
+        'Date Lifted',
+        'Lift Note',
+        'Lifted By'
       ]);
 
       ensureTab_(ss, 'Accidents_Log', [
-        'Accident ID', 'Date Reported', 'Vehicle Name', 'Rental ID', 'Driver',
-        'Report Filed', 'Report Number', 'Damage Location', 'Description',
-        'Service Ticket ID', 'Logged By', 'Created Timestamp'
+        'Accident ID',
+        'Date Reported',
+        'Vehicle Name',
+        'Rental ID',
+        'Driver',
+        'Report Filed',
+        'Report Number',
+        'Damage Location',
+        'Description',
+        'Service Ticket ID',
+        'Logged By',
+        'Created Timestamp'
       ]);
 
       ensureColumnHeader_(ss, 'Vehicles', 25, 'Lifecycle / Retired Notes');
@@ -110,13 +123,13 @@ function ensureSchemaUpToDate_() {
     // ------------------------------------------------------------------------
     if (lockedCurrent < 2) {
       // 1. Extended Asset & PM columns on Vehicles (Cols Z–AF / 26–32)
-      ensureColumnHeader_(ss, 'Vehicles', 26, 'Powertrain');         // ICE | EV | Hybrid
-      ensureColumnHeader_(ss, 'Vehicles', 27, 'Ownership Type');     // Owned | Leased | Rental
-      ensureColumnHeader_(ss, 'Vehicles', 28, 'Contract End Date');  // YYYY-MM-DD
-      ensureColumnHeader_(ss, 'Vehicles', 29, 'Odometer');           // Current mileage
+      ensureColumnHeader_(ss, 'Vehicles', 26, 'Powertrain'); // ICE | EV | Hybrid
+      ensureColumnHeader_(ss, 'Vehicles', 27, 'Ownership Type'); // Owned | Leased | Rental
+      ensureColumnHeader_(ss, 'Vehicles', 28, 'Contract End Date'); // YYYY-MM-DD
+      ensureColumnHeader_(ss, 'Vehicles', 29, 'Odometer'); // Current mileage
       ensureColumnHeader_(ss, 'Vehicles', 30, 'Last Tire Rotation'); // YYYY-MM-DD
-      ensureColumnHeader_(ss, 'Vehicles', 31, 'Last Cleaned Date');  // YYYY-MM-DD
-      ensureColumnHeader_(ss, 'Vehicles', 32, 'Last Cleaned By');    // Dispatcher / Tech
+      ensureColumnHeader_(ss, 'Vehicles', 31, 'Last Cleaned Date'); // YYYY-MM-DD
+      ensureColumnHeader_(ss, 'Vehicles', 32, 'Last Cleaned By'); // Dispatcher / Tech
 
       // 2. Market-configurable PM interval defaults in _Config
       ensureConfigKey_(ss, 'PM_Oil_Days', '90');
@@ -126,7 +139,6 @@ function ensureSchemaUpToDate_() {
       ensureConfigKey_(ss, 'PM_Clean_Days', '14');
       ensureConfigKey_(ss, 'PM_Warn_Lead_Days', '7');
     }
-
 
     // ------------------------------------------------------------------------
     // STANZA v3: Scheduled Fleet Notification Rules & Daily HQ Rollup Snapshot
@@ -155,7 +167,12 @@ function ensureSchemaUpToDate_() {
     props.setProperty('SCHEMA_VERSION', String(CURRENT_SCHEMA_VERSION));
 
     if (typeof logAudit === 'function') {
-      logAudit('SCHEMA_MIGRATION', 'System', 'Schema', `Upgraded schema v${lockedCurrent} -> v${CURRENT_SCHEMA_VERSION}`);
+      logAudit(
+        'SCHEMA_MIGRATION',
+        'System',
+        'Schema',
+        `Upgraded schema v${lockedCurrent} -> v${CURRENT_SCHEMA_VERSION}`
+      );
     }
   } catch (err) {
     console.error('Schema migration failed: ' + err.message);
@@ -236,20 +253,26 @@ function ensureConfigListColumn_(ss, colIndex, headerText, defaultItems) {
   if (!defaultItems || defaultItems.length === 0) return;
 
   const lastRow = Math.max(cSheet.getLastRow(), 2);
-  const existing = cSheet.getRange(2, colIndex, lastRow - 1, 1).getValues()
-    .map(r => String(r[0] || '').trim())
+  const existing = cSheet
+    .getRange(2, colIndex, lastRow - 1, 1)
+    .getValues()
+    .map((r) => String(r[0] || '').trim())
     .filter(Boolean);
 
   if (existing.length === 0) {
-    cSheet.getRange(2, colIndex, defaultItems.length, 1)
-      .setValues(defaultItems.map(item => [item]));
+    cSheet.getRange(2, colIndex, defaultItems.length, 1).setValues(defaultItems.map((item) => [item]));
   }
 }
 
 /* istanbul ignore next */
 if (typeof module !== 'undefined') {
   module.exports = {
-    CURRENT_SCHEMA_VERSION, ensureSchemaUpToDate_, resetSchemaVersion,
-    ensureTab_, ensureColumnHeader_, ensureConfigKey_, ensureConfigListColumn_
+    CURRENT_SCHEMA_VERSION,
+    ensureSchemaUpToDate_,
+    resetSchemaVersion,
+    ensureTab_,
+    ensureColumnHeader_,
+    ensureConfigKey_,
+    ensureConfigListColumn_
   };
 }

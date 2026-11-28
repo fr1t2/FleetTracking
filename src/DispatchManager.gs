@@ -14,7 +14,7 @@ function processDispatchCheckout(data) {
     // 1. AUTO-RESOLVE CONFLICTS (Enforce single-van/single-driver rules)
     const dData = deploySheet.getDataRange().getValues();
     const vData = vehicleSheet.getDataRange().getValues();
-    
+
     // CONFLICT CHECK: Block if another dispatcher already sent this van out
     const targetRental = String(data.rentalId).trim().toLowerCase();
     for (let i = 1; i < vData.length; i++) {
@@ -22,10 +22,14 @@ function processDispatchCheckout(data) {
         const liveStatus = String(vData[i][9] || '').trim();
         if (liveStatus === 'Dispatched') {
           const liveDriver = String(vData[i][13] || 'another driver').trim();
-          throw new Error(`CONFLICT: ${data.cleanName} was just dispatched to ${liveDriver} by another user. Refreshing board.`);
+          throw new Error(
+            `CONFLICT: ${data.cleanName} was just dispatched to ${liveDriver} by another user. Refreshing board.`
+          );
         }
         if (liveStatus === 'Out of Service') {
-          throw new Error(`CONFLICT: ${data.cleanName} was just marked Out of Service by another user. Refreshing board.`);
+          throw new Error(
+            `CONFLICT: ${data.cleanName} was just marked Out of Service by another user. Refreshing board.`
+          );
         }
         break;
       }
@@ -35,21 +39,20 @@ function processDispatchCheckout(data) {
       if (String(dData[j][9]).trim() === 'Dispatched') {
         const depRental = String(dData[j][4]).trim().toLowerCase();
         const lead = String(dData[j][5]).trim().toLowerCase();
-        
+
         const targetRental = String(data.rentalId).trim().toLowerCase();
         const targetLead = String(data.assignedTech).trim().toLowerCase();
 
         // If the primary tech is already out in a DIFFERENT van, resolve it
         if (lead === targetLead && depRental !== targetRental) {
-
           deploySheet.getRange(j + 1, 10).setValue('Completed');
           deploySheet.getRange(j + 1, 12).setValue(now);
-          
+
           for (let k = 1; k < vData.length; k++) {
             if (String(vData[k][1]).trim().toLowerCase() === depRental) {
               vehicleSheet.getRange(k + 1, 10).setValue('Warehouse (Ready)');
-              vehicleSheet.getRange(k + 1, 13).clearContent(); 
-              vehicleSheet.getRange(k + 1, 14).clearContent(); 
+              vehicleSheet.getRange(k + 1, 13).clearContent();
+              vehicleSheet.getRange(k + 1, 14).clearContent();
               break;
             }
           }
@@ -69,42 +72,47 @@ function processDispatchCheckout(data) {
     const initialLog = `[${timeStampShort} - ${dispLabel}] Start: ${initParts.join(' | ') || 'Dispatched'}`;
 
     const rowData = [];
-    rowData[0] = deployId;                      // Col A (0): ID
-    rowData[1] = now;                           // Col B (1): Date
-    rowData[2] = data.shift || 'First Shift';   // Col C (2): Shift
-    rowData[3] = data.cleanName;                // Col D (3): Vehicle Name
-    rowData[4] = data.rentalId;                 // Col E (4): Rental ID
-    rowData[5] = data.assignedTech;             // Col F (5): Primary Tech
-    rowData[6] = data.workZone;                 // Col G (6): Zone
-    rowData[7] = fullGoals;                     // Col H (7): Goals 
-    rowData[8] = (data.batteryTarget !== '' && data.batteryTarget !== undefined && data.batteryTarget !== null) ? data.batteryTarget : 0; // Col I (8): Battery Out
-    rowData[9] = 'Dispatched';                  // Col J (9): Status
-    rowData[10] = now;                          // Col K (10): Time Out
-    rowData[11] = '';                           // Col L (11): Time In
-    rowData[12] = user;                         // Col M (12): Logged By
-    rowData[13] = now;                          // Col N (13): Timestamp
-    rowData[14] = data.coDriver || '';          // Col O (14): Co-Driver
-    rowData[15] = data.isTraining ? 'Yes' : 'No';// Col P (15): Is Training
-    rowData[16] = data.eKey || '';              // Col Q (16): E-Key Number
-    rowData[17] = '';                           // Col R (17): (Unused)
-    rowData[18] = '';                           // Col S (18): (Unused)
-    rowData[19] = data.dispatchNotes || '';     // Col T (19): Dispatch Notes
-    rowData[20] = '';                           // Col U (20): (Unused)
-    rowData[21] = data.tgtDM || '';             // Col V (21): Damaged
-    rowData[22] = data.tgtER || '';             // Col W (22): Error
-    rowData[23] = data.tgtIB || '';             // Col X (23): IOT Battery
-    rowData[24] = data.tgtID || '';             // Col Y (24): Idle
-    rowData[25] = data.tgtLB || '';             // Col Z (25): Low Battery
-    rowData[26] = data.tgtOF || '';             // Col AA (26): Offline
-    rowData[27] = data.tgtRT || '';             // Col AB (27): Retrieval
-    rowData[28] = data.tgtTK || '';             // Col AC (28): Ticket
-    rowData[29] = data.role || 'Technician';    // Col AD (29): Role (Technician / Rover)
+    rowData[0] = deployId; // Col A (0): ID
+    rowData[1] = now; // Col B (1): Date
+    rowData[2] = data.shift || 'First Shift'; // Col C (2): Shift
+    rowData[3] = data.cleanName; // Col D (3): Vehicle Name
+    rowData[4] = data.rentalId; // Col E (4): Rental ID
+    rowData[5] = data.assignedTech; // Col F (5): Primary Tech
+    rowData[6] = data.workZone; // Col G (6): Zone
+    rowData[7] = fullGoals; // Col H (7): Goals
+    rowData[8] =
+      data.batteryTarget !== '' && data.batteryTarget !== undefined && data.batteryTarget !== null
+        ? data.batteryTarget
+        : 0; // Col I (8): Battery Out
+    rowData[9] = 'Dispatched'; // Col J (9): Status
+    rowData[10] = now; // Col K (10): Time Out
+    rowData[11] = ''; // Col L (11): Time In
+    rowData[12] = user; // Col M (12): Logged By
+    rowData[13] = now; // Col N (13): Timestamp
+    rowData[14] = data.coDriver || ''; // Col O (14): Co-Driver
+    rowData[15] = data.isTraining ? 'Yes' : 'No'; // Col P (15): Is Training
+    rowData[16] = data.eKey || ''; // Col Q (16): E-Key Number
+    rowData[17] = ''; // Col R (17): (Unused)
+    rowData[18] = ''; // Col S (18): (Unused)
+    rowData[19] = data.dispatchNotes || ''; // Col T (19): Dispatch Notes
+    rowData[20] = ''; // Col U (20): (Unused)
+    rowData[21] = data.tgtDM || ''; // Col V (21): Damaged
+    rowData[22] = data.tgtER || ''; // Col W (22): Error
+    rowData[23] = data.tgtIB || ''; // Col X (23): IOT Battery
+    rowData[24] = data.tgtID || ''; // Col Y (24): Idle
+    rowData[25] = data.tgtLB || ''; // Col Z (25): Low Battery
+    rowData[26] = data.tgtOF || ''; // Col AA (26): Offline
+    rowData[27] = data.tgtRT || ''; // Col AB (27): Retrieval
+    rowData[28] = data.tgtTK || ''; // Col AC (28): Ticket
+    rowData[29] = data.role || 'Technician'; // Col AD (29): Role (Technician / Rover)
 
-    rowData[30] = dispLabel;                   // Col AE (30): Dispatched By
-    rowData[31] = initialLog;                  // Col AF (31): Shift Change Log
-    rowData[32] = '';                          // Col AG (32): End Shift Checklist
+    rowData[30] = dispLabel; // Col AE (30): Dispatched By
+    rowData[31] = initialLog; // Col AF (31): Shift Change Log
+    rowData[32] = ''; // Col AG (32): End Shift Checklist
 
-    for (let i = 0; i < 33; i++) { if (rowData[i] === undefined) rowData[i] = ''; }
+    for (let i = 0; i < 33; i++) {
+      if (rowData[i] === undefined) rowData[i] = '';
+    }
     deploySheet.appendRow(rowData);
 
     // 3. UPDATE TARGET VEHICLE
@@ -122,12 +130,16 @@ function processDispatchCheckout(data) {
         break;
       }
     }
-    
+
     // 4. REMOVE DISPATCHED TECH(S) FROM BULLPEN
     const tSheet = ss.getSheetByName('Tech_Profiles');
     if (tSheet) {
       const dispatchedNames = [data.assignedTech, data.coDriver]
-        .map(n => String(n || '').trim().toLowerCase())
+        .map((n) =>
+          String(n || '')
+            .trim()
+            .toLowerCase()
+        )
         .filter(Boolean);
       const tData = tSheet.getDataRange().getValues();
       for (let t = 1; t < tData.length; t++) {
@@ -136,15 +148,19 @@ function processDispatchCheckout(data) {
         }
       }
     }
-    
+
     if (!foundTarget) {
       return { success: false, message: `Could not find Vehicle ${data.cleanName} in the sheet to update its status.` };
     }
 
     SpreadsheetApp.flush();
-    logAudit('DISPATCH', 'Deployment', deployId, `By: ${dispLabel} | Tech: ${data.assignedTech} | Van: ${data.rentalId}`);
+    logAudit(
+      'DISPATCH',
+      'Deployment',
+      deployId,
+      `By: ${dispLabel} | Tech: ${data.assignedTech} | Van: ${data.rentalId}`
+    );
     return { success: true, message: 'Van Dispatched successfully.' };
-    
   } catch (err) {
     throw new Error(err.message || err.toString());
   } finally {
@@ -197,7 +213,12 @@ function endShift(payload) {
     }
 
     SpreadsheetApp.flush();
-    logAudit('END_SHIFT', 'Deployment', payload.deploymentId, `By: ${payload.endedBy || user} | Returned: ${payload.rentalId} | BattIn: ${payload.batteriesIn || '0'} | ${payload.endShiftChecklist || ''}`);
+    logAudit(
+      'END_SHIFT',
+      'Deployment',
+      payload.deploymentId,
+      `By: ${payload.endedBy || user} | Returned: ${payload.rentalId} | BattIn: ${payload.batteriesIn || '0'} | ${payload.endShiftChecklist || ''}`
+    );
     return { success: true };
   } catch (err) {
     throw new Error(err.message || 'End shift failed.');
@@ -228,7 +249,6 @@ function updateDeploymentRecord(data) {
 
     for (let i = 1; i < dData.length; i++) {
       if (String(dData[i][0]).trim() === String(data.id).trim()) {
-        
         if (String(dData[i][9]).trim() !== 'Dispatched') {
           throw new Error('CONFLICT: This shift was already ended by another dispatcher. Refreshing board.');
         }
@@ -238,19 +258,19 @@ function updateDeploymentRecord(data) {
         while (oldRow.length < 33) oldRow.push('');
 
         primaryTech = String(oldRow[5] || '').trim();
-        const oldZone   = String(oldRow[6] || '').trim();
-        const oldGoals  = String(oldRow[7] || '').trim();
-        const oldBatt   = String(oldRow[8] || '').trim();
-        const oldCo     = String(oldRow[14] || '').trim();
-        const oldRole   = String(oldRow[29] || 'Technician').trim();
+        const oldZone = String(oldRow[6] || '').trim();
+        const oldGoals = String(oldRow[7] || '').trim();
+        const oldBatt = String(oldRow[8] || '').trim();
+        const oldCo = String(oldRow[14] || '').trim();
+        const oldRole = String(oldRow[29] || 'Technician').trim();
 
-        if (data.shift !== undefined)         deploySheet.getRange(dRow, 3).setValue(data.shift);
-        if (data.workZone !== undefined)      deploySheet.getRange(dRow, 7).setValue(data.workZone);
-        if (data.goals !== undefined)         deploySheet.getRange(dRow, 8).setValue(data.goals);
+        if (data.shift !== undefined) deploySheet.getRange(dRow, 3).setValue(data.shift);
+        if (data.workZone !== undefined) deploySheet.getRange(dRow, 7).setValue(data.workZone);
+        if (data.goals !== undefined) deploySheet.getRange(dRow, 8).setValue(data.goals);
         if (data.batteryTarget !== undefined) deploySheet.getRange(dRow, 9).setValue(data.batteryTarget);
-        if (data.coDriver !== undefined)      deploySheet.getRange(dRow, 15).setValue(data.coDriver);
-        if (data.isTraining !== undefined)    deploySheet.getRange(dRow, 16).setValue(data.isTraining ? 'Yes' : 'No');
-        if (data.eKey !== undefined)          deploySheet.getRange(dRow, 17).setValue(data.eKey);
+        if (data.coDriver !== undefined) deploySheet.getRange(dRow, 15).setValue(data.coDriver);
+        if (data.isTraining !== undefined) deploySheet.getRange(dRow, 16).setValue(data.isTraining ? 'Yes' : 'No');
+        if (data.eKey !== undefined) deploySheet.getRange(dRow, 17).setValue(data.eKey);
         if (data.dispatchNotes !== undefined) deploySheet.getRange(dRow, 20).setValue(data.dispatchNotes);
 
         // Shift Baseline (Cols V–AC)
@@ -262,20 +282,20 @@ function updateDeploymentRecord(data) {
         if (data.tgtOF !== undefined) deploySheet.getRange(dRow, 27).setValue(data.tgtOF);
         if (data.tgtRT !== undefined) deploySheet.getRange(dRow, 28).setValue(data.tgtRT);
         if (data.tgtTK !== undefined) deploySheet.getRange(dRow, 29).setValue(data.tgtTK);
-        if (data.role !== undefined)  deploySheet.getRange(dRow, 30).setValue(data.role);
+        if (data.role !== undefined) deploySheet.getRange(dRow, 30).setValue(data.role);
 
         // Build Shift Change Progression delta
-        const newZone  = String(data.workZone || '').trim();
+        const newZone = String(data.workZone || '').trim();
         const newGoals = String(data.goals || '').trim();
-        const newCo    = String(data.coDriver || '').trim();
-        const newRole  = String(data.role || oldRole).trim();
-        const newBatt  = String(data.batteryTarget || '').trim();
+        const newCo = String(data.coDriver || '').trim();
+        const newRole = String(data.role || oldRole).trim();
+        const newBatt = String(data.batteryTarget || '').trim();
 
-        if (newZone !== oldZone)   deltas.push(`Zone: ${oldZone || 'None'} → ${newZone || 'None'}`);
+        if (newZone !== oldZone) deltas.push(`Zone: ${oldZone || 'None'} → ${newZone || 'None'}`);
         if (newGoals !== oldGoals) deltas.push(`Focus: ${oldGoals || 'None'} → ${newGoals || 'None'}`);
-        if (newCo !== oldCo)       deltas.push(`Co-Driver: ${oldCo || 'None'} → ${newCo || 'None'}`);
-        if (newRole !== oldRole)   deltas.push(`Role: ${oldRole} → ${newRole}`);
-        if (newBatt !== oldBatt)   deltas.push(`Batt Out: ${oldBatt || '0'} → ${newBatt || '0'}`);
+        if (newCo !== oldCo) deltas.push(`Co-Driver: ${oldCo || 'None'} → ${newCo || 'None'}`);
+        if (newRole !== oldRole) deltas.push(`Role: ${oldRole} → ${newRole}`);
+        if (newBatt !== oldBatt) deltas.push(`Batt Out: ${oldBatt || '0'} → ${newBatt || '0'}`);
 
         if (deltas.length > 0) {
           const timeStampShort = Utilities.formatDate(now, tz, 'HH:mm');
@@ -305,7 +325,6 @@ function updateDeploymentRecord(data) {
       }
     }
 
-
     // 3. REMOVE NEW CO-DRIVER FROM BULLPEN IF STAGED
     if (data.coDriver) {
       const tSheet = ss.getSheetByName('Tech_Profiles');
@@ -331,7 +350,6 @@ function updateDeploymentRecord(data) {
   }
 }
 
-
 function queryShiftHistory(filters) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -342,7 +360,9 @@ function queryShiftHistory(filters) {
     const mode = (filters && filters.mode) || 'day';
     const targetDate = (filters && filters.date) || '';
     const targetShift = (filters && filters.shift) || 'All';
-    const targetDriver = String((filters && filters.driverName) || '').trim().toLowerCase();
+    const targetDriver = String((filters && filters.driverName) || '')
+      .trim()
+      .toLowerCase();
     const daysBack = parseInt((filters && filters.daysBack) || '0', 10);
 
     let cutoffDateStr = '';
@@ -362,9 +382,12 @@ function queryShiftHistory(filters) {
         if (!r[0]) continue;
         while (r.length < 33) r.push('');
 
-        const rDate = (r[1] instanceof Date)
-          ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd')
-          : String(r[1] || '').split(' ')[0].trim();
+        const rDate =
+          r[1] instanceof Date
+            ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd')
+            : String(r[1] || '')
+                .split(' ')[0]
+                .trim();
         const rShift = String(r[2] || '').trim();
         const tech = String(r[5] || '').trim();
         const coDriver = String(r[14] || '').trim();
@@ -380,14 +403,21 @@ function queryShiftHistory(filters) {
           if (cutoffDateStr && rDate < cutoffDateStr) continue;
         }
 
-        const tOut = (r[10] instanceof Date) ? Utilities.formatDate(r[10], tz, 'hh:mm a') : String(r[10] || '—');
-        const tIn = (r[11] instanceof Date) ? Utilities.formatDate(r[11], tz, 'hh:mm a') : String(r[11] || '');
+        const tOut = r[10] instanceof Date ? Utilities.formatDate(r[10], tz, 'hh:mm a') : String(r[10] || '—');
+        const tIn = r[11] instanceof Date ? Utilities.formatDate(r[11], tz, 'hh:mm a') : String(r[11] || '');
 
         const tgtPairs = [
-          ['DM', r[21]], ['ER', r[22]], ['IB', r[23]], ['ID', r[24]],
-          ['LB', r[25]], ['OF', r[26]], ['RT', r[27]], ['TK', r[28]]
-        ].filter(p => String(p[1] || '').trim() !== '' && String(p[1]) !== '0')
-         .map(p => `${p[0]}:${p[1]}`);
+          ['DM', r[21]],
+          ['ER', r[22]],
+          ['IB', r[23]],
+          ['ID', r[24]],
+          ['LB', r[25]],
+          ['OF', r[26]],
+          ['RT', r[27]],
+          ['TK', r[28]]
+        ]
+          .filter((p) => String(p[1] || '').trim() !== '' && String(p[1]) !== '0')
+          .map((p) => `${p[0]}:${p[1]}`);
 
         results.push({
           recordType: 'dispatch',
@@ -427,9 +457,12 @@ function queryShiftHistory(filters) {
         const r = aData[i];
         if (!r[0] || !r[2]) continue;
 
-        const rDate = (r[0] instanceof Date)
-          ? Utilities.formatDate(r[0], tz, 'yyyy-MM-dd')
-          : String(r[0] || '').split(' ')[0].trim();
+        const rDate =
+          r[0] instanceof Date
+            ? Utilities.formatDate(r[0], tz, 'yyyy-MM-dd')
+            : String(r[0] || '')
+                .split(' ')[0]
+                .trim();
         const techName = String(r[2] || '').trim();
         const rShift = String(r[3] || '').trim();
         const status = String(r[4] || '').trim();
@@ -465,7 +498,7 @@ function queryShiftHistory(filters) {
         }
       }
 
-      Object.values(absenceMap).forEach(abs => {
+      Object.values(absenceMap).forEach((abs) => {
         if (mode === 'day') {
           if (targetDate && abs.date !== targetDate) return;
           if (targetShift !== 'All' && abs.shift.toLowerCase() !== targetShift.toLowerCase()) return;
@@ -494,7 +527,6 @@ function queryShiftHistory(filters) {
     throw new Error('Failed to load shift history: ' + err.message);
   }
 }
-
 
 /* istanbul ignore next */
 if (typeof module !== 'undefined') {

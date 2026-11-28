@@ -1,341 +1,737 @@
-  <!-- UNIFIED REPORTS & EXPORTS MODAL -->
-  <dialog id="shift-report-modal" style="z-index: 1005;">
-    <div class="sh-shell">
-      <div class="modal-head">
-        <div>
-          <span id="sh-title">📊 Reports &amp; Exports</span>
-          <span id="sh-subtitle" style="font-size:12px; font-weight:600; color:var(--text-muted); margin-left:10px;"></span>
-        </div>
-        <div class="no-print" style="display:flex; gap:8px; align-items:center;">
-          <button type="button" id="sh-btn-csv" class="btn btn-outline" style="padding:6px 12px; font-size:12px;" onclick="exportShiftHistoryCSV()">📥 CSV</button>
-          <button type="button" id="sh-btn-pdf" class="btn btn-primary" style="padding:6px 12px; font-size:12px;" onclick="exportShiftHistoryPDF()">🖨️ PDF</button>
-          <div class="modal-head-right">
-              <button type="button" class="help-btn" onclick="openHelpModal('shift-history')" title="Help">?</button>
-              <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="sh-toolbar no-print">
-        <div class="sh-mode-tabs" style="flex-wrap:wrap;">
-          <button type="button" id="sh-tab-export" class="sh-mode-btn" onclick="setShiftHistoryMode('export')" title="Export Active Dispatch For Oppenheimer">📋 Active Dispatch</button>
-          <button type="button" id="sh-tab-day" class="sh-mode-btn active" onclick="setShiftHistoryMode('day')">📅 Day / Shift</button>
-          <button type="button" id="sh-tab-driver" class="sh-mode-btn" onclick="setShiftHistoryMode('driver')">👤 Driver History</button>
-          <button type="button" id="sh-tab-utilization" class="sh-mode-btn" onclick="setShiftHistoryMode('utilization')">📈 Utilization</button>
-          <button type="button" id="sh-tab-downtime" class="sh-mode-btn" onclick="setShiftHistoryMode('downtime')">🔧 Downtime &amp; MTTR</button>
-          <button type="button" id="sh-tab-pm" class="sh-mode-btn" onclick="setShiftHistoryMode('pm')">🗓️ PM &amp; Cleaning</button>
-          <button type="button" id="sh-tab-assets" class="sh-mode-btn" onclick="setShiftHistoryMode('assets')">📋 Assets &amp; Leases</button>
-        </div>
-
-        <div id="sh-export-controls" class="sh-filters" style="display:none;">
-          <button type="button" class="btn btn-primary" style="padding:6px 12px; font-size:12px;" onclick="copyDispatchExport('csv')" title="Export Active Dispatch For Oppenheimer">📄 Copy CSV</button>
-          <button type="button" class="btn btn-outline" style="padding:6px 12px; font-size:12px;" onclick="copyDispatchExport('json')" title="Export Active Dispatch For Oppenheimer">🧩 Copy JSON</button>
-        </div>
-
-        <div id="sh-day-controls" class="sh-filters">
-          <input type="date" id="sr-date" class="form-control" onchange="fetchShiftHistory()">
-          <select id="sr-shift" class="form-control" onchange="fetchShiftHistory()">
-            <option value="All">All 3 Shifts (Side-by-Side)</option>
-            <option value="First Shift">First Shift Only</option>
-            <option value="Second Shift">Second Shift Only</option>
-            <option value="Third Shift">Third Shift Only</option>
-          </select>
-        </div>
-
-        <div id="sh-driver-controls" class="sh-filters" style="display:none;">
-          <select id="sr-driver" class="form-control" style="min-width:190px;" onchange="fetchShiftHistory()"></select>
-          <select id="sr-range" class="form-control" onchange="fetchShiftHistory()">
-            <option value="30">Last 30 Days</option>
-            <option value="90">Last 90 Days</option>
-            <option value="0">All Time</option>
-          </select>
-        </div>
-        <div id="sh-fleet-controls" class="sh-filters" style="display:none;">
-          <select id="fr-window" class="form-control" onchange="onFleetReportWindowChange()">
-            <option value="7">Last 7 Days</option>
-            <option value="30" selected>Last 30 Days</option>
-            <option value="60">Last 60 Days</option>
-            <option value="90">Last 90 Days</option>
-            <option value="custom">Custom Range...</option>
-          </select>
-          <input type="date" id="fr-start" class="form-control" style="display:none;" onchange="fetchFleetReportData()">
-          <input type="date" id="fr-end" class="form-control" style="display:none;" onchange="fetchFleetReportData()">
-          <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; font-weight:700; color:var(--text-muted); cursor:pointer;">
-            <input type="checkbox" id="fr-include-retired" onchange="fetchFleetReportData()"> Retired
-          </label>
-        </div>
-      </div>
-
-      <div id="sh-export-body" class="sh-body" style="display:none;">
-        <div id="exp-status" style="display:none; background:rgba(52,199,89,0.15); color:var(--ready); border:1px solid var(--ready); padding:8px 12px; border-radius:6px; font-size:12px; font-weight:700; margin-bottom:12px;"></div>
-        <label style="font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; display:block; margin-bottom:6px;">
-          Export Active Dispatch For Oppenheimer (CSV / JSON Preview)
-        </label>
-        <textarea id="exp-preview" class="form-control" rows="12" readonly style="font-family:monospace; font-size:12px; white-space:pre; overflow-x:auto; margin-bottom:0;"></textarea>
-      </div>
-
-      <div id="sr-results" class="sh-body"></div>
-
-      <div class="dlg-footer no-print">
-        <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Close</button>
-      </div>
-    </div>
-  </dialog>
-
-  <!-- ENTERPRISE SETTINGS MODAL -->
-  <dialog id="settings-modal" style="max-width: 760px; z-index: 1035;">
+<!-- UNIFIED REPORTS & EXPORTS MODAL -->
+<dialog id="shift-report-modal" style="z-index: 1005">
+  <div class="sh-shell">
     <div class="modal-head">
-      <span>⚙️ Enterprise Settings</span>
-      <div class="modal-head-right">
-        <button type="button" class="help-btn" onclick="openHelpModal('settings')" title="Settings Help">?</button>
-        <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+      <div>
+        <span id="sh-title">📊 Reports &amp; Exports</span>
+        <span
+          id="sh-subtitle"
+          style="font-size: 12px; font-weight: 600; color: var(--text-muted); margin-left: 10px"
+        ></span>
+      </div>
+      <div class="no-print" style="display: flex; gap: 8px; align-items: center">
+        <button
+          type="button"
+          id="sh-btn-csv"
+          class="btn btn-outline"
+          style="padding: 6px 12px; font-size: 12px"
+          onclick="exportShiftHistoryCSV()"
+        >
+          📥 CSV
+        </button>
+        <button
+          type="button"
+          id="sh-btn-pdf"
+          class="btn btn-primary"
+          style="padding: 6px 12px; font-size: 12px"
+          onclick="exportShiftHistoryPDF()"
+        >
+          🖨️ PDF
+        </button>
+        <div class="modal-head-right">
+          <button type="button" class="help-btn" onclick="openHelpModal('shift-history')" title="Help">?</button>
+          <button
+            type="button"
+            onclick="closeCurrentModal()"
+            style="border: none; background: none; font-size: 24px; color: var(--text-muted); cursor: pointer"
+          >
+            &times;
+          </button>
+        </div>
       </div>
     </div>
 
-    <div class="modal-tabs">
-      <button type="button" class="tab-btn active" id="set-tab-btn-general" onclick="switchSettingsTab('general')">🏢 Market &amp; Shifts</button>
-      <button type="button" class="tab-btn" id="set-tab-btn-notify" onclick="switchSettingsTab('notify')">📧 Health &amp; Alerts</button>
-      <button type="button" class="tab-btn" id="set-tab-btn-schedules" onclick="switchSettingsTab('schedules')">🗓️ PM &amp; Schedules</button>
-      <button type="button" class="tab-btn" id="set-tab-btn-lists" onclick="switchSettingsTab('lists')">📋 Dropdown Lists</button>
+    <div class="sh-toolbar no-print">
+      <div class="sh-mode-tabs" style="flex-wrap: wrap">
+        <button
+          type="button"
+          id="sh-tab-export"
+          class="sh-mode-btn"
+          onclick="setShiftHistoryMode('export')"
+          title="Export Active Dispatch For Oppenheimer"
+        >
+          📋 Active Dispatch
+        </button>
+        <button type="button" id="sh-tab-day" class="sh-mode-btn active" onclick="setShiftHistoryMode('day')">
+          📅 Day / Shift
+        </button>
+        <button type="button" id="sh-tab-driver" class="sh-mode-btn" onclick="setShiftHistoryMode('driver')">
+          👤 Driver History
+        </button>
+        <button type="button" id="sh-tab-utilization" class="sh-mode-btn" onclick="setShiftHistoryMode('utilization')">
+          📈 Utilization
+        </button>
+        <button type="button" id="sh-tab-downtime" class="sh-mode-btn" onclick="setShiftHistoryMode('downtime')">
+          🔧 Downtime &amp; MTTR
+        </button>
+        <button type="button" id="sh-tab-pm" class="sh-mode-btn" onclick="setShiftHistoryMode('pm')">
+          🗓️ PM &amp; Cleaning
+        </button>
+        <button type="button" id="sh-tab-assets" class="sh-mode-btn" onclick="setShiftHistoryMode('assets')">
+          📋 Assets &amp; Leases
+        </button>
+      </div>
+
+      <div id="sh-export-controls" class="sh-filters" style="display: none">
+        <button
+          type="button"
+          class="btn btn-primary"
+          style="padding: 6px 12px; font-size: 12px"
+          onclick="copyDispatchExport('csv')"
+          title="Export Active Dispatch For Oppenheimer"
+        >
+          📄 Copy CSV
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline"
+          style="padding: 6px 12px; font-size: 12px"
+          onclick="copyDispatchExport('json')"
+          title="Export Active Dispatch For Oppenheimer"
+        >
+          🧩 Copy JSON
+        </button>
+      </div>
+
+      <div id="sh-day-controls" class="sh-filters">
+        <input type="date" id="sr-date" class="form-control" onchange="fetchShiftHistory()" />
+        <select id="sr-shift" class="form-control" onchange="fetchShiftHistory()">
+          <option value="All">All 3 Shifts (Side-by-Side)</option>
+          <option value="First Shift">First Shift Only</option>
+          <option value="Second Shift">Second Shift Only</option>
+          <option value="Third Shift">Third Shift Only</option>
+        </select>
+      </div>
+
+      <div id="sh-driver-controls" class="sh-filters" style="display: none">
+        <select id="sr-driver" class="form-control" style="min-width: 190px" onchange="fetchShiftHistory()"></select>
+        <select id="sr-range" class="form-control" onchange="fetchShiftHistory()">
+          <option value="30">Last 30 Days</option>
+          <option value="90">Last 90 Days</option>
+          <option value="0">All Time</option>
+        </select>
+      </div>
+      <div id="sh-fleet-controls" class="sh-filters" style="display: none">
+        <select id="fr-window" class="form-control" onchange="onFleetReportWindowChange()">
+          <option value="7">Last 7 Days</option>
+          <option value="30" selected>Last 30 Days</option>
+          <option value="60">Last 60 Days</option>
+          <option value="90">Last 90 Days</option>
+          <option value="custom">Custom Range...</option>
+        </select>
+        <input type="date" id="fr-start" class="form-control" style="display: none" onchange="fetchFleetReportData()" />
+        <input type="date" id="fr-end" class="form-control" style="display: none" onchange="fetchFleetReportData()" />
+        <label
+          style="
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--text-muted);
+            cursor: pointer;
+          "
+        >
+          <input type="checkbox" id="fr-include-retired" onchange="fetchFleetReportData()" /> Retired
+        </label>
+      </div>
     </div>
 
-    <div style="padding: 18px 22px; max-height: 62vh; overflow-y: auto;">
-      <div id="set-pane-general">
-        <div class="settings-section">
-          <div class="settings-section-title">Market &amp; Operations</div>
-          <div class="form-grid-3">
-            <div class="form-group">
-              <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">Market ID</label>
-              <input type="text" id="cfg-market-id" class="form-control" placeholder="e.g. DEN-01">
-            </div>
-            <div class="form-group">
-              <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">Market Name</label>
-              <input type="text" id="cfg-market-name" class="form-control" placeholder="e.g. Denver Central">
-            </div>
-            <div class="form-group">
-              <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">Timezone (IANA)</label>
-              <input type="text" id="cfg-timezone" class="form-control" placeholder="America/Denver">
-            </div>
+    <div id="sh-export-body" class="sh-body" style="display: none">
+      <div
+        id="exp-status"
+        style="
+          display: none;
+          background: rgba(52, 199, 89, 0.15);
+          color: var(--ready);
+          border: 1px solid var(--ready);
+          padding: 8px 12px;
+          border-radius: 6px;
+          font-size: 12px;
+          font-weight: 700;
+          margin-bottom: 12px;
+        "
+      ></div>
+      <label
+        style="
+          font-size: 11px;
+          font-weight: 700;
+          color: var(--text-muted);
+          text-transform: uppercase;
+          display: block;
+          margin-bottom: 6px;
+        "
+      >
+        Export Active Dispatch For Oppenheimer (CSV / JSON Preview)
+      </label>
+      <textarea
+        id="exp-preview"
+        class="form-control"
+        rows="12"
+        readonly
+        style="font-family: monospace; font-size: 12px; white-space: pre; overflow-x: auto; margin-bottom: 0"
+      ></textarea>
+    </div>
+
+    <div id="sr-results" class="sh-body"></div>
+
+    <div class="dlg-footer no-print">
+      <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Close</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- ENTERPRISE SETTINGS MODAL -->
+<dialog id="settings-modal" style="max-width: 760px; z-index: 1035">
+  <div class="modal-head">
+    <span>⚙️ Enterprise Settings</span>
+    <div class="modal-head-right">
+      <button type="button" class="help-btn" onclick="openHelpModal('settings')" title="Settings Help">?</button>
+      <button
+        type="button"
+        onclick="closeCurrentModal()"
+        style="border: none; background: none; font-size: 24px; color: var(--text-muted); cursor: pointer"
+      >
+        &times;
+      </button>
+    </div>
+  </div>
+
+  <div class="modal-tabs">
+    <button type="button" class="tab-btn active" id="set-tab-btn-general" onclick="switchSettingsTab('general')">
+      🏢 Market &amp; Shifts
+    </button>
+    <button type="button" class="tab-btn" id="set-tab-btn-notify" onclick="switchSettingsTab('notify')">
+      📧 Health &amp; Alerts
+    </button>
+    <button type="button" class="tab-btn" id="set-tab-btn-schedules" onclick="switchSettingsTab('schedules')">
+      🗓️ PM &amp; Schedules
+    </button>
+    <button type="button" class="tab-btn" id="set-tab-btn-lists" onclick="switchSettingsTab('lists')">
+      📋 Dropdown Lists
+    </button>
+  </div>
+
+  <div style="padding: 18px 22px; max-height: 62vh; overflow-y: auto">
+    <div id="set-pane-general">
+      <div class="settings-section">
+        <div class="settings-section-title">Market &amp; Operations</div>
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px">Market ID</label>
+            <input type="text" id="cfg-market-id" class="form-control" placeholder="e.g. DEN-01" />
           </div>
-          <div class="form-grid-2" style="margin-bottom:0;">
-            <label class="form-check-box">
-              <input type="checkbox" id="cfg-req-batt" style="transform:scale(1.15);"> Require Battery Match on Check-In
-            </label>
-            <div class="form-group" style="margin-bottom:0;">
-              <input type="password" id="cfg-new-pin" class="form-control" placeholder="New Admin PIN (leave blank to keep current)" style="margin-bottom:0;">
-            </div>
+          <div class="form-group">
+            <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px">Market Name</label>
+            <input type="text" id="cfg-market-name" class="form-control" placeholder="e.g. Denver Central" />
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px"
+              >Timezone (IANA)</label
+            >
+            <input type="text" id="cfg-timezone" class="form-control" placeholder="America/Denver" />
           </div>
         </div>
-
-        <div class="settings-section" style="margin-bottom:0;">
-          <div class="settings-section-title">Shift Windows (24-Hour HH:mm)</div>
-          <div class="form-grid-3">
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Shift 1 Name</label><input type="text" id="cfg-s1-name" class="form-control"></div>
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Start</label><input type="time" id="cfg-s1-start" class="form-control"></div>
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">End</label><input type="time" id="cfg-s1-end" class="form-control"></div>
-          </div>
-          <div class="form-grid-3">
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Shift 2 Name</label><input type="text" id="cfg-s2-name" class="form-control"></div>
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Start</label><input type="time" id="cfg-s2-start" class="form-control"></div>
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">End</label><input type="time" id="cfg-s2-end" class="form-control"></div>
-          </div>
-          <div class="form-grid-3" style="margin-bottom:0;">
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Shift 3 Name</label><input type="text" id="cfg-s3-name" class="form-control"></div>
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Start</label><input type="time" id="cfg-s3-start" class="form-control"></div>
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">End</label><input type="time" id="cfg-s3-end" class="form-control"></div>
-          </div>
-        </div>
-      </div>
-
-      <div id="set-pane-notify" style="display:none;">
-        <div class="settings-section">
-          <div class="settings-section-title">Fleet Health Scoring</div>
-          <div class="form-grid-3" style="margin-bottom:0;">
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Default Ticket Weight</label><input type="number" id="cfg-health-weight" class="form-control" min="0" max="100"></div>
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Green Threshold (≥ %)</label><input type="number" id="cfg-health-green" class="form-control" min="0" max="100"></div>
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Yellow Threshold (≥ %)</label><input type="number" id="cfg-health-yellow" class="form-control" min="0" max="100"></div>
-          </div>
-        </div>
-
-        <div class="settings-section" style="margin-bottom:0;">
-          <div class="settings-section-title">Automated Email Notifications</div>
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label style="font-size:11px; font-weight:700;">Service Alerts Mode</label>
-              <select id="cfg-n-svc-mode" class="form-control"><option>Off</option><option>Immediate</option><option>Digest</option><option>Both</option></select>
-            </div>
-            <div class="form-group">
-              <label style="font-size:11px; font-weight:700;">Service Recipients (comma-separated)</label>
-              <input type="text" id="cfg-n-svc-emails" class="form-control" placeholder="fleet@company.com">
-            </div>
-          </div>
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label style="font-size:11px; font-weight:700;">Fleet Add/Retire Mode</label>
-              <select id="cfg-n-flt-mode" class="form-control"><option>Off</option><option>Immediate</option><option>Digest</option><option>Both</option></select>
-            </div>
-            <div class="form-group">
-              <label style="font-size:11px; font-weight:700;">Fleet Recipients</label>
-              <input type="text" id="cfg-n-flt-emails" class="form-control" placeholder="ops@company.com">
-            </div>
-          </div>
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label style="font-size:11px; font-weight:700;">Accident Alerts Mode</label>
-              <select id="cfg-n-acc-mode" class="form-control"><option>Off</option><option>Immediate</option><option>Digest</option><option>Both</option></select>
-            </div>
-            <div class="form-group">
-              <label style="font-size:11px; font-weight:700;">Accident Recipients</label>
-              <input type="text" id="cfg-n-acc-emails" class="form-control" placeholder="safety@company.com, hr@company.com">
-            </div>
-          </div>
-          <div class="form-group" style="max-width:220px; margin-bottom:0;">
-            <label style="font-size:11px; font-weight:700;">Daily Digest Hour (0–23)</label>
-            <input type="number" id="cfg-n-digest-hr" class="form-control" min="0" max="23" style="margin-bottom:0;">
-          </div>
-        </div>
-      </div>
-
-      <div id="set-pane-schedules" style="display:none;">
-        <div class="settings-section">
-          <div class="settings-section-title">Preventive Maintenance Intervals</div>
-          <div class="form-grid-3">
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Oil Change — ICE (Days)</label><input type="number" id="cfg-pm-oil-days" class="form-control" min="1"></div>
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Oil Change — ICE (Miles)</label><input type="number" id="cfg-pm-oil-miles" class="form-control" min="500"></div>
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Warning Lead (Days)</label><input type="number" id="cfg-pm-warn-days" class="form-control" min="1"></div>
-          </div>
-          <div class="form-grid-3" style="margin-bottom:0;">
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Tire Rotation — ICE (Days)</label><input type="number" id="cfg-pm-rot-ice" class="form-control" min="1"></div>
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Tire Rotation — EV (Days)</label><input type="number" id="cfg-pm-rot-ev" class="form-control" min="1"></div>
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Cleaning / Detail (Days)</label><input type="number" id="cfg-pm-clean-days" class="form-control" min="1"></div>
-          </div>
-        </div>
-
-        <div class="settings-section">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
-            <div class="settings-section-title" style="margin:0;">Scheduled Fleet Email Rules (Runs at Digest Hour)</div>
-            <button type="button" class="btn btn-outline" style="padding:4px 10px; font-size:11px;" onclick="runScheduledAlertsNow()">📨 Send / Test Enabled Now</button>
-          </div>
-
-          <div class="form-grid-3">
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">🔧 PM Due / Overdue</label><select id="cfg-sc-pm-cad" class="form-control"><option>Off</option><option>Daily</option><option>Weekly</option></select></div>
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Weekly Day</label><select id="cfg-sc-pm-day" class="form-control"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></div>
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Recipients</label><input type="text" id="cfg-sc-pm-emails" class="form-control" placeholder="fleet@company.com"></div>
-          </div>
-          <div class="form-grid-3">
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">🧼 Cleaning Schedule</label><select id="cfg-sc-cln-cad" class="form-control"><option>Off</option><option>Daily</option><option>Weekly</option></select></div>
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Weekly Day</label><select id="cfg-sc-cln-day" class="form-control"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></div>
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Recipients</label><input type="text" id="cfg-sc-cln-emails" class="form-control" placeholder="warehouse@company.com"></div>
-          </div>
-          <div class="form-grid-3">
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">⏰ Expiring Plates/Leases</label><select id="cfg-sc-exp-cad" class="form-control"><option>Off</option><option>Daily</option><option>Weekly</option></select></div>
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Weekly Day</label><select id="cfg-sc-exp-day" class="form-control"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></div>
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Recipients</label><input type="text" id="cfg-sc-exp-emails" class="form-control" placeholder="ops@company.com"></div>
-          </div>
-          <div class="form-grid-3" style="margin-bottom:0;">
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">💸 Idle Rentals &amp; Repeat</label><select id="cfg-sc-idl-cad" class="form-control"><option>Off</option><option>Daily</option><option>Weekly</option></select></div>
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Weekly Day</label><select id="cfg-sc-idl-day" class="form-control"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></div>
-            <div class="form-group"><label style="font-size:11px; font-weight:700;">Recipients</label><input type="text" id="cfg-sc-idl-emails" class="form-control" placeholder="hq-fleet@company.com"></div>
-          </div>
-        </div>
-
-        <div class="settings-section" style="margin-bottom:0;">
-          <div class="settings-section-title">Multi-Market HQ Rollup</div>
-          <label class="form-check-box" style="margin-bottom:0;">
-            <input type="checkbox" id="cfg-hq-auto-snap" style="transform:scale(1.15);"> Auto-update <code>_HQ_Snapshot</code> tab daily for VEO Command HQ
+        <div class="form-grid-2" style="margin-bottom: 0">
+          <label class="form-check-box">
+            <input type="checkbox" id="cfg-req-batt" style="transform: scale(1.15)" /> Require Battery Match on Check-In
           </label>
+          <div class="form-group" style="margin-bottom: 0">
+            <input
+              type="password"
+              id="cfg-new-pin"
+              class="form-control"
+              placeholder="New Admin PIN (leave blank to keep current)"
+              style="margin-bottom: 0"
+            />
+          </div>
         </div>
       </div>
 
-      <div id="set-pane-lists" style="display:none;">
-        <p style="margin-top:0; font-size:12px; color:var(--text-muted);">Enter <strong>one item per line</strong>. For Dispatchers, use the format <code>Full Name | Title</code> (e.g. <code>Jane Doe | OS</code>).</p>
+      <div class="settings-section" style="margin-bottom: 0">
+        <div class="settings-section-title">Shift Windows (24-Hour HH:mm)</div>
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Shift 1 Name</label
+            ><input type="text" id="cfg-s1-name" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Start</label
+            ><input type="time" id="cfg-s1-start" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">End</label
+            ><input type="time" id="cfg-s1-end" class="form-control" />
+          </div>
+        </div>
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Shift 2 Name</label
+            ><input type="text" id="cfg-s2-name" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Start</label
+            ><input type="time" id="cfg-s2-start" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">End</label
+            ><input type="time" id="cfg-s2-end" class="form-control" />
+          </div>
+        </div>
+        <div class="form-grid-3" style="margin-bottom: 0">
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Shift 3 Name</label
+            ><input type="text" id="cfg-s3-name" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Start</label
+            ><input type="time" id="cfg-s3-start" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">End</label
+            ><input type="time" id="cfg-s3-end" class="form-control" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="set-pane-notify" style="display: none">
+      <div class="settings-section">
+        <div class="settings-section-title">Fleet Health Scoring</div>
+        <div class="form-grid-3" style="margin-bottom: 0">
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Default Ticket Weight</label
+            ><input type="number" id="cfg-health-weight" class="form-control" min="0" max="100" />
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Green Threshold (≥ %)</label
+            ><input type="number" id="cfg-health-green" class="form-control" min="0" max="100" />
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Yellow Threshold (≥ %)</label
+            ><input type="number" id="cfg-health-yellow" class="form-control" min="0" max="100" />
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section" style="margin-bottom: 0">
+        <div class="settings-section-title">Automated Email Notifications</div>
         <div class="form-grid-2">
           <div class="form-group">
-            <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">👤 Dispatchers (Name | Title)</label>
-            <textarea id="cfg-list-dispatchers" class="form-control" rows="5" style="font-family:monospace; font-size:12px;"></textarea>
+            <label style="font-size: 11px; font-weight: 700">Service Alerts Mode</label>
+            <select id="cfg-n-svc-mode" class="form-control">
+              <option>Off</option>
+              <option>Immediate</option>
+              <option>Digest</option>
+              <option>Both</option>
+            </select>
           </div>
           <div class="form-group">
-            <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">📍 Zones</label>
-            <textarea id="cfg-list-zones" class="form-control" rows="5" style="font-family:monospace; font-size:12px;"></textarea>
+            <label style="font-size: 11px; font-weight: 700">Service Recipients (comma-separated)</label>
+            <input type="text" id="cfg-n-svc-emails" class="form-control" placeholder="fleet@company.com" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Fleet Add/Retire Mode</label>
+            <select id="cfg-n-flt-mode" class="form-control">
+              <option>Off</option>
+              <option>Immediate</option>
+              <option>Digest</option>
+              <option>Both</option>
+            </select>
           </div>
           <div class="form-group">
-            <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">🎯 Shift Focus Options</label>
-            <textarea id="cfg-list-focus" class="form-control" rows="4" style="font-family:monospace; font-size:12px;"></textarea>
+            <label style="font-size: 11px; font-weight: 700">Fleet Recipients</label>
+            <input type="text" id="cfg-n-flt-emails" class="form-control" placeholder="ops@company.com" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Accident Alerts Mode</label>
+            <select id="cfg-n-acc-mode" class="form-control">
+              <option>Off</option>
+              <option>Immediate</option>
+              <option>Digest</option>
+              <option>Both</option>
+            </select>
           </div>
           <div class="form-group">
-            <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">🔧 Service Issue Categories</label>
-            <textarea id="cfg-list-issues" class="form-control" rows="4" style="font-family:monospace; font-size:12px;"></textarea>
+            <label style="font-size: 11px; font-weight: 700">Accident Recipients</label>
+            <input
+              type="text"
+              id="cfg-n-acc-emails"
+              class="form-control"
+              placeholder="safety@company.com, hr@company.com"
+            />
           </div>
-          <div class="form-group">
-            <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">🏢 Rental Agencies / Owners</label>
-            <textarea id="cfg-list-agencies" class="form-control" rows="4" style="font-family:monospace; font-size:12px;"></textarea>
-          </div>
-          <div class="form-group">
-            <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">🚐 Vehicle Types</label>
-            <textarea id="cfg-list-vtypes" class="form-control" rows="4" style="font-family:monospace; font-size:12px;"></textarea>
-          </div>
-          <div class="form-group">
-            <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">🪪 Dispatch Roles</label>
-            <textarea id="cfg-list-roles" class="form-control" rows="4" style="font-family:monospace; font-size:12px;"></textarea>
-          </div>
+        </div>
+        <div class="form-group" style="max-width: 220px; margin-bottom: 0">
+          <label style="font-size: 11px; font-weight: 700">Daily Digest Hour (0–23)</label>
+          <input type="number" id="cfg-n-digest-hr" class="form-control" min="0" max="23" style="margin-bottom: 0" />
         </div>
       </div>
     </div>
 
-    <div class="dlg-footer">
-      <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
-      <button class="btn btn-primary" type="button" onclick="submitEnterpriseSettings()">💾 Save Settings</button>
-    </div>
-  </dialog>
+    <div id="set-pane-schedules" style="display: none">
+      <div class="settings-section">
+        <div class="settings-section-title">Preventive Maintenance Intervals</div>
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Oil Change — ICE (Days)</label
+            ><input type="number" id="cfg-pm-oil-days" class="form-control" min="1" />
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Oil Change — ICE (Miles)</label
+            ><input type="number" id="cfg-pm-oil-miles" class="form-control" min="500" />
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Warning Lead (Days)</label
+            ><input type="number" id="cfg-pm-warn-days" class="form-control" min="1" />
+          </div>
+        </div>
+        <div class="form-grid-3" style="margin-bottom: 0">
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Tire Rotation — ICE (Days)</label
+            ><input type="number" id="cfg-pm-rot-ice" class="form-control" min="1" />
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Tire Rotation — EV (Days)</label
+            ><input type="number" id="cfg-pm-rot-ev" class="form-control" min="1" />
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Cleaning / Detail (Days)</label
+            ><input type="number" id="cfg-pm-clean-days" class="form-control" min="1" />
+          </div>
+        </div>
+      </div>
 
-  <!-- CONTEXTUAL HELP & MAIN SOP MODAL -->
-  <dialog id="help-modal" style="max-width: 720px; z-index: 2050;">
-    <div class="modal-head">
-      <span id="help-title">❓ System Help</span>
-      <button type="button" onclick="closeCurrentModal()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
-    </div>
+      <div class="settings-section">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+          "
+        >
+          <div class="settings-section-title" style="margin: 0">Scheduled Fleet Email Rules (Runs at Digest Hour)</div>
+          <button
+            type="button"
+            class="btn btn-outline"
+            style="padding: 4px 10px; font-size: 11px"
+            onclick="runScheduledAlertsNow()"
+          >
+            📨 Send / Test Enabled Now
+          </button>
+        </div>
 
-    <div id="help-dashboard-controls" style="display:none; padding:12px 20px; background:var(--bg-modal-head); border-bottom:1px solid var(--border-color);">
-      <input type="text" id="help-search" class="form-control" placeholder="🔍 Search instructions, workflows, or terms..." style="margin-bottom:10px;" onkeyup="renderDashboardHelp()">
-      <div class="sh-mode-tabs">
-        <button type="button" id="help-tab-dispatcher" class="sh-mode-btn active" onclick="setHelpRole('dispatcher')">🚀 Dispatcher</button>
-        <button type="button" id="help-tab-fleet" class="sh-mode-btn" onclick="setHelpRole('fleet')">🔧 Fleet Manager</button>
-        <button type="button" id="help-tab-admin" class="sh-mode-btn" onclick="setHelpRole('admin')">🛡️ Ops Manager / Admin</button>
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">🔧 PM Due / Overdue</label
+            ><select id="cfg-sc-pm-cad" class="form-control">
+              <option>Off</option>
+              <option>Daily</option>
+              <option>Weekly</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Weekly Day</label
+            ><select id="cfg-sc-pm-day" class="form-control">
+              <option>Monday</option>
+              <option>Tuesday</option>
+              <option>Wednesday</option>
+              <option>Thursday</option>
+              <option>Friday</option>
+              <option>Saturday</option>
+              <option>Sunday</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Recipients</label
+            ><input type="text" id="cfg-sc-pm-emails" class="form-control" placeholder="fleet@company.com" />
+          </div>
+        </div>
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">🧼 Cleaning Schedule</label
+            ><select id="cfg-sc-cln-cad" class="form-control">
+              <option>Off</option>
+              <option>Daily</option>
+              <option>Weekly</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Weekly Day</label
+            ><select id="cfg-sc-cln-day" class="form-control">
+              <option>Monday</option>
+              <option>Tuesday</option>
+              <option>Wednesday</option>
+              <option>Thursday</option>
+              <option>Friday</option>
+              <option>Saturday</option>
+              <option>Sunday</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Recipients</label
+            ><input type="text" id="cfg-sc-cln-emails" class="form-control" placeholder="warehouse@company.com" />
+          </div>
+        </div>
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">⏰ Expiring Plates/Leases</label
+            ><select id="cfg-sc-exp-cad" class="form-control">
+              <option>Off</option>
+              <option>Daily</option>
+              <option>Weekly</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Weekly Day</label
+            ><select id="cfg-sc-exp-day" class="form-control">
+              <option>Monday</option>
+              <option>Tuesday</option>
+              <option>Wednesday</option>
+              <option>Thursday</option>
+              <option>Friday</option>
+              <option>Saturday</option>
+              <option>Sunday</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Recipients</label
+            ><input type="text" id="cfg-sc-exp-emails" class="form-control" placeholder="ops@company.com" />
+          </div>
+        </div>
+        <div class="form-grid-3" style="margin-bottom: 0">
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">💸 Idle Rentals &amp; Repeat</label
+            ><select id="cfg-sc-idl-cad" class="form-control">
+              <option>Off</option>
+              <option>Daily</option>
+              <option>Weekly</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Weekly Day</label
+            ><select id="cfg-sc-idl-day" class="form-control">
+              <option>Monday</option>
+              <option>Tuesday</option>
+              <option>Wednesday</option>
+              <option>Thursday</option>
+              <option>Friday</option>
+              <option>Saturday</option>
+              <option>Sunday</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Recipients</label
+            ><input type="text" id="cfg-sc-idl-emails" class="form-control" placeholder="hq-fleet@company.com" />
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section" style="margin-bottom: 0">
+        <div class="settings-section-title">Multi-Market HQ Rollup</div>
+        <label class="form-check-box" style="margin-bottom: 0">
+          <input type="checkbox" id="cfg-hq-auto-snap" style="transform: scale(1.15)" /> Auto-update
+          <code>_HQ_Snapshot</code> tab daily for VEO Command HQ
+        </label>
       </div>
     </div>
 
-    <div id="help-body" style="padding: 18px 22px; max-height: 60vh; overflow-y: auto;"></div>
-
-    <div class="dlg-footer">
-      <button class="btn btn-outline" type="button" id="help-full-sop-btn" style="display:none; margin-right:auto;" onclick="openHelpModal('dashboard')">📘 Open Full System Guide</button>
-      <button class="btn btn-primary" type="button" onclick="closeCurrentModal()">Got It</button>
-    </div>
-  </dialog>
-
-  <!-- UNSAVED CHANGES WARNING MODAL -->
-  <dialog id="unsaved-modal" style="max-width: 350px; z-index: 1002;">
-    <div class="modal-head" style="color:var(--danger)">⚠️ Unsaved Changes</div>
-    <div style="padding: 24px;">
-      <p style="margin-top:0; font-size:14px; font-weight:500;">You have entered information in this form. Are you sure you want to close it and discard your changes?</p>
-      <div class="dlg-footer" style="padding: 24px 0 0 0; background: transparent; border-top: none;">
-        <button class="btn btn-outline" type="button" onclick="document.getElementById('unsaved-modal').close()">Keep Editing</button>
-        <button class="btn btn-danger" type="button" onclick="forceCloseModal()">Discard Changes</button>
+    <div id="set-pane-lists" style="display: none">
+      <p style="margin-top: 0; font-size: 12px; color: var(--text-muted)">
+        Enter <strong>one item per line</strong>. For Dispatchers, use the format <code>Full Name | Title</code> (e.g.
+        <code>Jane Doe | OS</code>).
+      </p>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px"
+            >👤 Dispatchers (Name | Title)</label
+          >
+          <textarea
+            id="cfg-list-dispatchers"
+            class="form-control"
+            rows="5"
+            style="font-family: monospace; font-size: 12px"
+          ></textarea>
+        </div>
+        <div class="form-group">
+          <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px">📍 Zones</label>
+          <textarea
+            id="cfg-list-zones"
+            class="form-control"
+            rows="5"
+            style="font-family: monospace; font-size: 12px"
+          ></textarea>
+        </div>
+        <div class="form-group">
+          <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px"
+            >🎯 Shift Focus Options</label
+          >
+          <textarea
+            id="cfg-list-focus"
+            class="form-control"
+            rows="4"
+            style="font-family: monospace; font-size: 12px"
+          ></textarea>
+        </div>
+        <div class="form-group">
+          <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px"
+            >🔧 Service Issue Categories</label
+          >
+          <textarea
+            id="cfg-list-issues"
+            class="form-control"
+            rows="4"
+            style="font-family: monospace; font-size: 12px"
+          ></textarea>
+        </div>
+        <div class="form-group">
+          <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px"
+            >🏢 Rental Agencies / Owners</label
+          >
+          <textarea
+            id="cfg-list-agencies"
+            class="form-control"
+            rows="4"
+            style="font-family: monospace; font-size: 12px"
+          ></textarea>
+        </div>
+        <div class="form-group">
+          <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px"
+            >🚐 Vehicle Types</label
+          >
+          <textarea
+            id="cfg-list-vtypes"
+            class="form-control"
+            rows="4"
+            style="font-family: monospace; font-size: 12px"
+          ></textarea>
+        </div>
+        <div class="form-group">
+          <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px"
+            >🪪 Dispatch Roles</label
+          >
+          <textarea
+            id="cfg-list-roles"
+            class="form-control"
+            rows="4"
+            style="font-family: monospace; font-size: 12px"
+          ></textarea>
+        </div>
       </div>
     </div>
-  </dialog>
+  </div>
 
-  <!-- UNIVERSAL THEMED ALERT / CONFIRM / PROMPT MODAL -->
-  <dialog id="app-dialog-modal" style="max-width: 420px; z-index: 2000;">
-    <div class="modal-head" id="ad-head">
-      <span id="ad-title">Notice</span>
-      <button type="button" onclick="closeAppDialog()" style="border:none; background:none; font-size:24px; color:var(--text-muted); cursor:pointer;">&times;</button>
+  <div class="dlg-footer">
+    <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+    <button class="btn btn-primary" type="button" onclick="submitEnterpriseSettings()">💾 Save Settings</button>
+  </div>
+</dialog>
+
+<!-- CONTEXTUAL HELP & MAIN SOP MODAL -->
+<dialog id="help-modal" style="max-width: 720px; z-index: 2050">
+  <div class="modal-head">
+    <span id="help-title">❓ System Help</span>
+    <button
+      type="button"
+      onclick="closeCurrentModal()"
+      style="border: none; background: none; font-size: 24px; color: var(--text-muted); cursor: pointer"
+    >
+      &times;
+    </button>
+  </div>
+
+  <div
+    id="help-dashboard-controls"
+    style="
+      display: none;
+      padding: 12px 20px;
+      background: var(--bg-modal-head);
+      border-bottom: 1px solid var(--border-color);
+    "
+  >
+    <input
+      type="text"
+      id="help-search"
+      class="form-control"
+      placeholder="🔍 Search instructions, workflows, or terms..."
+      style="margin-bottom: 10px"
+      onkeyup="renderDashboardHelp()"
+    />
+    <div class="sh-mode-tabs">
+      <button type="button" id="help-tab-dispatcher" class="sh-mode-btn active" onclick="setHelpRole('dispatcher')">
+        🚀 Dispatcher
+      </button>
+      <button type="button" id="help-tab-fleet" class="sh-mode-btn" onclick="setHelpRole('fleet')">
+        🔧 Fleet Manager
+      </button>
+      <button type="button" id="help-tab-admin" class="sh-mode-btn" onclick="setHelpRole('admin')">
+        🛡️ Ops Manager / Admin
+      </button>
     </div>
-    <div style="padding: 24px;">
-      <p id="ad-message" style="margin-top:0; font-size:14px; line-height:1.45; white-space:pre-line;"></p>
-      <textarea id="ad-input" class="form-control" rows="2" style="display:none; margin-top:12px; margin-bottom:0;"></textarea>
-      <div class="dlg-footer" style="padding: 18px 0 0 0; background: transparent; border-top: none;">
-        <button id="ad-cancel-btn" class="btn btn-outline" type="button" onclick="closeAppDialog()">Cancel</button>
-        <button id="ad-ok-btn" class="btn btn-primary" type="button" onclick="confirmAppDialog()">OK</button>
-      </div>
+  </div>
+
+  <div id="help-body" style="padding: 18px 22px; max-height: 60vh; overflow-y: auto"></div>
+
+  <div class="dlg-footer">
+    <button
+      class="btn btn-outline"
+      type="button"
+      id="help-full-sop-btn"
+      style="display: none; margin-right: auto"
+      onclick="openHelpModal('dashboard')"
+    >
+      📘 Open Full System Guide
+    </button>
+    <button class="btn btn-primary" type="button" onclick="closeCurrentModal()">Got It</button>
+  </div>
+</dialog>
+
+<!-- UNSAVED CHANGES WARNING MODAL -->
+<dialog id="unsaved-modal" style="max-width: 350px; z-index: 1002">
+  <div class="modal-head" style="color: var(--danger)">⚠️ Unsaved Changes</div>
+  <div style="padding: 24px">
+    <p style="margin-top: 0; font-size: 14px; font-weight: 500">
+      You have entered information in this form. Are you sure you want to close it and discard your changes?
+    </p>
+    <div class="dlg-footer" style="padding: 24px 0 0 0; background: transparent; border-top: none">
+      <button class="btn btn-outline" type="button" onclick="document.getElementById('unsaved-modal').close()">
+        Keep Editing
+      </button>
+      <button class="btn btn-danger" type="button" onclick="forceCloseModal()">Discard Changes</button>
     </div>
-  </dialog>
+  </div>
+</dialog>
+
+<!-- UNIVERSAL THEMED ALERT / CONFIRM / PROMPT MODAL -->
+<dialog id="app-dialog-modal" style="max-width: 420px; z-index: 2000">
+  <div class="modal-head" id="ad-head">
+    <span id="ad-title">Notice</span>
+    <button
+      type="button"
+      onclick="closeAppDialog()"
+      style="border: none; background: none; font-size: 24px; color: var(--text-muted); cursor: pointer"
+    >
+      &times;
+    </button>
+  </div>
+  <div style="padding: 24px">
+    <p id="ad-message" style="margin-top: 0; font-size: 14px; line-height: 1.45; white-space: pre-line"></p>
+    <textarea
+      id="ad-input"
+      class="form-control"
+      rows="2"
+      style="display: none; margin-top: 12px; margin-bottom: 0"
+    ></textarea>
+    <div class="dlg-footer" style="padding: 18px 0 0 0; background: transparent; border-top: none">
+      <button id="ad-cancel-btn" class="btn btn-outline" type="button" onclick="closeAppDialog()">Cancel</button>
+      <button id="ad-ok-btn" class="btn btn-primary" type="button" onclick="confirmAppDialog()">OK</button>
+    </div>
+  </div>
+</dialog>

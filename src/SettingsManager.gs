@@ -8,10 +8,18 @@ function checkSettingsAuth_(pin) {
 
   // 1. Check Google Workspace Sheet Editor / Owner authorization
   try {
-    const email = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
+    const email = String(Session.getActiveUser().getEmail() || '')
+      .trim()
+      .toLowerCase();
     if (email) {
-      const owner = String(ss.getOwner()?.getEmail() || '').trim().toLowerCase();
-      const editors = (ss.getEditors() || []).map(u => String(u.getEmail() || '').trim().toLowerCase());
+      const owner = String(ss.getOwner()?.getEmail() || '')
+        .trim()
+        .toLowerCase();
+      const editors = (ss.getEditors() || []).map((u) =>
+        String(u.getEmail() || '')
+          .trim()
+          .toLowerCase()
+      );
       if (email === owner || editors.includes(email)) {
         return { authorized: true, method: 'workspace', email: email };
       }
@@ -71,7 +79,7 @@ function saveEnterpriseSettings(payload) {
       if (k) keyRowMap[k] = { row: i + 1, oldVal: String(cData[i][1] !== undefined ? cData[i][1] : '').trim() };
     }
 
-    Object.keys(kvUpdates).forEach(key => {
+    Object.keys(kvUpdates).forEach((key) => {
       // Never wipe Settings_Admin_PIN if left blank intentionally (only update if provided)
       if (key === 'Settings_Admin_PIN' && String(kvUpdates[key] || '').trim() === '') return;
 
@@ -79,7 +87,7 @@ function saveEnterpriseSettings(payload) {
       if (keyRowMap[key]) {
         if (keyRowMap[key].oldVal !== newVal) {
           cSheet.getRange(keyRowMap[key].row, 2).setValue(newVal);
-          const safeLogVal = (key === 'Settings_Admin_PIN') ? '****' : newVal;
+          const safeLogVal = key === 'Settings_Admin_PIN' ? '****' : newVal;
           changes.push(`${key}: '${keyRowMap[key].oldVal}' -> '${safeLogVal}'`);
         }
       } else if (newVal !== '') {
@@ -99,25 +107,34 @@ function saveEnterpriseSettings(payload) {
 
     // 2. UPDATE DROPDOWN LIST COLUMNS (Cols D, E, F, H, I, K, L)
     const lists = payload.lists || {};
-    const headers = cData[0].map(h => String(h || '').trim().toLowerCase());
+    const headers = cData[0].map((h) =>
+      String(h || '')
+        .trim()
+        .toLowerCase()
+    );
     const findCol1Based = (patterns, fallback1Based) => {
-      const idx = headers.findIndex(h => patterns.some(p => h.includes(p)));
+      const idx = headers.findIndex((h) => patterns.some((p) => h.includes(p)));
       return idx > -1 ? idx + 1 : fallback1Based;
     };
 
     const listColSpecs = [
-      { key: 'zones',                patterns: ['zone'],                          fallback: 5,  header: 'Zones' },
-      { key: 'issueCategories',      patterns: ['oos reason', 'issue cat'],       fallback: 6,  header: 'Issue Categories' },
-      { key: 'dispatchFocusOptions', patterns: ['dispatch focus', 'shift focus'], fallback: 8,  header: 'Dispatch Focus' },
-      { key: 'rentalAgencies',       patterns: ['rental agenc', 'owner', 'agency'], fallback: 9, header: 'Rental Agencies' },
-      { key: 'vehicleTypes',         patterns: ['vehicle type'],                  fallback: 11, header: 'Vehicle Types' },
-      { key: 'dispatchers',          patterns: ['dispatcher', 'manager'],         fallback: 12, header: 'Dispatchers' },
-      { key: 'roleOptions',          patterns: ['role'],                          fallback: 13, header: 'Roles' }
+      { key: 'zones', patterns: ['zone'], fallback: 5, header: 'Zones' },
+      { key: 'issueCategories', patterns: ['oos reason', 'issue cat'], fallback: 6, header: 'Issue Categories' },
+      {
+        key: 'dispatchFocusOptions',
+        patterns: ['dispatch focus', 'shift focus'],
+        fallback: 8,
+        header: 'Dispatch Focus'
+      },
+      { key: 'rentalAgencies', patterns: ['rental agenc', 'owner', 'agency'], fallback: 9, header: 'Rental Agencies' },
+      { key: 'vehicleTypes', patterns: ['vehicle type'], fallback: 11, header: 'Vehicle Types' },
+      { key: 'dispatchers', patterns: ['dispatcher', 'manager'], fallback: 12, header: 'Dispatchers' },
+      { key: 'roleOptions', patterns: ['role'], fallback: 13, header: 'Roles' }
     ];
 
     const maxRows = Math.max(cSheet.getLastRow(), 2);
 
-    listColSpecs.forEach(spec => {
+    listColSpecs.forEach((spec) => {
       if (!Array.isArray(lists[spec.key])) return;
       const col = findCol1Based(spec.patterns, spec.fallback);
 
@@ -127,19 +144,22 @@ function saveEnterpriseSettings(payload) {
       }
 
       const cleaned = lists[spec.key]
-        .map(v => String(v || '').trim())
-        .filter((v, idx, arr) => v && arr.findIndex(x => x.toLowerCase() === v.toLowerCase()) === idx);
+        .map((v) => String(v || '').trim())
+        .filter((v, idx, arr) => v && arr.findIndex((x) => x.toLowerCase() === v.toLowerCase()) === idx);
 
       // Read old count for audit summary
-      const oldVals = cSheet.getRange(2, col, Math.max(1, maxRows - 1), 1).getValues()
-        .map(r => String(r[0] || '').trim()).filter(Boolean);
+      const oldVals = cSheet
+        .getRange(2, col, Math.max(1, maxRows - 1), 1)
+        .getValues()
+        .map((r) => String(r[0] || '').trim())
+        .filter(Boolean);
 
       if (JSON.stringify(oldVals) !== JSON.stringify(cleaned)) {
         if (maxRows > 1) {
           cSheet.getRange(2, col, maxRows - 1, 1).clearContent();
         }
         if (cleaned.length > 0) {
-          cSheet.getRange(2, col, cleaned.length, 1).setValues(cleaned.map(v => [v]));
+          cSheet.getRange(2, col, cleaned.length, 1).setValues(cleaned.map((v) => [v]));
         }
         changes.push(`List[${spec.header}]: ${oldVals.length} -> ${cleaned.length} items`);
       }
@@ -149,8 +169,7 @@ function saveEnterpriseSettings(payload) {
     if (typeof setupDailyDigestTrigger === 'function') {
       try {
         const scheduleChanged =
-          changes.some(c => c.startsWith('Notify_Digest_Hour:')) ||
-          changes.some(c => c.startsWith('Timezone:'));
+          changes.some((c) => c.startsWith('Notify_Digest_Hour:')) || changes.some((c) => c.startsWith('Timezone:'));
         if (scheduleChanged) {
           setupDailyDigestTrigger();
           PropertiesService.getScriptProperties().setProperty('DIGEST_TRIGGER_INSTALLED', 'true');

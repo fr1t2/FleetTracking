@@ -10,11 +10,15 @@ describe('SchemaManager.gs Integration Tests', () => {
 
   test('ensureSchemaUpToDate_ migrates a fresh v0 sheet to v3 idempotently without overwriting existing values', () => {
     const { sheets, propsStore } = setupGasMocks({
-      _Config: new MockSheet('_Config', [
-        ['Key', 'Value'],
-        ['Market_ID', 'CUSTOM-99'],
-        ['', '']
-      ], { maxCols: 10 }),
+      _Config: new MockSheet(
+        '_Config',
+        [
+          ['Key', 'Value'],
+          ['Market_ID', 'CUSTOM-99'],
+          ['', '']
+        ],
+        { maxCols: 10 }
+      ),
       Vehicles: new MockSheet('Vehicles', [['Name']], { maxCols: 20 }),
       Deployments: new MockSheet('Deployments', [['ID']], { maxCols: 25 }),
       Incidents_Service: new MockSheet('Incidents_Service', [['ID']], { maxCols: 12 })
@@ -37,7 +41,7 @@ describe('SchemaManager.gs Integration Tests', () => {
     expect(sheets.Vehicles.data[0][31]).toBe('Last Cleaned By');
 
     // v3 checks (Scheduled alerts + HQ auto snapshot)
-    const cfgKeys = sheets._Config.data.map(r => r[0]);
+    const cfgKeys = sheets._Config.data.map((r) => r[0]);
     expect(cfgKeys).toContain('PM_Oil_Days');
     expect(cfgKeys).toContain('Sched_PM_Cadence');
     expect(cfgKeys).toContain('Sched_Clean_Emails');
@@ -67,7 +71,10 @@ describe('SchemaManager.gs Integration Tests', () => {
     setupGasMocks({});
     let calls = 0;
     PropertiesService.getScriptProperties.mockReturnValue({
-      getProperty: () => { calls += 1; return calls === 1 ? '2' : '3'; },
+      getProperty: () => {
+        calls += 1;
+        return calls === 1 ? '2' : '3';
+      },
       setProperty: jest.fn(),
       deleteProperty: jest.fn()
     });
@@ -82,7 +89,9 @@ describe('SchemaManager.gs Integration Tests', () => {
     // Error caught cleanly
     setupGasMocks({});
     const spyErr = jest.spyOn(console, 'error').mockImplementation(() => {});
-    SpreadsheetApp.getActiveSpreadsheet.mockImplementationOnce(() => { throw new Error('Migration boom'); });
+    SpreadsheetApp.getActiveSpreadsheet.mockImplementationOnce(() => {
+      throw new Error('Migration boom');
+    });
     schema.ensureSchemaUpToDate_();
     expect(spyErr).toHaveBeenCalledWith(expect.stringContaining('Schema migration failed'));
     spyErr.mockRestore();

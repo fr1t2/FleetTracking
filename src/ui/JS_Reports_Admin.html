@@ -1,121 +1,125 @@
 <script>
-    // --- SHIFT HISTORY & UNIFIED REPORTS LOGIC ---
-    let shiftHistoryMode = 'day';
-    let lastShiftHistoryRows = [];
+  // --- SHIFT HISTORY & UNIFIED REPORTS LOGIC ---
+  let shiftHistoryMode = 'day';
+  let lastShiftHistoryRows = [];
 
-    let lastFleetReportPayload = null;
-    const FLEET_REPORT_MODES = ['utilization', 'downtime', 'pm', 'assets'];
+  let lastFleetReportPayload = null;
+  const FLEET_REPORT_MODES = ['utilization', 'downtime', 'pm', 'assets'];
 
-    function openShiftReportModal(presetDriver = '', presetMode = '') {
-        document.getElementById('sr-date').value = new Date().toISOString().split('T')[0];
-        document.getElementById('sr-shift').value = 'All';
+  function openShiftReportModal(presetDriver = '', presetMode = '') {
+    document.getElementById('sr-date').value = new Date().toISOString().split('T')[0];
+    document.getElementById('sr-shift').value = 'All';
 
-        const driverSel = document.getElementById('sr-driver');
-        if (driverSel) {
-            const techNames = (globalState && globalState.techs ? globalState.techs : [])
-                .map(t => t.name).filter(Boolean)
-                .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
-            driverSel.innerHTML = '<option value="">-- Select Driver --</option>' +
-                techNames.map(n => `<option value="${n.replace(/"/g, '&quot;')}">${n}</option>`).join('');
-            if (presetDriver) driverSel.value = presetDriver;
-        }
-        openStackModal('shift-report-modal');
-        const initialMode = presetMode || (presetDriver ? 'driver' : 'day');
-        setShiftHistoryMode(initialMode);
+    const driverSel = document.getElementById('sr-driver');
+    if (driverSel) {
+      const techNames = (globalState && globalState.techs ? globalState.techs : [])
+        .map((t) => t.name)
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+      driverSel.innerHTML =
+        '<option value="">-- Select Driver --</option>' +
+        techNames.map((n) => `<option value="${n.replace(/"/g, '&quot;')}">${n}</option>`).join('');
+      if (presetDriver) driverSel.value = presetDriver;
+    }
+    openStackModal('shift-report-modal');
+    const initialMode = presetMode || (presetDriver ? 'driver' : 'day');
+    setShiftHistoryMode(initialMode);
+  }
+
+  function openExportDispatchModal() {
+    openShiftReportModal('');
+    setShiftHistoryMode('export');
+  }
+
+  function setShiftHistoryMode(mode) {
+    shiftHistoryMode = mode;
+    const isFleetMode = FLEET_REPORT_MODES.includes(mode);
+
+    ['export', 'day', 'driver', 'utilization', 'downtime', 'pm', 'assets'].forEach((m) => {
+      const el = document.getElementById('sh-tab-' + m);
+      if (el) el.classList.toggle('active', m === mode);
+    });
+
+    document.getElementById('sh-export-controls').style.display = mode === 'export' ? 'flex' : 'none';
+    document.getElementById('sh-day-controls').style.display = mode === 'day' ? 'flex' : 'none';
+    document.getElementById('sh-driver-controls').style.display = mode === 'driver' ? 'flex' : 'none';
+    const fc = document.getElementById('sh-fleet-controls');
+    if (fc) fc.style.display = isFleetMode ? 'flex' : 'none';
+
+    document.getElementById('sh-export-body').style.display = mode === 'export' ? 'block' : 'none';
+    document.getElementById('sr-results').style.display = mode === 'export' ? 'none' : 'block';
+    document.getElementById('sh-btn-csv').style.display = mode === 'export' ? 'none' : 'inline-block';
+    document.getElementById('sh-btn-pdf').style.display = mode === 'export' ? 'none' : 'inline-block';
+
+    if (mode === 'export') renderActiveDispatchExportTab();
+    else if (isFleetMode) fetchFleetReportData();
+    else fetchShiftHistory();
+  }
+
+  function onFleetReportWindowChange() {
+    const val = document.getElementById('fr-window').value;
+    const isCustom = val === 'custom';
+    document.getElementById('fr-start').style.display = isCustom ? 'inline-block' : 'none';
+    document.getElementById('fr-end').style.display = isCustom ? 'inline-block' : 'none';
+    if (isCustom) {
+      const today = new Date().toISOString().split('T')[0];
+      if (!document.getElementById('fr-end').value) document.getElementById('fr-end').value = today;
+      if (!document.getElementById('fr-start').value) {
+        const start = new Date(Date.now() - 29 * 86400000).toISOString().split('T')[0];
+        document.getElementById('fr-start').value = start;
+      }
+    }
+    fetchFleetReportData();
+  }
+
+  function fetchFleetReportData() {
+    const container = document.getElementById('sr-results');
+    const subtitle = document.getElementById('sh-subtitle');
+    const winSel = document.getElementById('fr-window')?.value || '30';
+    const includeRetired = !!document.getElementById('fr-include-retired')?.checked;
+
+    const opts = { includeRetired };
+    if (winSel === 'custom') {
+      opts.startDate = document.getElementById('fr-start').value;
+      opts.endDate = document.getElementById('fr-end').value;
+    } else {
+      opts.windowDays = parseInt(winSel, 10) || 30;
     }
 
-    function openExportDispatchModal() {
-        openShiftReportModal('');
-        setShiftHistoryMode('export');
+    subtitle.innerText = 'Calculating fleet metrics...';
+    container.innerHTML =
+      '<div style="padding:32px; text-align:center; color:var(--text-muted);">Calculating fleet report...</div>';
+
+    google.script.run
+      .withSuccessHandler((payload) => {
+        lastFleetReportPayload = payload;
+        renderFleetReport(payload, shiftHistoryMode);
+      })
+      .withFailureHandler((err) => {
+        subtitle.innerText = 'Error';
+        container.innerHTML = `<div style="padding:16px; color:var(--oos); font-weight:700;">Error loading fleet report: ${err.message}</div>`;
+      })
+      .queryFleetReport(opts);
+  }
+
+  function renderFleetReport(payload, mode) {
+    const container = document.getElementById('sr-results');
+    const subtitle = document.getElementById('sh-subtitle');
+    if (!payload || !payload.vehicles) {
+      container.innerHTML =
+        '<div style="padding:24px; text-align:center; color:var(--text-muted);">No fleet data available.</div>';
+      return;
     }
+    const s = payload.summary;
+    const rows = payload.vehicles;
+    const winLabel = `${payload.window.startDate} to ${payload.window.endDate} (${payload.window.days}d)`;
 
-    function setShiftHistoryMode(mode) {
-        shiftHistoryMode = mode;
-        const isFleetMode = FLEET_REPORT_MODES.includes(mode);
+    let summaryPills = '';
+    let tableHtml = '';
 
-        ['export', 'day', 'driver', 'utilization', 'downtime', 'pm', 'assets'].forEach(m => {
-            const el = document.getElementById('sh-tab-' + m);
-            if (el) el.classList.toggle('active', m === mode);
-        });
-
-        document.getElementById('sh-export-controls').style.display = (mode === 'export') ? 'flex' : 'none';
-        document.getElementById('sh-day-controls').style.display = (mode === 'day') ? 'flex' : 'none';
-        document.getElementById('sh-driver-controls').style.display = (mode === 'driver') ? 'flex' : 'none';
-        const fc = document.getElementById('sh-fleet-controls');
-        if (fc) fc.style.display = isFleetMode ? 'flex' : 'none';
-
-        document.getElementById('sh-export-body').style.display = (mode === 'export') ? 'block' : 'none';
-        document.getElementById('sr-results').style.display = (mode === 'export') ? 'none' : 'block';
-        document.getElementById('sh-btn-csv').style.display = (mode === 'export') ? 'none' : 'inline-block';
-        document.getElementById('sh-btn-pdf').style.display = (mode === 'export') ? 'none' : 'inline-block';
-
-        if (mode === 'export') renderActiveDispatchExportTab();
-        else if (isFleetMode) fetchFleetReportData();
-        else fetchShiftHistory();
-    }
-
-    function onFleetReportWindowChange() {
-        const val = document.getElementById('fr-window').value;
-        const isCustom = (val === 'custom');
-        document.getElementById('fr-start').style.display = isCustom ? 'inline-block' : 'none';
-        document.getElementById('fr-end').style.display = isCustom ? 'inline-block' : 'none';
-        if (isCustom) {
-            const today = new Date().toISOString().split('T')[0];
-            if (!document.getElementById('fr-end').value) document.getElementById('fr-end').value = today;
-            if (!document.getElementById('fr-start').value) {
-                const start = new Date(Date.now() - 29 * 86400000).toISOString().split('T')[0];
-                document.getElementById('fr-start').value = start;
-            }
-        }
-        fetchFleetReportData();
-    }
-
-    function fetchFleetReportData() {
-        const container = document.getElementById('sr-results');
-        const subtitle = document.getElementById('sh-subtitle');
-        const winSel = document.getElementById('fr-window')?.value || '30';
-        const includeRetired = !!(document.getElementById('fr-include-retired')?.checked);
-
-        const opts = { includeRetired };
-        if (winSel === 'custom') {
-            opts.startDate = document.getElementById('fr-start').value;
-            opts.endDate = document.getElementById('fr-end').value;
-        } else {
-            opts.windowDays = parseInt(winSel, 10) || 30;
-        }
-
-        subtitle.innerText = 'Calculating fleet metrics...';
-        container.innerHTML = '<div style="padding:32px; text-align:center; color:var(--text-muted);">Calculating fleet report...</div>';
-
-        google.script.run
-            .withSuccessHandler(payload => {
-                lastFleetReportPayload = payload;
-                renderFleetReport(payload, shiftHistoryMode);
-            })
-            .withFailureHandler(err => {
-                subtitle.innerText = 'Error';
-                container.innerHTML = `<div style="padding:16px; color:var(--oos); font-weight:700;">Error loading fleet report: ${err.message}</div>`;
-            })
-            .queryFleetReport(opts);
-    }
-
-    function renderFleetReport(payload, mode) {
-        const container = document.getElementById('sr-results');
-        const subtitle = document.getElementById('sh-subtitle');
-        if (!payload || !payload.vehicles) {
-            container.innerHTML = '<div style="padding:24px; text-align:center; color:var(--text-muted);">No fleet data available.</div>';
-            return;
-        }
-        const s = payload.summary;
-        const rows = payload.vehicles;
-        const winLabel = `${payload.window.startDate} to ${payload.window.endDate} (${payload.window.days}d)`;
-
-        let summaryPills = '';
-        let tableHtml = '';
-
-        if (mode === 'utilization') {
-            subtitle.innerText = `Fleet Utilization • ${winLabel}`;
-            summaryPills = `
+    if (mode === 'utilization') {
+      subtitle.innerText = `Fleet Utilization • ${winLabel}`;
+      summaryPills = `
               <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
                 <span class="kpi-pill kpi-pill-cyan">📈 Avg Utilization: ${s.avgUtilizationPct}%</span>
                 <span class="kpi-pill">🚀 Total Shifts: ${s.totalShifts}</span>
@@ -123,8 +127,11 @@
                 <span class="kpi-pill">🔋 Batteries Moved: ${s.totalBatteries}</span>
                 ${s.idleRentalCount > 0 ? `<span class="kpi-pill kpi-pill-warn">💸 Idle Rentals (&lt;30%): ${s.idleRentalCount}</span>` : ''}
               </div>`;
-            tableHtml = `<table class="sh-table"><thead><tr><th>Van</th><th>Ownership / Agency</th><th>Powertrain</th><th>Shifts</th><th>Active / Idle Days</th><th>Util %</th><th>Hours Out</th><th>Batteries</th><th>Flags</th></tr></thead><tbody>` +
-              rows.map(v => `<tr>
+      tableHtml =
+        `<table class="sh-table"><thead><tr><th>Van</th><th>Ownership / Agency</th><th>Powertrain</th><th>Shifts</th><th>Active / Idle Days</th><th>Util %</th><th>Hours Out</th><th>Batteries</th><th>Flags</th></tr></thead><tbody>` +
+        rows
+          .map(
+            (v) => `<tr>
                 <td><strong>${v.cleanName}</strong><div style="font-size:10.5px; color:var(--text-muted);">${v.rentalId}</div></td>
                 <td>${v.ownershipType}<div style="font-size:10.5px; color:var(--text-muted);">${v.agency}</div></td>
                 <td>${v.powertrain}</td>
@@ -133,17 +140,26 @@
                 <td><strong>${v.utilizationPct}%</strong></td>
                 <td>${v.totalHoursOut}h</td>
                 <td>${v.batteriesMoved}</td>
-                <td>${v.idleRentalFlag ? '<span class="d-badge b-fail">IDLE RENTAL</span>' : (v.utilizationPct >= 90 ? '<span class="d-badge" style="background:rgba(255,204,0,0.2); color:var(--text-main);">HIGH USE</span>' : '—')}</td>
-              </tr>`).join('') + `</tbody></table>`;
-
-        } else if (mode === 'downtime') {
-            subtitle.innerText = `Maintenance, Downtime & MTTR • ${winLabel}`;
-            const agencyHtml = (payload.mttrByAgency && payload.mttrByAgency.length > 0)
-              ? `<div style="margin-bottom:12px; padding:10px 12px; background:var(--bg-modal-head); border:1px solid var(--border-color); border-radius:8px; font-size:12px;">
+                <td>${v.idleRentalFlag ? '<span class="d-badge b-fail">IDLE RENTAL</span>' : v.utilizationPct >= 90 ? '<span class="d-badge" style="background:rgba(255,204,0,0.2); color:var(--text-main);">HIGH USE</span>' : '—'}</td>
+              </tr>`
+          )
+          .join('') +
+        `</tbody></table>`;
+    } else if (mode === 'downtime') {
+      subtitle.innerText = `Maintenance, Downtime & MTTR • ${winLabel}`;
+      const agencyHtml =
+        payload.mttrByAgency && payload.mttrByAgency.length > 0
+          ? `<div style="margin-bottom:12px; padding:10px 12px; background:var(--bg-modal-head); border:1px solid var(--border-color); border-radius:8px; font-size:12px;">
                   <strong>Avg Repair Turnaround (MTTR) by Agency:</strong> ` +
-                  payload.mttrByAgency.map(a => `<span class="kpi-pill" style="margin-left:6px;">${a.agency}: <strong>${a.avgMttrDays}d</strong> (${a.resolvedTickets} closed)</span>`).join('') +
-                `</div>` : '';
-            summaryPills = `
+            payload.mttrByAgency
+              .map(
+                (a) =>
+                  `<span class="kpi-pill" style="margin-left:6px;">${a.agency}: <strong>${a.avgMttrDays}d</strong> (${a.resolvedTickets} closed)</span>`
+              )
+              .join('') +
+            `</div>`
+          : '';
+      summaryPills = `
               <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
                 <span class="kpi-pill">❤️ Fleet Health: ${s.fleetHealthPct}%</span>
                 <span class="kpi-pill">🔴 OOS Now: ${s.oos}</span>
@@ -151,8 +167,11 @@
                 <span class="kpi-pill kpi-pill-cyan">🔧 Avg MTTR: ${s.avgMttrDays !== null ? s.avgMttrDays + 'd' : '—'}</span>
                 ${s.lemonCount > 0 ? `<span class="kpi-pill kpi-pill-danger">🍋 Repeat Offenders (≥3/90d): ${s.lemonCount}</span>` : ''}
               </div>${agencyHtml}`;
-            tableHtml = `<table class="sh-table"><thead><tr><th>Van</th><th>Agency</th><th>Status</th><th>Health</th><th>Open / Closed Tix</th><th>90d Tix</th><th>OOS Downtime</th><th>Avg MTTR</th><th>Alert</th></tr></thead><tbody>` +
-              rows.map(v => `<tr>
+      tableHtml =
+        `<table class="sh-table"><thead><tr><th>Van</th><th>Agency</th><th>Status</th><th>Health</th><th>Open / Closed Tix</th><th>90d Tix</th><th>OOS Downtime</th><th>Avg MTTR</th><th>Alert</th></tr></thead><tbody>` +
+        rows
+          .map(
+            (v) => `<tr>
                 <td><strong>${v.cleanName}</strong><div style="font-size:10.5px; color:var(--text-muted);">${v.rentalId}</div></td>
                 <td>${v.agency}</td>
                 <td>${v.status}</td>
@@ -162,19 +181,31 @@
                 <td>${v.downtimeDays}d</td>
                 <td>${v.mttrDays !== null ? v.mttrDays + 'd' : '—'}</td>
                 <td>${v.lemonFlag ? '<span class="d-badge b-fail">🍋 REPEAT</span>' : '—'}</td>
-              </tr>`).join('') + `</tbody></table>`;
-
-        } else if (mode === 'pm') {
-            subtitle.innerText = `PM & Cleaning Compliance • As of ${payload.window.endDate}`;
-            summaryPills = `
+              </tr>`
+          )
+          .join('') +
+        `</tbody></table>`;
+    } else if (mode === 'pm') {
+      subtitle.innerText = `PM & Cleaning Compliance • As of ${payload.window.endDate}`;
+      summaryPills = `
               <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
                 <span class="kpi-pill kpi-pill-ok">✅ PM Compliance: ${s.pmCompliancePct}%</span>
                 <span class="kpi-pill ${s.pmOverdueCount > 0 ? 'kpi-pill-danger' : ''}">🔴 Overdue: ${s.pmOverdueCount}</span>
                 <span class="kpi-pill ${s.pmDueSoonCount > 0 ? 'kpi-pill-warn' : ''}">🟡 Due Soon: ${s.pmDueSoonCount}</span>
               </div>`;
-            const badge = (st) => st === 'Overdue' ? '<span class="d-badge b-fail">OVERDUE</span>' : (st === 'Due Soon' ? '<span class="d-badge" style="background:rgba(255,204,0,0.25); color:var(--text-main);">DUE SOON</span>' : (st === 'OK' ? '<span class="d-badge b-pass">OK</span>' : `<span style="color:var(--text-muted);">${st}</span>`));
-            tableHtml = `<table class="sh-table"><thead><tr><th>Van</th><th>Powertrain</th><th>Odometer</th><th>Oil (ICE)</th><th>Tire Rotation</th><th>Cleaning / Detail</th><th>Overall</th></tr></thead><tbody>` +
-              rows.map(v => `<tr>
+      const badge = (st) =>
+        st === 'Overdue'
+          ? '<span class="d-badge b-fail">OVERDUE</span>'
+          : st === 'Due Soon'
+            ? '<span class="d-badge" style="background:rgba(255,204,0,0.25); color:var(--text-main);">DUE SOON</span>'
+            : st === 'OK'
+              ? '<span class="d-badge b-pass">OK</span>'
+              : `<span style="color:var(--text-muted);">${st}</span>`;
+      tableHtml =
+        `<table class="sh-table"><thead><tr><th>Van</th><th>Powertrain</th><th>Odometer</th><th>Oil (ICE)</th><th>Tire Rotation</th><th>Cleaning / Detail</th><th>Overall</th></tr></thead><tbody>` +
+        rows
+          .map(
+            (v) => `<tr>
                 <td><strong>${v.cleanName}</strong><div style="font-size:10.5px; color:var(--text-muted);">${v.rentalId}</div></td>
                 <td>${v.powertrain}</td>
                 <td>${v.odometer ? Number(v.odometer).toLocaleString() : '—'}</td>
@@ -182,18 +213,25 @@
                 <td>${v.pm.tireRotation.lastDate}<div style="font-size:10.5px;">${badge(v.pm.tireRotation.status)}</div></td>
                 <td>${v.pm.cleaning.lastDate}<div style="font-size:10.5px;">${badge(v.pm.cleaning.status)}</div></td>
                 <td>${badge(v.pm.overall)}</td>
-              </tr>`).join('') + `</tbody></table>`;
-
-        } else if (mode === 'assets') {
-            subtitle.innerText = `Asset & Lease / Compliance Ledger • ${rows.length} Vehicles`;
-            const ownSummary = Object.entries(payload.byOwnership || {}).map(([k, val]) => `<span class="kpi-pill">${k}: ${val.count}</span>`).join('');
-            summaryPills = `
+              </tr>`
+          )
+          .join('') +
+        `</tbody></table>`;
+    } else if (mode === 'assets') {
+      subtitle.innerText = `Asset & Lease / Compliance Ledger • ${rows.length} Vehicles`;
+      const ownSummary = Object.entries(payload.byOwnership || {})
+        .map(([k, val]) => `<span class="kpi-pill">${k}: ${val.count}</span>`)
+        .join('');
+      summaryPills = `
               <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
                 ${ownSummary}
                 <span class="kpi-pill ${s.expiringDocsCount > 0 ? 'kpi-pill-danger' : 'kpi-pill-ok'}">⏰ Expiring ≤30d: ${s.expiringDocsCount}</span>
               </div>`;
-            tableHtml = `<table class="sh-table"><thead><tr><th>Van</th><th>Ownership / Agency</th><th>Powertrain / Model</th><th>Plate &amp; Exp</th><th>Contract End</th><th>Odometer</th><th>Samsara / Coast</th></tr></thead><tbody>` +
-              rows.map(v => `<tr>
+      tableHtml =
+        `<table class="sh-table"><thead><tr><th>Van</th><th>Ownership / Agency</th><th>Powertrain / Model</th><th>Plate &amp; Exp</th><th>Contract End</th><th>Odometer</th><th>Samsara / Coast</th></tr></thead><tbody>` +
+        rows
+          .map(
+            (v) => `<tr>
                 <td><strong>${v.cleanName}</strong><div style="font-size:10.5px; color:var(--text-muted);">${v.rentalId} • ${v.status}</div></td>
                 <td><strong>${v.ownershipType}</strong><div style="font-size:10.5px; color:var(--text-muted);">${v.agency}</div></td>
                 <td>${v.powertrain}<div style="font-size:10.5px; color:var(--text-muted);">${v.makeModel || v.type}</div></td>
@@ -201,112 +239,150 @@
                 <td style="color:${v.contractExpiringSoon ? 'var(--oos); font-weight:800;' : 'inherit'};">${v.contractEndDate}</td>
                 <td>${v.odometer ? Number(v.odometer).toLocaleString() : '—'}</td>
                 <td>${v.samsaraActive ? '📡✅' : '📡❌'} ${v.coastEnrolled ? '💳✅' : '💳❌'}</td>
-              </tr>`).join('') + `</tbody></table>`;
-        }
-
-        container.innerHTML = summaryPills + tableHtml;
+              </tr>`
+          )
+          .join('') +
+        `</tbody></table>`;
     }
 
-    function renderActiveDispatchExportTab() {
-        const rows = getCurrentDispatchExportRows();
-        const subtitle = document.getElementById('sh-subtitle');
-        const previewEl = document.getElementById('exp-preview');
-        const statusEl = document.getElementById('exp-status');
+    container.innerHTML = summaryPills + tableHtml;
+  }
 
-        const dispatchedCount = rows.filter(r => r.STATUS === 'Dispatched').length;
-        const callOffCount = rows.length - dispatchedCount;
+  function renderActiveDispatchExportTab() {
+    const rows = getCurrentDispatchExportRows();
+    const subtitle = document.getElementById('sh-subtitle');
+    const previewEl = document.getElementById('exp-preview');
+    const statusEl = document.getElementById('exp-status');
 
-        if (statusEl) statusEl.style.display = 'none';
-        if (subtitle) {
-            subtitle.innerText = callOffCount > 0
-                ? `${dispatchedCount} dispatched • ${callOffCount} call-off${callOffCount === 1 ? '' : 's'} (Oppenheimer Export)`
-                : `${dispatchedCount} active driver${dispatchedCount === 1 ? '' : 's'} (Oppenheimer Export)`;
-        }
-        if (previewEl) {
-            previewEl.value = rows.length > 0 ? formatDispatchCSV(rows) : 'No drivers are currently dispatched or marked absent.';
-        }
+    const dispatchedCount = rows.filter((r) => r.STATUS === 'Dispatched').length;
+    const callOffCount = rows.length - dispatchedCount;
+
+    if (statusEl) statusEl.style.display = 'none';
+    if (subtitle) {
+      subtitle.innerText =
+        callOffCount > 0
+          ? `${dispatchedCount} dispatched • ${callOffCount} call-off${callOffCount === 1 ? '' : 's'} (Oppenheimer Export)`
+          : `${dispatchedCount} active driver${dispatchedCount === 1 ? '' : 's'} (Oppenheimer Export)`;
+    }
+    if (previewEl) {
+      previewEl.value =
+        rows.length > 0 ? formatDispatchCSV(rows) : 'No drivers are currently dispatched or marked absent.';
+    }
+  }
+
+  function fetchShiftHistory() {
+    const container = document.getElementById('sr-results');
+    const subtitle = document.getElementById('sh-subtitle');
+    const filters = {
+      mode: shiftHistoryMode,
+      date: document.getElementById('sr-date').value,
+      shift: document.getElementById('sr-shift').value,
+      driverName: document.getElementById('sr-driver').value,
+      daysBack: document.getElementById('sr-range').value
+    };
+
+    if (shiftHistoryMode === 'driver' && !filters.driverName) {
+      lastShiftHistoryRows = [];
+      subtitle.innerText = 'Select a driver to view past shifts';
+      container.innerHTML =
+        '<div style="padding:32px; text-align:center; color:var(--text-muted); font-style:italic;">Choose a driver from the dropdown above to load their shift history.</div>';
+      return;
+    }
+    subtitle.innerText = 'Loading...';
+    container.innerHTML =
+      '<div style="padding:32px; text-align:center; color:var(--text-muted);">Loading shift history...</div>';
+
+    google.script.run
+      .withSuccessHandler((rows) => {
+        lastShiftHistoryRows = rows || [];
+        renderShiftHistory(lastShiftHistoryRows, filters);
+      })
+      .withFailureHandler((err) => {
+        subtitle.innerText = 'Error';
+        container.innerHTML = `<div style="padding:16px; color:var(--oos); font-weight:700;">Error loading history: ${err.message}</div>`;
+      })
+      .queryShiftHistory(filters);
+  }
+
+  function renderShiftHistory(rows, filters) {
+    const container = document.getElementById('sr-results');
+    const subtitle = document.getElementById('sh-subtitle');
+    const dispatchCount = (rows || []).filter((r) => r.recordType !== 'absence').length;
+    const absenceCount = (rows || []).filter((r) => r.recordType === 'absence').length;
+    const summaryCounts =
+      absenceCount > 0
+        ? `${dispatchCount} dispatch${dispatchCount === 1 ? '' : 'es'} • ${absenceCount} call-off${absenceCount === 1 ? '' : 's'}`
+        : `${dispatchCount} dispatch${dispatchCount === 1 ? '' : 'es'}`;
+
+    if (filters.mode === 'day') {
+      subtitle.innerText = `${filters.date} • ${filters.shift === 'All' ? 'All 3 Shifts' : filters.shift} (${summaryCounts})`;
+    } else {
+      subtitle.innerText = `${filters.driverName} • ${filters.daysBack === '0' ? 'All Time' : 'Last ' + filters.daysBack + ' Days'} (${summaryCounts})`;
     }
 
-    function fetchShiftHistory() {
-        const container = document.getElementById('sr-results');
-        const subtitle = document.getElementById('sh-subtitle');
-        const filters = {
-            mode: shiftHistoryMode,
-            date: document.getElementById('sr-date').value,
-            shift: document.getElementById('sr-shift').value,
-            driverName: document.getElementById('sr-driver').value,
-            daysBack: document.getElementById('sr-range').value
-        };
-
-        if (shiftHistoryMode === 'driver' && !filters.driverName) {
-            lastShiftHistoryRows = [];
-            subtitle.innerText = 'Select a driver to view past shifts';
-            container.innerHTML = '<div style="padding:32px; text-align:center; color:var(--text-muted); font-style:italic;">Choose a driver from the dropdown above to load their shift history.</div>';
-            return;
-        }
-        subtitle.innerText = 'Loading...';
-        container.innerHTML = '<div style="padding:32px; text-align:center; color:var(--text-muted);">Loading shift history...</div>';
-
-        google.script.run
-            .withSuccessHandler(rows => { lastShiftHistoryRows = rows || []; renderShiftHistory(lastShiftHistoryRows, filters); })
-            .withFailureHandler(err => { subtitle.innerText = 'Error'; container.innerHTML = `<div style="padding:16px; color:var(--oos); font-weight:700;">Error loading history: ${err.message}</div>`; })
-            .queryShiftHistory(filters);
+    if (!rows || rows.length === 0) {
+      container.innerHTML =
+        '<div style="padding:32px; text-align:center; color:var(--text-muted); font-style:italic;">No dispatch or call-off records found for the selected filter.</div>';
+      return;
     }
 
-    function renderShiftHistory(rows, filters) {
-        const container = document.getElementById('sr-results');
-        const subtitle = document.getElementById('sh-subtitle');
-        const dispatchCount = (rows || []).filter(r => r.recordType !== 'absence').length;
-        const absenceCount = (rows || []).filter(r => r.recordType === 'absence').length;
-        const summaryCounts = absenceCount > 0
-            ? `${dispatchCount} dispatch${dispatchCount === 1 ? '' : 'es'} • ${absenceCount} call-off${absenceCount === 1 ? '' : 's'}`
-            : `${dispatchCount} dispatch${dispatchCount === 1 ? '' : 'es'}`;
+    if (filters.mode === 'day' && filters.shift === 'All') {
+      const shiftGroups = [
+        { key: 'First Shift', label: '🌅 First Shift', items: [] },
+        { key: 'Second Shift', label: '☀️ Second Shift', items: [] },
+        { key: 'Third Shift', label: '🌙 Third Shift', items: [] }
+      ];
+      const otherItems = [];
+      rows.forEach((r) => {
+        const sLower = (r.shift || '').toLowerCase();
+        const match =
+          shiftGroups.find((g) => g.key.toLowerCase() === sLower) ||
+          (sLower === '1st' || sLower === 'shift 1'
+            ? shiftGroups[0]
+            : sLower === '2nd' || sLower === 'shift 2'
+              ? shiftGroups[1]
+              : sLower === '3rd' || sLower === 'shift 3'
+                ? shiftGroups[2]
+                : null);
+        if (match) match.items.push(r);
+        else otherItems.push(r);
+      });
+      if (otherItems.length > 0) shiftGroups.push({ key: 'Other', label: '📋 Other / Unassigned', items: otherItems });
 
-        if (filters.mode === 'day') {
-            subtitle.innerText = `${filters.date} • ${filters.shift === 'All' ? 'All 3 Shifts' : filters.shift} (${summaryCounts})`;
-        } else {
-            subtitle.innerText = `${filters.driverName} • ${filters.daysBack === '0' ? 'All Time' : 'Last ' + filters.daysBack + ' Days'} (${summaryCounts})`;
+      const renderShiftCard = (d) => {
+        if (d.recordType === 'absence') {
+          const absIcon = (d.status || '').toLowerCase() === 'sick' ? '🤢' : '🚨';
+          const noteBox = d.instructions
+            ? `<div class="sh-note-box" style="border-left-color:var(--oos);"><strong>Notes:</strong> ${d.instructions}</div>`
+            : '';
+          return `<div class="sh-card" style="border:1px dashed var(--oos); background:rgba(255,59,48,0.06);"><div style="display:flex; justify-content:space-between; align-items:center; gap:6px;"><strong>👤 ${d.tech}</strong><span class="d-badge b-fail">${absIcon} ${(d.status || 'ABSENT').toUpperCase()}</span></div>${noteBox}</div>`;
         }
+        const driverLine = d.coDriver
+          ? `<strong>${d.tech}</strong> <span style="color:var(--text-muted);">+ ${d.coDriver}</span>`
+          : `<strong>${d.tech || '—'}</strong>`;
+        const trainTag = d.isTraining
+          ? `<span class="d-badge" style="background:rgba(255,204,0,0.2); color:var(--text-main); margin-left:4px;">TRN</span>`
+          : '';
+        const focusLine = d.goals
+          ? `<span style="color:var(--veo-cyan-dark); font-weight:700;">🎯 ${d.goals}</span>`
+          : '';
+        const targetsLine = d.targets
+          ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:4px;"><strong>Targets:</strong> ${d.targets}</div>`
+          : '';
+        const dispByLine = d.dispatchedBy
+          ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:3px;"><strong>By:</strong> ${d.dispatchedBy}</div>`
+          : '';
+        const progHtml = d.changeLog
+          ? `<div class="sh-note-box" style="border-left-color:#af52de; white-space:pre-line;"><strong>Progression:</strong>\n${d.changeLog}</div>`
+          : '';
+        const instrHtml = d.instructions
+          ? `<div class="sh-note-box"><strong>Instructions:</strong> ${d.instructions}</div>`
+          : '';
+        const checkInHtml = d.checkInNotes
+          ? `<div class="sh-note-box" style="border-left-color:var(--text-muted);"><strong>Check-In:</strong> ${d.checkInNotes}</div>`
+          : '';
 
-        if (!rows || rows.length === 0) {
-            container.innerHTML = '<div style="padding:32px; text-align:center; color:var(--text-muted); font-style:italic;">No dispatch or call-off records found for the selected filter.</div>';
-            return;
-        }
-
-        if (filters.mode === 'day' && filters.shift === 'All') {
-            const shiftGroups = [
-                { key: 'First Shift', label: '🌅 First Shift', items: [] },
-                { key: 'Second Shift', label: '☀️ Second Shift', items: [] },
-                { key: 'Third Shift', label: '🌙 Third Shift', items: [] }
-            ];
-            const otherItems = [];
-            rows.forEach(r => {
-                const sLower = (r.shift || '').toLowerCase();
-                const match = shiftGroups.find(g => g.key.toLowerCase() === sLower)
-                    || (sLower === '1st' || sLower === 'shift 1' ? shiftGroups[0]
-                    : sLower === '2nd' || sLower === 'shift 2' ? shiftGroups[1]
-                    : sLower === '3rd' || sLower === 'shift 3' ? shiftGroups[2] : null);
-                if (match) match.items.push(r);
-                else otherItems.push(r);
-            });
-            if (otherItems.length > 0) shiftGroups.push({ key: 'Other', label: '📋 Other / Unassigned', items: otherItems });
-
-            const renderShiftCard = (d) => {
-                if (d.recordType === 'absence') {
-                    const absIcon = (d.status || '').toLowerCase() === 'sick' ? '🤢' : '🚨';
-                    const noteBox = d.instructions ? `<div class="sh-note-box" style="border-left-color:var(--oos);"><strong>Notes:</strong> ${d.instructions}</div>` : '';
-                    return `<div class="sh-card" style="border:1px dashed var(--oos); background:rgba(255,59,48,0.06);"><div style="display:flex; justify-content:space-between; align-items:center; gap:6px;"><strong>👤 ${d.tech}</strong><span class="d-badge b-fail">${absIcon} ${(d.status || 'ABSENT').toUpperCase()}</span></div>${noteBox}</div>`;
-                }
-                const driverLine = d.coDriver ? `<strong>${d.tech}</strong> <span style="color:var(--text-muted);">+ ${d.coDriver}</span>` : `<strong>${d.tech || '—'}</strong>`;
-                const trainTag = d.isTraining ? `<span class="d-badge" style="background:rgba(255,204,0,0.2); color:var(--text-main); margin-left:4px;">TRN</span>` : '';
-                const focusLine = d.goals ? `<span style="color:var(--veo-cyan-dark); font-weight:700;">🎯 ${d.goals}</span>` : '';
-                const targetsLine = d.targets ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:4px;"><strong>Targets:</strong> ${d.targets}</div>` : '';
-                const dispByLine = d.dispatchedBy ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:3px;"><strong>By:</strong> ${d.dispatchedBy}</div>` : '';
-                const progHtml = d.changeLog ? `<div class="sh-note-box" style="border-left-color:#af52de; white-space:pre-line;"><strong>Progression:</strong>\n${d.changeLog}</div>` : '';
-                const instrHtml = d.instructions ? `<div class="sh-note-box"><strong>Instructions:</strong> ${d.instructions}</div>` : '';
-                const checkInHtml = d.checkInNotes ? `<div class="sh-note-box" style="border-left-color:var(--text-muted);"><strong>Check-In:</strong> ${d.checkInNotes}</div>` : '';
-
-                return `
+        return `
                     <div class="sh-card">
                         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
                             <div>👤 ${driverLine}${trainTag}</div>
@@ -320,594 +396,1009 @@
                         ${targetsLine}${dispByLine}${progHtml}${instrHtml}${checkInHtml}
                     </div>
                 `;
-            };
+      };
 
-            container.innerHTML = `<div class="sh-3col-grid">` + shiftGroups.map(g => {
-                const gAbs = g.items.filter(x => x.recordType === 'absence').length;
-                const gDisp = g.items.length - gAbs;
-                const countLabel = gAbs > 0 ? `${gDisp} out • ${gAbs} off` : `${gDisp}`;
-                return `<div class="sh-shift-col"><div class="sh-shift-col-head"><span>${g.label}</span><span style="font-size:11px; color:var(--text-muted);">${countLabel}</span></div>${g.items.length > 0 ? g.items.map(renderShiftCard).join('') : '<div style="font-size:12px; color:var(--text-muted); font-style:italic; padding:8px 4px;">No dispatches</div>'}</div>`;
-            }).join('') + `</div>`;
-            return;
+      container.innerHTML =
+        `<div class="sh-3col-grid">` +
+        shiftGroups
+          .map((g) => {
+            const gAbs = g.items.filter((x) => x.recordType === 'absence').length;
+            const gDisp = g.items.length - gAbs;
+            const countLabel = gAbs > 0 ? `${gDisp} out • ${gAbs} off` : `${gDisp}`;
+            return `<div class="sh-shift-col"><div class="sh-shift-col-head"><span>${g.label}</span><span style="font-size:11px; color:var(--text-muted);">${countLabel}</span></div>${g.items.length > 0 ? g.items.map(renderShiftCard).join('') : '<div style="font-size:12px; color:var(--text-muted); font-style:italic; padding:8px 4px;">No dispatches</div>'}</div>`;
+          })
+          .join('') +
+        `</div>`;
+      return;
+    }
+
+    const isDriverMode = filters.mode === 'driver';
+    const targetLower = (filters.driverName || '').toLowerCase();
+    let html = `<table class="sh-table"><thead><tr>${isDriverMode ? '<th>Date & Shift</th><th>Role / Status</th>' : '<th>Time Out / In</th><th>Driver(s)</th>'}<th>Van</th><th>Zone(s)</th><th>Focus & Targets</th><th>Instructions / Notes</th>${isDriverMode ? '<th>Times</th>' : ''}</tr></thead><tbody>`;
+
+    rows.forEach((d) => {
+      if (d.recordType === 'absence') {
+        const absIcon = (d.status || '').toLowerCase() === 'sick' ? '🤢' : '🚨';
+        const absBadge = `<span class="d-badge b-fail">${absIcon} ${(d.status || 'ABSENT').toUpperCase()}</span>`;
+        html += `<tr style="background:rgba(255,59,48,0.06);">${isDriverMode ? `<td style="white-space:nowrap;"><strong>${d.date}</strong><div style="font-size:11px; color:var(--text-muted);">${d.shift}</div></td><td>${absBadge}</td>` : `<td style="white-space:nowrap; color:var(--oos); font-weight:700;">Call-Off</td><td><strong>${d.tech}</strong><div style="margin-top:2px;">${absBadge}</div></td>`}<td style="color:var(--text-muted);">—</td><td style="color:var(--text-muted);">—</td><td style="color:var(--oos); font-weight:700;">${d.status}</td><td style="max-width:300px; word-break:break-word;">${d.instructions || '<span style="color:var(--text-muted);">—</span>'}</td>${isDriverMode ? '<td style="color:var(--text-muted);">—</td>' : ''}</tr>`;
+        return;
+      }
+      const roleLabel = isDriverMode
+        ? d.tech.toLowerCase() === targetLower
+          ? `<span class="d-badge b-pass">Primary</span>` +
+            (d.coDriver
+              ? `<div style="font-size:10px; color:var(--text-muted); margin-top:2px;">w/ ${d.coDriver}</div>`
+              : '')
+          : `<span class="d-badge" style="background:rgba(0,184,204,0.15); color:var(--veo-cyan-dark);">Co-Driver</span><div style="font-size:10px; color:var(--text-muted); margin-top:2px;">w/ ${d.tech}</div>`
+        : '';
+      const driverCell = d.coDriver
+        ? `<strong>${d.tech}</strong><div style="font-size:11px; color:var(--text-muted);">+ ${d.coDriver}</div>`
+        : `<strong>${d.tech}</strong>`;
+      const notesParts = [];
+      if (d.instructions) notesParts.push(`<div><strong>Instructions:</strong> ${d.instructions}</div>`);
+      if (d.checkInNotes)
+        notesParts.push(
+          `<div style="color:var(--text-muted); margin-top:3px;"><strong>Check-In:</strong> ${d.checkInNotes}</div>`
+        );
+      if (d.dispatchedBy)
+        notesParts.unshift(
+          `<div style="font-size:11px; color:var(--text-muted);"><strong>Dispatched By:</strong> ${d.dispatchedBy}</div>`
+        );
+      if (d.changeLog)
+        notesParts.push(
+          `<div style="font-size:11px; color:#af52de; white-space:pre-line; margin-top:3px;"><strong>Progression:</strong>\n${d.changeLog}</div>`
+        );
+
+      html += `<tr>${isDriverMode ? `<td style="white-space:nowrap;"><strong>${d.date}</strong><div style="font-size:11px; color:var(--text-muted);">${d.shift}</div></td><td>${roleLabel}</td>` : `<td style="white-space:nowrap;">${d.timeOut}<div style="font-size:11px; color:var(--text-muted);">${d.timeIn}</div></td><td>${driverCell}</td>`}<td style="white-space:nowrap;"><strong>${d.vehicle}</strong><div style="font-size:10px; color:var(--text-muted);">${d.rentalId}</div></td><td style="font-weight:700; color:var(--veo-cyan-dark);">${d.zone || '—'}</td><td><div>${d.goals || '—'}</div>${d.targets ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">${d.targets}</div>` : ''}</td><td style="max-width:300px; word-break:break-word;">${notesParts.join('') || '<span style="color:var(--text-muted);">—</span>'}</td>${isDriverMode ? `<td style="white-space:nowrap; font-size:11px;">${d.timeOut}<br><span style="color:var(--text-muted);">${d.timeIn}</span></td>` : ''}</tr>`;
+    });
+    html += `</tbody></table>`;
+    container.innerHTML = html;
+  }
+
+  function exportShiftHistoryCSV() {
+    if (FLEET_REPORT_MODES.includes(shiftHistoryMode)) {
+      if (!lastFleetReportPayload || !lastFleetReportPayload.vehicles || lastFleetReportPayload.vehicles.length === 0) {
+        showAppAlert('No fleet report records to export.');
+        return;
+      }
+      const vRows = lastFleetReportPayload.vehicles;
+      let headers = [];
+      let dataLines = [];
+      if (shiftHistoryMode === 'utilization') {
+        headers = [
+          'Van',
+          'Rental ID',
+          'Ownership',
+          'Agency',
+          'Powertrain',
+          'Shifts',
+          'Active Days',
+          'Idle Days',
+          'Utilization %',
+          'Hours Out',
+          'Batteries Moved',
+          'Idle Rental Flag'
+        ];
+        dataLines = vRows.map((v) => [
+          v.cleanName,
+          v.rentalId,
+          v.ownershipType,
+          v.agency,
+          v.powertrain,
+          v.shiftsCount,
+          v.activeDays,
+          v.idleDays,
+          v.utilizationPct,
+          v.totalHoursOut,
+          v.batteriesMoved,
+          v.idleRentalFlag ? 'YES' : 'NO'
+        ]);
+      } else if (shiftHistoryMode === 'downtime') {
+        headers = [
+          'Van',
+          'Rental ID',
+          'Agency',
+          'Status',
+          'Health %',
+          'Open Tickets',
+          'Closed Tickets',
+          'Tickets (90d)',
+          'OOS Downtime (Days)',
+          'Avg MTTR (Days)',
+          'Repeat Issue Flag'
+        ];
+        dataLines = vRows.map((v) => [
+          v.cleanName,
+          v.rentalId,
+          v.agency,
+          v.status,
+          v.healthScore,
+          v.openTickets,
+          v.closedTickets,
+          v.tickets90d,
+          v.downtimeDays,
+          v.mttrDays !== null ? v.mttrDays : '',
+          v.lemonFlag ? 'YES' : 'NO'
+        ]);
+      } else if (shiftHistoryMode === 'pm') {
+        headers = [
+          'Van',
+          'Rental ID',
+          'Powertrain',
+          'Odometer',
+          'Last Oil',
+          'Oil Status',
+          'Last Tire Rotation',
+          'Tire Rot Status',
+          'Last Cleaned',
+          'Cleaning Status',
+          'Overall PM'
+        ];
+        dataLines = vRows.map((v) => [
+          v.cleanName,
+          v.rentalId,
+          v.powertrain,
+          v.odometer,
+          v.pm.oil.lastDate,
+          v.pm.oil.status,
+          v.pm.tireRotation.lastDate,
+          v.pm.tireRotation.status,
+          v.pm.cleaning.lastDate,
+          v.pm.cleaning.status,
+          v.pm.overall
+        ]);
+      } else {
+        headers = [
+          'Van',
+          'Rental ID',
+          'Status',
+          'Ownership',
+          'Agency',
+          'Powertrain',
+          'Model',
+          'VIN',
+          'Plate',
+          'Plate Exp',
+          'Contract End',
+          'Odometer',
+          'Samsara Active',
+          'Coast Enrolled'
+        ];
+        dataLines = vRows.map((v) => [
+          v.cleanName,
+          v.rentalId,
+          v.status,
+          v.ownershipType,
+          v.agency,
+          v.powertrain,
+          v.makeModel,
+          v.vin,
+          v.plate,
+          v.plateExpDate,
+          v.contractEndDate,
+          v.odometer,
+          v.samsaraActive ? 'Yes' : 'No',
+          v.coastEnrolled ? 'Yes' : 'No'
+        ]);
+      }
+      const csv = [headers.join(','), ...dataLines.map((r) => r.map(shEscapeCsv).join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `VEO_Fleet_${shiftHistoryMode}_${lastFleetReportPayload.window.endDate}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      return;
+    }
+    if (!lastShiftHistoryRows || lastShiftHistoryRows.length === 0) {
+      showAppAlert('No shift history records to export.');
+      return;
+    }
+    const headers = [
+      'Date',
+      'Shift',
+      'Status',
+      'Role',
+      'Primary Driver',
+      'Co-Driver',
+      'Van',
+      'Van ID',
+      'Zone(s)',
+      'Task Focus',
+      'Targets',
+      'Instructions / Call-Off Notes',
+      'Check-In Notes',
+      'Time Out',
+      'Time In',
+      'Dispatched By',
+      'Shift Progression',
+      'End Shift Checklist'
+    ];
+    const lines = [headers.join(',')];
+    lastShiftHistoryRows.forEach((d) => {
+      const row = [
+        d.date,
+        d.shift,
+        d.status,
+        d.role || (d.recordType === 'absence' ? 'Call-Off' : 'Technician'),
+        d.tech,
+        d.coDriver,
+        d.vehicle,
+        d.rentalId,
+        d.zone,
+        d.goals,
+        d.targets,
+        d.instructions,
+        d.checkInNotes,
+        d.timeOut,
+        d.timeIn,
+        d.dispatchedBy,
+        (d.changeLog || '').replace(/\n/g, ' ; '),
+        d.endShiftChecklist
+      ];
+      lines.push(row.map(shEscapeCsv).join(','));
+    });
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const suffix =
+      shiftHistoryMode === 'driver'
+        ? (document.getElementById('sr-driver').value || 'Driver').replace(/\s+/g, '_')
+        : document.getElementById('sr-date').value || 'Report';
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `VEO_Shift_History_${suffix}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function shEscapeCsv(val) {
+    const str = String(val === undefined || val === null ? '' : val);
+    return str.includes(',') || str.includes('"') || str.includes('\n') ? '"' + str.replace(/"/g, '""') + '"' : str;
+  }
+
+  function exportShiftHistoryPDF() {
+    if (FLEET_REPORT_MODES.includes(shiftHistoryMode)) {
+      if (!lastFleetReportPayload || !lastFleetReportPayload.vehicles?.length) {
+        showAppAlert('No fleet report records to print.');
+        return;
+      }
+      window.print();
+      return;
+    }
+    if (!lastShiftHistoryRows || lastShiftHistoryRows.length === 0) {
+      showAppAlert('No shift history records to export.');
+      return;
+    }
+    window.print();
+  }
+
+  // --- ACTIVE DISPATCH EXPORT (OPPENHEIMER CSV / JSON) ---
+  function escapeCsvCell(val) {
+    const str = String(val === undefined || val === null ? '' : val);
+    return str.includes(',') || str.includes('"') || str.includes('\n') ? '"' + str.replace(/"/g, '""') + '"' : str;
+  }
+
+  function getCurrentDispatchExportRows() {
+    if (!globalState) return [];
+    const rows = [];
+    const includedNames = new Set();
+    const activeVans = (globalState.vehicles || [])
+      .filter((v) => v.status === 'Dispatched')
+      .sort((a, b) =>
+        (a.cleanName || '').localeCompare(b.cleanName || '', undefined, { numeric: true, sensitivity: 'base' })
+      );
+
+    activeVans.forEach((v) => {
+      const dep = (globalState.deployments || []).find((d) => d.rentalId === v.rentalId && d.status === 'Dispatched');
+      const vanName = v.cleanName || (dep ? dep.vehicle : '') || v.rentalId;
+      const vanId = v.rentalId || (dep ? dep.rentalId : '') || '';
+      const rawZone = dep && dep.zone ? dep.zone : v.zone || '';
+      const zones = rawZone && rawZone !== '—' ? rawZone.trim() : '';
+      const taskFocus = dep && dep.goals ? dep.goals.trim() : '';
+      const notes = dep && dep.dispatchNotes ? dep.dispatchNotes.trim() : '';
+      const dispBy = dep && dep.dispatchedBy ? dep.dispatchedBy.trim() : '';
+      const progression = dep && dep.changeLog ? dep.changeLog.replace(/\r?\n/g, ' ; ').trim() : '';
+      const primaryDriver = dep && dep.tech ? dep.tech.trim() : (v.driver || '').trim();
+      const coDriver = dep && dep.coDriver ? dep.coDriver.trim() : '';
+
+      [primaryDriver, coDriver].forEach((drv) => {
+        if (drv && drv !== '—') {
+          includedNames.add(drv.toLowerCase());
+          rows.push({
+            DRIVER_NAME: drv,
+            'ZONE(s)_ASSIGNED': zones,
+            VAN: vanName,
+            VAN_ID: vanId,
+            TASK_FOCUS: taskFocus,
+            STATUS: 'Dispatched',
+            DISPATCHED_BY: dispBy,
+            SHIFT_PROGRESSION: progression,
+            NOTES: notes
+          });
         }
-
-        const isDriverMode = filters.mode === 'driver';
-        const targetLower = (filters.driverName || '').toLowerCase();
-        let html = `<table class="sh-table"><thead><tr>${isDriverMode ? '<th>Date & Shift</th><th>Role / Status</th>' : '<th>Time Out / In</th><th>Driver(s)</th>'}<th>Van</th><th>Zone(s)</th><th>Focus & Targets</th><th>Instructions / Notes</th>${isDriverMode ? '<th>Times</th>' : ''}</tr></thead><tbody>`;
-
-        rows.forEach(d => {
-            if (d.recordType === 'absence') {
-                const absIcon = (d.status || '').toLowerCase() === 'sick' ? '🤢' : '🚨';
-                const absBadge = `<span class="d-badge b-fail">${absIcon} ${(d.status || 'ABSENT').toUpperCase()}</span>`;
-                html += `<tr style="background:rgba(255,59,48,0.06);">${isDriverMode ? `<td style="white-space:nowrap;"><strong>${d.date}</strong><div style="font-size:11px; color:var(--text-muted);">${d.shift}</div></td><td>${absBadge}</td>` : `<td style="white-space:nowrap; color:var(--oos); font-weight:700;">Call-Off</td><td><strong>${d.tech}</strong><div style="margin-top:2px;">${absBadge}</div></td>`}<td style="color:var(--text-muted);">—</td><td style="color:var(--text-muted);">—</td><td style="color:var(--oos); font-weight:700;">${d.status}</td><td style="max-width:300px; word-break:break-word;">${d.instructions || '<span style="color:var(--text-muted);">—</span>'}</td>${isDriverMode ? '<td style="color:var(--text-muted);">—</td>' : ''}</tr>`;
-                return;
-            }
-            const roleLabel = isDriverMode
-                ? (d.tech.toLowerCase() === targetLower
-                    ? `<span class="d-badge b-pass">Primary</span>` + (d.coDriver ? `<div style="font-size:10px; color:var(--text-muted); margin-top:2px;">w/ ${d.coDriver}</div>` : '')
-                    : `<span class="d-badge" style="background:rgba(0,184,204,0.15); color:var(--veo-cyan-dark);">Co-Driver</span><div style="font-size:10px; color:var(--text-muted); margin-top:2px;">w/ ${d.tech}</div>`)
-                : '';
-            const driverCell = d.coDriver ? `<strong>${d.tech}</strong><div style="font-size:11px; color:var(--text-muted);">+ ${d.coDriver}</div>` : `<strong>${d.tech}</strong>`;
-            const notesParts = [];
-            if (d.instructions) notesParts.push(`<div><strong>Instructions:</strong> ${d.instructions}</div>`);
-            if (d.checkInNotes) notesParts.push(`<div style="color:var(--text-muted); margin-top:3px;"><strong>Check-In:</strong> ${d.checkInNotes}</div>`);
-            if (d.dispatchedBy) notesParts.unshift(`<div style="font-size:11px; color:var(--text-muted);"><strong>Dispatched By:</strong> ${d.dispatchedBy}</div>`);
-            if (d.changeLog) notesParts.push(`<div style="font-size:11px; color:#af52de; white-space:pre-line; margin-top:3px;"><strong>Progression:</strong>\n${d.changeLog}</div>`);
-
-            html += `<tr>${isDriverMode ? `<td style="white-space:nowrap;"><strong>${d.date}</strong><div style="font-size:11px; color:var(--text-muted);">${d.shift}</div></td><td>${roleLabel}</td>` : `<td style="white-space:nowrap;">${d.timeOut}<div style="font-size:11px; color:var(--text-muted);">${d.timeIn}</div></td><td>${driverCell}</td>`}<td style="white-space:nowrap;"><strong>${d.vehicle}</strong><div style="font-size:10px; color:var(--text-muted);">${d.rentalId}</div></td><td style="font-weight:700; color:var(--veo-cyan-dark);">${d.zone || '—'}</td><td><div>${d.goals || '—'}</div>${d.targets ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">${d.targets}</div>` : ''}</td><td style="max-width:300px; word-break:break-word;">${notesParts.join('') || '<span style="color:var(--text-muted);">—</span>'}</td>${isDriverMode ? `<td style="white-space:nowrap; font-size:11px;">${d.timeOut}<br><span style="color:var(--text-muted);">${d.timeIn}</span></td>` : ''}</tr>`;
-        });
-        html += `</tbody></table>`;
-        container.innerHTML = html;
-    }
-
-    function exportShiftHistoryCSV() {
-        if (FLEET_REPORT_MODES.includes(shiftHistoryMode)) {
-            if (!lastFleetReportPayload || !lastFleetReportPayload.vehicles || lastFleetReportPayload.vehicles.length === 0) {
-                showAppAlert('No fleet report records to export.'); return;
-            }
-            const vRows = lastFleetReportPayload.vehicles;
-            let headers = [];
-            let dataLines = [];
-            if (shiftHistoryMode === 'utilization') {
-                headers = ['Van','Rental ID','Ownership','Agency','Powertrain','Shifts','Active Days','Idle Days','Utilization %','Hours Out','Batteries Moved','Idle Rental Flag'];
-                dataLines = vRows.map(v => [v.cleanName, v.rentalId, v.ownershipType, v.agency, v.powertrain, v.shiftsCount, v.activeDays, v.idleDays, v.utilizationPct, v.totalHoursOut, v.batteriesMoved, v.idleRentalFlag ? 'YES' : 'NO']);
-            } else if (shiftHistoryMode === 'downtime') {
-                headers = ['Van','Rental ID','Agency','Status','Health %','Open Tickets','Closed Tickets','Tickets (90d)','OOS Downtime (Days)','Avg MTTR (Days)','Repeat Issue Flag'];
-                dataLines = vRows.map(v => [v.cleanName, v.rentalId, v.agency, v.status, v.healthScore, v.openTickets, v.closedTickets, v.tickets90d, v.downtimeDays, v.mttrDays !== null ? v.mttrDays : '', v.lemonFlag ? 'YES' : 'NO']);
-            } else if (shiftHistoryMode === 'pm') {
-                headers = ['Van','Rental ID','Powertrain','Odometer','Last Oil','Oil Status','Last Tire Rotation','Tire Rot Status','Last Cleaned','Cleaning Status','Overall PM'];
-                dataLines = vRows.map(v => [v.cleanName, v.rentalId, v.powertrain, v.odometer, v.pm.oil.lastDate, v.pm.oil.status, v.pm.tireRotation.lastDate, v.pm.tireRotation.status, v.pm.cleaning.lastDate, v.pm.cleaning.status, v.pm.overall]);
-            } else {
-                headers = ['Van','Rental ID','Status','Ownership','Agency','Powertrain','Model','VIN','Plate','Plate Exp','Contract End','Odometer','Samsara Active','Coast Enrolled'];
-                dataLines = vRows.map(v => [v.cleanName, v.rentalId, v.status, v.ownershipType, v.agency, v.powertrain, v.makeModel, v.vin, v.plate, v.plateExpDate, v.contractEndDate, v.odometer, v.samsaraActive ? 'Yes' : 'No', v.coastEnrolled ? 'Yes' : 'No']);
-            }
-            const csv = [headers.join(','), ...dataLines.map(r => r.map(shEscapeCsv).join(','))].join('\n');
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url; a.download = `VEO_Fleet_${shiftHistoryMode}_${lastFleetReportPayload.window.endDate}.csv`;
-            document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
-            return;
-        }
-        if (!lastShiftHistoryRows || lastShiftHistoryRows.length === 0) { showAppAlert('No shift history records to export.'); return; }
-        const headers = ['Date','Shift','Status','Role','Primary Driver','Co-Driver','Van','Van ID','Zone(s)','Task Focus','Targets','Instructions / Call-Off Notes','Check-In Notes','Time Out','Time In','Dispatched By','Shift Progression','End Shift Checklist'];
-        const lines = [headers.join(',')];
-        lastShiftHistoryRows.forEach(d => {
-            const row = [d.date, d.shift, d.status, d.role || (d.recordType === 'absence' ? 'Call-Off' : 'Technician'), d.tech, d.coDriver, d.vehicle, d.rentalId, d.zone, d.goals, d.targets, d.instructions, d.checkInNotes, d.timeOut, d.timeIn, d.dispatchedBy, (d.changeLog || '').replace(/\n/g, ' ; '), d.endShiftChecklist];
-            lines.push(row.map(shEscapeCsv).join(','));
-        });
-        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const suffix = shiftHistoryMode === 'driver' ? (document.getElementById('sr-driver').value || 'Driver').replace(/\s+/g, '_') : (document.getElementById('sr-date').value || 'Report');
-        const a = document.createElement('a');
-        a.href = url; a.download = `VEO_Shift_History_${suffix}.csv`;
-        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
-    }
-
-    function shEscapeCsv(val) {
-        const str = String(val === undefined || val === null ? '' : val);
-        return (str.includes(',') || str.includes('"') || str.includes('\n')) ? '"' + str.replace(/"/g, '""') + '"' : str;
-    }
-
-    function exportShiftHistoryPDF() {
-        if (FLEET_REPORT_MODES.includes(shiftHistoryMode)) {
-            if (!lastFleetReportPayload || !lastFleetReportPayload.vehicles?.length) { showAppAlert('No fleet report records to print.'); return; }
-            window.print();
-            return;
-        }
-        if (!lastShiftHistoryRows || lastShiftHistoryRows.length === 0) { showAppAlert('No shift history records to export.'); return; }
-        window.print();
-    }
-
-    // --- ACTIVE DISPATCH EXPORT (OPPENHEIMER CSV / JSON) ---
-    function escapeCsvCell(val) {
-        const str = String(val === undefined || val === null ? '' : val);
-        return (str.includes(',') || str.includes('"') || str.includes('\n')) ? '"' + str.replace(/"/g, '""') + '"' : str;
-    }
-
-    function getCurrentDispatchExportRows() {
-        if (!globalState) return [];
-        const rows = [];
-        const includedNames = new Set();
-        const activeVans = (globalState.vehicles || []).filter(v => v.status === 'Dispatched')
-            .sort((a, b) => (a.cleanName || '').localeCompare(b.cleanName || '', undefined, { numeric: true, sensitivity: 'base' }));
-
-        activeVans.forEach(v => {
-            const dep = (globalState.deployments || []).find(d => d.rentalId === v.rentalId && d.status === 'Dispatched');
-            const vanName = v.cleanName || (dep ? dep.vehicle : '') || v.rentalId;
-            const vanId = v.rentalId || (dep ? dep.rentalId : '') || '';
-            const rawZone = (dep && dep.zone) ? dep.zone : (v.zone || '');
-            const zones = (rawZone && rawZone !== '—') ? rawZone.trim() : '';
-            const taskFocus = (dep && dep.goals) ? dep.goals.trim() : '';
-            const notes = (dep && dep.dispatchNotes) ? dep.dispatchNotes.trim() : '';
-            const dispBy = (dep && dep.dispatchedBy) ? dep.dispatchedBy.trim() : '';
-            const progression = (dep && dep.changeLog) ? dep.changeLog.replace(/\r?\n/g, ' ; ').trim() : '';
-            const primaryDriver = (dep && dep.tech) ? dep.tech.trim() : (v.driver || '').trim();
-            const coDriver = (dep && dep.coDriver) ? dep.coDriver.trim() : '';
-
-            [primaryDriver, coDriver].forEach(drv => {
-                if (drv && drv !== '—') {
-                    includedNames.add(drv.toLowerCase());
-                    rows.push({
-                        'DRIVER_NAME': drv, 'ZONE(s)_ASSIGNED': zones, 'VAN': vanName, 'VAN_ID': vanId,
-                        'TASK_FOCUS': taskFocus, 'STATUS': 'Dispatched', 'DISPATCHED_BY': dispBy,
-                        'SHIFT_PROGRESSION': progression, 'NOTES': notes
-                    });
-                }
-            });
-        });
-
-        const callOffs = (globalState.techs || []).filter(t => {
-            if (!t.name || includedNames.has(t.name.toLowerCase())) return false;
-            const stagedAbs = t.stagedInfo && t.stagedInfo.status && t.stagedInfo.status !== 'Active';
-            return stagedAbs || !!t.todayAttendance;
-        }).sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
-
-        callOffs.forEach(t => {
-            const absStatus = (t.stagedInfo && t.stagedInfo.status && t.stagedInfo.status !== 'Active')
-                ? t.stagedInfo.status : (t.todayAttendance ? t.todayAttendance.status : 'Absent');
-            const absNotes = (t.todayAttendance && t.todayAttendance.notes) ? t.todayAttendance.notes.trim() : '';
-            rows.push({
-                'DRIVER_NAME': t.name, 'ZONE(s)_ASSIGNED': '', 'VAN': '', 'VAN_ID': '',
-                'TASK_FOCUS': `CALL-OFF (${absStatus})`, 'STATUS': absStatus, 'DISPATCHED_BY': '',
-                'SHIFT_PROGRESSION': '', 'NOTES': absNotes
-            });
-        });
-        return rows;
-    }
-
-    function formatDispatchCSV(rows) {
-        const headers = ['DRIVER_NAME','ZONE(s)_ASSIGNED','VAN','VAN_ID','TASK_FOCUS','STATUS','DISPATCHED_BY','SHIFT_PROGRESSION','NOTES'];
-        return [headers.join(','), ...rows.map(r => headers.map(h => escapeCsvCell(r[h])).join(','))].join('\n');
-    }
-
-    function formatDispatchJSON(rows) { return JSON.stringify(rows, null, 2); }
-
-    function copyTextToClipboard(text, onDone) {
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(text).then(() => onDone(true)).catch(() => fallbackCopyText(text, onDone));
-        } else { fallbackCopyText(text, onDone); }
-    }
-
-    function fallbackCopyText(text, onDone) {
-        const ta = document.createElement('textarea');
-        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-        document.body.appendChild(ta); ta.focus(); ta.select();
-        let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-        document.body.removeChild(ta); onDone(ok);
-    }
-
-    function copyDispatchExport(format) {
-        const rows = getCurrentDispatchExportRows();
-        const statusEl = document.getElementById('exp-status');
-        const previewEl = document.getElementById('exp-preview');
-        if (rows.length === 0) { showAppAlert('No active dispatches to export.'); return; }
-        const output = (format === 'json') ? formatDispatchJSON(rows) : formatDispatchCSV(rows);
-        if (previewEl) previewEl.value = output;
-        copyTextToClipboard(output, (success) => {
-            if (statusEl) {
-                statusEl.style.display = 'block';
-                statusEl.innerText = success
-                    ? `✅ Copied ${rows.length} driver record(s) to clipboard as ${format.toUpperCase()}!`
-                    : `⚠️ Auto-copy blocked by browser — select and copy from the preview box below.`;
-            }
-        });
-    }
-
-    // --- ENTERPRISE SETTINGS ENGINE ---
-    let verifiedSettingsPin = '';
-
-    function switchSettingsTab(tab) {
-      ['general', 'notify', 'schedules', 'lists'].forEach(t => {
-        document.getElementById('set-pane-' + t).style.display = (t === tab) ? 'block' : 'none';
-        document.getElementById('set-tab-btn-' + t).classList.toggle('active', t === tab);
       });
-    }
+    });
 
-    function openSettingsModal() {
-      if (!globalState) return;
-      const cfg = globalState.config || {};
-      if (!cfg.canEditSettings && cfg.hasAdminPin && !verifiedSettingsPin) {
-        showAppPrompt('Enter the Settings Admin PIN to modify system configuration:', (pin) => {
+    const callOffs = (globalState.techs || [])
+      .filter((t) => {
+        if (!t.name || includedNames.has(t.name.toLowerCase())) return false;
+        const stagedAbs = t.stagedInfo && t.stagedInfo.status && t.stagedInfo.status !== 'Active';
+        return stagedAbs || !!t.todayAttendance;
+      })
+      .sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
+
+    callOffs.forEach((t) => {
+      const absStatus =
+        t.stagedInfo && t.stagedInfo.status && t.stagedInfo.status !== 'Active'
+          ? t.stagedInfo.status
+          : t.todayAttendance
+            ? t.todayAttendance.status
+            : 'Absent';
+      const absNotes = t.todayAttendance && t.todayAttendance.notes ? t.todayAttendance.notes.trim() : '';
+      rows.push({
+        DRIVER_NAME: t.name,
+        'ZONE(s)_ASSIGNED': '',
+        VAN: '',
+        VAN_ID: '',
+        TASK_FOCUS: `CALL-OFF (${absStatus})`,
+        STATUS: absStatus,
+        DISPATCHED_BY: '',
+        SHIFT_PROGRESSION: '',
+        NOTES: absNotes
+      });
+    });
+    return rows;
+  }
+
+  function formatDispatchCSV(rows) {
+    const headers = [
+      'DRIVER_NAME',
+      'ZONE(s)_ASSIGNED',
+      'VAN',
+      'VAN_ID',
+      'TASK_FOCUS',
+      'STATUS',
+      'DISPATCHED_BY',
+      'SHIFT_PROGRESSION',
+      'NOTES'
+    ];
+    return [headers.join(','), ...rows.map((r) => headers.map((h) => escapeCsvCell(r[h])).join(','))].join('\n');
+  }
+
+  function formatDispatchJSON(rows) {
+    return JSON.stringify(rows, null, 2);
+  }
+
+  function copyTextToClipboard(text, onDone) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard
+        .writeText(text)
+        .then(() => onDone(true))
+        .catch(() => fallbackCopyText(text, onDone));
+    } else {
+      fallbackCopyText(text, onDone);
+    }
+  }
+
+  function fallbackCopyText(text, onDone) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch (e) {
+      ok = false;
+    }
+    document.body.removeChild(ta);
+    onDone(ok);
+  }
+
+  function copyDispatchExport(format) {
+    const rows = getCurrentDispatchExportRows();
+    const statusEl = document.getElementById('exp-status');
+    const previewEl = document.getElementById('exp-preview');
+    if (rows.length === 0) {
+      showAppAlert('No active dispatches to export.');
+      return;
+    }
+    const output = format === 'json' ? formatDispatchJSON(rows) : formatDispatchCSV(rows);
+    if (previewEl) previewEl.value = output;
+    copyTextToClipboard(output, (success) => {
+      if (statusEl) {
+        statusEl.style.display = 'block';
+        statusEl.innerText = success
+          ? `✅ Copied ${rows.length} driver record(s) to clipboard as ${format.toUpperCase()}!`
+          : `⚠️ Auto-copy blocked by browser — select and copy from the preview box below.`;
+      }
+    });
+  }
+
+  // --- ENTERPRISE SETTINGS ENGINE ---
+  let verifiedSettingsPin = '';
+
+  function switchSettingsTab(tab) {
+    ['general', 'notify', 'schedules', 'lists'].forEach((t) => {
+      document.getElementById('set-pane-' + t).style.display = t === tab ? 'block' : 'none';
+      document.getElementById('set-tab-btn-' + t).classList.toggle('active', t === tab);
+    });
+  }
+
+  function openSettingsModal() {
+    if (!globalState) return;
+    const cfg = globalState.config || {};
+    if (!cfg.canEditSettings && cfg.hasAdminPin && !verifiedSettingsPin) {
+      showAppPrompt(
+        'Enter the Settings Admin PIN to modify system configuration:',
+        (pin) => {
           if (!pin || !pin.trim()) return;
           setWorking(true, 'Verifying PIN...');
           google.script.run
-            .withSuccessHandler(res => {
+            .withSuccessHandler((res) => {
               setWorking(false);
-              if (res && res.authorized) { verifiedSettingsPin = pin.trim(); populateAndOpenSettings_(); }
-              else showAppAlert('Incorrect Admin PIN. Access denied.', '🔒 Access Denied', 'error');
+              if (res && res.authorized) {
+                verifiedSettingsPin = pin.trim();
+                populateAndOpenSettings_();
+              } else showAppAlert('Incorrect Admin PIN. Access denied.', '🔒 Access Denied', 'error');
             })
-            .withFailureHandler(err => { setWorking(false); showAppAlert('Error verifying PIN: ' + err.message); })
+            .withFailureHandler((err) => {
+              setWorking(false);
+              showAppAlert('Error verifying PIN: ' + err.message);
+            })
             .verifySettingsPin(pin.trim());
-        }, '🔒 Admin Authorization Required', 'Enter Admin PIN...');
-        return;
-      }
-      populateAndOpenSettings_();
-    }
-
-    function populateAndOpenSettings_() {
-      const cfg = globalState.config || {};
-      const shifts = cfg.shifts || [];
-      const health = cfg.health || {};
-      const n = cfg.notifications || {};
-      const normMode = (val) => {
-        const m = String(val || 'Off').trim().toLowerCase();
-        return m === 'immediate' ? 'Immediate' : (m === 'digest' ? 'Digest' : (m === 'both' ? 'Both' : 'Off'));
-      };
-
-      document.getElementById('cfg-market-id').value = cfg.marketId || '';
-      document.getElementById('cfg-market-name').value = cfg.marketName || '';
-      document.getElementById('cfg-timezone').value = cfg.timezone || '';
-      document.getElementById('cfg-req-batt').checked = !!cfg.requireBatteryMatch;
-      document.getElementById('cfg-new-pin').value = '';
-
-      document.getElementById('cfg-s1-name').value  = shifts[0]?.name || 'First Shift';
-      document.getElementById('cfg-s1-start').value = shifts[0]?.start || '05:00';
-      document.getElementById('cfg-s1-end').value   = shifts[0]?.end || '13:30';
-      document.getElementById('cfg-s2-name').value  = shifts[1]?.name || 'Second Shift';
-      document.getElementById('cfg-s2-start').value = shifts[1]?.start || '13:30';
-      document.getElementById('cfg-s2-end').value   = shifts[1]?.end || '22:00';
-      document.getElementById('cfg-s3-name').value  = shifts[2]?.name || 'Third Shift';
-      document.getElementById('cfg-s3-start').value = shifts[2]?.start || '22:00';
-      document.getElementById('cfg-s3-end').value   = shifts[2]?.end || '05:00';
-
-      document.getElementById('cfg-health-weight').value = health.defaultWeight ?? 10;
-      document.getElementById('cfg-health-green').value  = health.greenMin ?? 80;
-      document.getElementById('cfg-health-yellow').value = health.yellowMin ?? 60;
-
-      document.getElementById('cfg-n-svc-mode').value = normMode(n.serviceMode);
-      document.getElementById('cfg-n-svc-emails').value = n.serviceEmails || '';
-      document.getElementById('cfg-n-flt-mode').value = normMode(n.fleetMode);
-      document.getElementById('cfg-n-flt-emails').value = n.fleetEmails || '';
-      document.getElementById('cfg-n-acc-mode').value = normMode(n.accidentMode);
-      document.getElementById('cfg-n-acc-emails').value = n.accidentEmails || '';
-      document.getElementById('cfg-n-digest-hr').value  = n.digestHour ?? 7;
-
-      const pm = cfg.pm || {};
-      document.getElementById('cfg-pm-oil-days').value   = pm.oilDays ?? 90;
-      document.getElementById('cfg-pm-oil-miles').value  = pm.oilMiles ?? 5000;
-      document.getElementById('cfg-pm-warn-days').value  = pm.warnLeadDays ?? 7;
-      document.getElementById('cfg-pm-rot-ice').value    = pm.tireRotIceDays ?? 90;
-      document.getElementById('cfg-pm-rot-ev').value     = pm.tireRotEvDays ?? 60;
-      document.getElementById('cfg-pm-clean-days').value = pm.cleanDays ?? 14;
-
-      const sc = cfg.scheduledAlerts || {};
-      const normCad = (val) => {
-        const c = String(val || 'Off').trim().toLowerCase();
-        return c === 'daily' ? 'Daily' : (c === 'weekly' ? 'Weekly' : 'Off');
-      };
-      document.getElementById('cfg-sc-pm-cad').value     = normCad(sc.pm?.cadence);
-      document.getElementById('cfg-sc-pm-day').value     = sc.pm?.day || 'Monday';
-      document.getElementById('cfg-sc-pm-emails').value  = sc.pm?.emails || '';
-      document.getElementById('cfg-sc-cln-cad').value    = normCad(sc.clean?.cadence);
-      document.getElementById('cfg-sc-cln-day').value    = sc.clean?.day || 'Monday';
-      document.getElementById('cfg-sc-cln-emails').value = sc.clean?.emails || '';
-      document.getElementById('cfg-sc-exp-cad').value    = normCad(sc.expiry?.cadence);
-      document.getElementById('cfg-sc-exp-day').value    = sc.expiry?.day || 'Monday';
-      document.getElementById('cfg-sc-exp-emails').value = sc.expiry?.emails || '';
-      document.getElementById('cfg-sc-idl-cad').value    = normCad(sc.idle?.cadence);
-      document.getElementById('cfg-sc-idl-day').value    = sc.idle?.day || 'Monday';
-      document.getElementById('cfg-sc-idl-emails').value = sc.idle?.emails || '';
-      document.getElementById('cfg-hq-auto-snap').checked = (sc.hqAutoSnapshot !== false);
-
-      const dispLines = (globalState.dispatchers || []).map(d => d.title ? `${d.name} | ${d.title}` : d.name);
-      const zoneLines = (globalState.zones || []).filter(z => z.toLowerCase() !== 'all zones');
-      document.getElementById('cfg-list-dispatchers').value = dispLines.join('\n');
-      document.getElementById('cfg-list-zones').value       = zoneLines.join('\n');
-      document.getElementById('cfg-list-focus').value       = (globalState.dispatchFocusOptions || []).join('\n');
-      document.getElementById('cfg-list-issues').value      = (globalState.issueCategories || []).join('\n');
-      document.getElementById('cfg-list-agencies').value    = (globalState.rentalAgencies || []).join('\n');
-      document.getElementById('cfg-list-vtypes').value      = (globalState.vehicleTypes || []).join('\n');
-      document.getElementById('cfg-list-roles').value       = (globalState.roleOptions || []).join('\n');
-
-      switchSettingsTab('general');
-      const dlg = document.getElementById('settings-modal');
-      dlg.dataset.dirty = 'false';
-      openStackModal('settings-modal');
-    }
-
-    function submitEnterpriseSettings() {
-      const parseLines = (id) => document.getElementById(id).value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-      const payload = {
-        adminPin: verifiedSettingsPin,
-        updatedBy: getActiveDispatcherLabel() || 'Admin',
-        kv: {
-          Market_ID:              document.getElementById('cfg-market-id').value.trim(),
-          Market_Name:            document.getElementById('cfg-market-name').value.trim(),
-          Timezone:               document.getElementById('cfg-timezone').value.trim(),
-          Require_Battery_Match:  document.getElementById('cfg-req-batt').checked ? 'TRUE' : 'FALSE',
-          Settings_Admin_PIN:     document.getElementById('cfg-new-pin').value.trim(),
-          Shift_1_Name:           document.getElementById('cfg-s1-name').value.trim(),
-          Shift_1_Start:          document.getElementById('cfg-s1-start').value,
-          Shift_1_End:            document.getElementById('cfg-s1-end').value,
-          Shift_2_Name:           document.getElementById('cfg-s2-name').value.trim(),
-          Shift_2_Start:          document.getElementById('cfg-s2-start').value,
-          Shift_2_End:            document.getElementById('cfg-s2-end').value,
-          Shift_3_Name:           document.getElementById('cfg-s3-name').value.trim(),
-          Shift_3_Start:          document.getElementById('cfg-s3-start').value,
-          Shift_3_End:            document.getElementById('cfg-s3-end').value,
-          Health_Default_Weight:  document.getElementById('cfg-health-weight').value,
-          Health_Green_Min:       document.getElementById('cfg-health-green').value,
-          Health_Yellow_Min:      document.getElementById('cfg-health-yellow').value,
-          Notify_Service_Mode:    document.getElementById('cfg-n-svc-mode').value,
-          Notify_Service_Emails:  document.getElementById('cfg-n-svc-emails').value.trim(),
-          Notify_Fleet_Mode:      document.getElementById('cfg-n-flt-mode').value,
-          Notify_Fleet_Emails:    document.getElementById('cfg-n-flt-emails').value.trim(),
-          Notify_Accident_Mode:   document.getElementById('cfg-n-acc-mode').value,
-          Notify_Accident_Emails: document.getElementById('cfg-n-acc-emails').value.trim(),
-          Notify_Digest_Hour:     document.getElementById('cfg-n-digest-hr').value,
-          PM_Oil_Days:            document.getElementById('cfg-pm-oil-days').value,
-          PM_Oil_Miles:           document.getElementById('cfg-pm-oil-miles').value,
-          PM_Warn_Lead_Days:      document.getElementById('cfg-pm-warn-days').value,
-          PM_TireRot_ICE_Days:    document.getElementById('cfg-pm-rot-ice').value,
-          PM_TireRot_EV_Days:     document.getElementById('cfg-pm-rot-ev').value,
-          PM_Clean_Days:          document.getElementById('cfg-pm-clean-days').value,
-          Sched_PM_Cadence:       document.getElementById('cfg-sc-pm-cad').value,
-          Sched_PM_Day:           document.getElementById('cfg-sc-pm-day').value,
-          Sched_PM_Emails:        document.getElementById('cfg-sc-pm-emails').value.trim(),
-          Sched_Clean_Cadence:    document.getElementById('cfg-sc-cln-cad').value,
-          Sched_Clean_Day:        document.getElementById('cfg-sc-cln-day').value,
-          Sched_Clean_Emails:     document.getElementById('cfg-sc-cln-emails').value.trim(),
-          Sched_Expiry_Cadence:   document.getElementById('cfg-sc-exp-cad').value,
-          Sched_Expiry_Day:       document.getElementById('cfg-sc-exp-day').value,
-          Sched_Expiry_Emails:    document.getElementById('cfg-sc-exp-emails').value.trim(),
-          Sched_Idle_Cadence:     document.getElementById('cfg-sc-idl-cad').value,
-          Sched_Idle_Day:         document.getElementById('cfg-sc-idl-day').value,
-          Sched_Idle_Emails:      document.getElementById('cfg-sc-idl-emails').value.trim(),
-          HQ_Auto_Snapshot:       document.getElementById('cfg-hq-auto-snap').checked ? 'TRUE' : 'FALSE'
         },
-        lists: {
-          dispatchers:          parseLines('cfg-list-dispatchers'),
-          zones:                parseLines('cfg-list-zones'),
-          dispatchFocusOptions: parseLines('cfg-list-focus'),
-          issueCategories:      parseLines('cfg-list-issues'),
-          rentalAgencies:       parseLines('cfg-list-agencies'),
-          vehicleTypes:         parseLines('cfg-list-vtypes'),
-          roleOptions:          parseLines('cfg-list-roles')
-        }
-      };
-
-      if (payload.kv.Settings_Admin_PIN) verifiedSettingsPin = payload.kv.Settings_Admin_PIN;
-      closeCurrentModal();
-      setWorking(true, 'Saving settings...');
-      google.script.run
-        .withSuccessHandler(res => {
-          loadData();
-          showAppAlert(`Settings saved (${res.changesCount || 0} change(s) logged to Audit_Log).`, '✅ Settings Updated', 'info');
-        })
-        .withFailureHandler(err => { setWorking(false); showAppAlert('Error saving settings: ' + err.message); })
-        .saveEnterpriseSettings(payload);
-    }
-
-    function runScheduledAlertsNow() {
-      showAppConfirm(
-        'Send all currently saved & enabled Scheduled Fleet Reports (PM, Cleaning, Expirations, Idle Rentals) right now and refresh _HQ_Snapshot?\n\n(Save your settings first if you just edited recipients or cadences.)',
-        () => {
-          setWorking(true, 'Sending scheduled fleet alerts...');
-          google.script.run
-            .withSuccessHandler(res => {
-              setWorking(false);
-              showAppAlert(
-                `Scheduled fleet run complete: ${res.emailsSent || 0} email(s) sent.${res.snapshotUpdated ? ' _HQ_Snapshot refreshed.' : ''}`,
-                '📨 Scheduled Alerts Sent',
-                'info'
-              );
-            })
-            .withFailureHandler(err => {
-              setWorking(false);
-              showAppAlert('Error running scheduled alerts: ' + err.message);
-            })
-            .triggerScheduledReportsNow({ adminPin: verifiedSettingsPin, triggeredBy: getActiveDispatcherLabel() || 'Admin' });
-        },
-        '📨 Run Scheduled Alerts Now',
-        'Send Now'
+        '🔒 Admin Authorization Required',
+        'Enter Admin PIN...'
       );
+      return;
     }
+    populateAndOpenSettings_();
+  }
 
-    // --- CONTEXTUAL HELP & 3-PERSPECTIVE DASHBOARD SOP ---
-    let activeHelpRole = 'dispatcher';
-
-    const DASHBOARD_SOP_SECTIONS = {
-      dispatcher: [
-        { title: '1. Sitting Down at the Desk (On Desk Selector)', body: 'Always select your name in the topbar <strong>On Desk</strong> dropdown before dispatching, editing shifts, or closing tickets. Your name stamps all dispatches, shift progressions, and audit logs.' },
-        { title: '2. Staging a Shift (The Bullpen)', body: 'Click <strong>🚀 Staging</strong> to open the split fleet + bullpen workspace. Click <strong>➕ Stage Shift</strong> to check in incoming techs, pre-assign their zone(s), and see live <strong>Solo vs. Double-Up</strong> van math.' },
-        { title: '3. Dispatching a Vehicle', body: 'Drag a tech from the Bullpen onto any Ready van (or click a Ready van card). Enter Co-Driver (if any), Role (Technician/Rover), E-Key, Zone(s), Shift Focus, Battery Out, and the <strong>Shift Baseline</strong> snapshot.' },
-        { title: '4. Mid-Shift Edits & Progression', body: 'Click any Dispatched van → <strong>✏️ Edit Shift</strong> to change zones, focus, or co-driver. Primary Driver is locked—if a new primary driver takes the van, end the shift first. Every mid-shift change is automatically logged in <strong>Shift Progression</strong>.' },
-        { title: '5. Ending a Shift & Safety Confirmation', body: 'Click <strong>🛑 End Shift</strong>, enter Batteries In, E-Key return, and check Tools/Clean. Check <strong>Report a Van Issue</strong> if damage occurred. Confirm the <strong>Safe Operation & Loading</strong> popup to return the van to Ready.' },
-        { title: '6. Zone Coverage & Reports', body: 'Click the <strong>📍 Zones</strong> KPI pill for a 1-second table of who is in each zone and which standard zones are open. Use <strong>📊 Reports</strong> for Oppenheimer CSV/JSON exports and Shift History.' }
-      ],
-      fleet: [
-        { title: '1. Monitoring Fleet Health', body: 'The <strong>❤️ Health</strong> pill scores every active van from 100 pts, subtracting each open minor ticket\'s Impact Weight (default 10) and scoring OOS vans at 0. Green ≥ 80%, Yellow 60–79%, Red < 60%.' },
-        { title: '2. Logging Maintenance & Progress Notes', body: 'Open any van\'s <strong>Service</strong> tab (or use <strong>🚐 Fleet → 🔧 Log Service</strong>). Choose Category, Weight, Issue, and OOS status. While a ticket stays open, use <strong>💬 Add Note</strong> to log shop appointments or parts updates.' },
-        { title: '3. Reporting Vehicle Accidents', body: 'Use the red <strong>🚨 Accident</strong> button in Fleet Hub or on a van\'s Service tab. Capture the driver, police/incident report #, and damage location. Optionally auto-create a linked Service Ticket and trigger safety/HR emails.' },
-        { title: '4. Routine Oil & Tire Tracking', body: 'Use the <strong>🛢️ Log</strong> and <strong>🛞 Log</strong> buttons on a van\'s Service tab to keep Last Oil Date/Miles and Last Tires Date current.' },
-        { title: '5. Retiring & Reactivating Vehicles', body: 'Retiring a van requires completing all 4 checklist items (Samsara, Assets, Fleet Ops Notified, Cleaned) plus a reason. To bring a retired van back, open <strong>🚐 Fleet</strong>, check <strong>Show Retired</strong>, and verify all pre-filled specs before returning it to Warehouse.' }
-      ],
-      admin: [
-        { title: '1. Managing Roster, Restrictions & Deactivations', body: 'Open <strong>👥 Roster</strong> to add techs, update Drive Test/Coast/EVGo certifications, log Samsara violations, or place/lift Driving Restrictions (Co-Driver Only) with a full ledger. Use <strong>🚫 Deactivate / Terminate</strong> to remove former employees while preserving historical shift records.' },
-        { title: '2. Configuring Market Settings & Lists', body: 'Click <strong>⚙️</strong> in the topbar to update Market ID, Timezone, Shift Windows, Health Thresholds, Notification Emails/Modes, and dropdown lists (Dispatchers, Zones, Focus, Issue Categories, Agencies, Types, Roles).' },
-        { title: '3. Automated Email Notifications', body: 'In Settings → <strong>Health & Alerts</strong>, configure Service, Fleet, and Accident notifications to <em>Immediate</em>, <em>Digest</em>, <em>Both</em>, or <em>Off</em> with separate recipient lists per department.' },
-        { title: '4. Auditing & Shift History Reports', body: 'Open <strong>📊 Reports</strong> in the topbar to export Active Dispatch for Oppenheimer, view all 3 shifts side-by-side, or inspect a single driver\'s history, then export to CSV or print to PDF. All admin changes are logged to <code>Audit_Log</code>.' }
-      ]
+  function populateAndOpenSettings_() {
+    const cfg = globalState.config || {};
+    const shifts = cfg.shifts || [];
+    const health = cfg.health || {};
+    const n = cfg.notifications || {};
+    const normMode = (val) => {
+      const m = String(val || 'Off')
+        .trim()
+        .toLowerCase();
+      return m === 'immediate' ? 'Immediate' : m === 'digest' ? 'Digest' : m === 'both' ? 'Both' : 'Off';
     };
 
-    const CONTEXT_HELP_TOPICS = {
-      'staging': {
-        title: '🚀 Staging & Bullpen Help',
-        cards: [
-          { title: 'Staging Techs', body: 'Click <strong>➕ Stage Shift</strong> to select incoming techs for the upcoming shift. They appear in the bottom Bullpen track sorted with active techs first and call-offs at the end.' },
-          { title: 'Assigning to Vans', body: '<strong>Desktop:</strong> Drag a tech card onto any van. <strong>Mobile/Touch:</strong> Tap a tech card → <strong>🚀 Assign to Van</strong>, then tap a van. Dropping onto an already-dispatched van lets you add them as a Co-Driver or End Shift & Re-Issue.' },
-          { title: 'Call-Offs & Pre-Assigned Zones', body: 'Click any tech in the Bullpen to pre-assign zones, mark them Sick/NCNS (logged to <code>Attendance_Log</code> for today only), or revert a call-off if they arrive.' }
-        ]
+    document.getElementById('cfg-market-id').value = cfg.marketId || '';
+    document.getElementById('cfg-market-name').value = cfg.marketName || '';
+    document.getElementById('cfg-timezone').value = cfg.timezone || '';
+    document.getElementById('cfg-req-batt').checked = !!cfg.requireBatteryMatch;
+    document.getElementById('cfg-new-pin').value = '';
+
+    document.getElementById('cfg-s1-name').value = shifts[0]?.name || 'First Shift';
+    document.getElementById('cfg-s1-start').value = shifts[0]?.start || '05:00';
+    document.getElementById('cfg-s1-end').value = shifts[0]?.end || '13:30';
+    document.getElementById('cfg-s2-name').value = shifts[1]?.name || 'Second Shift';
+    document.getElementById('cfg-s2-start').value = shifts[1]?.start || '13:30';
+    document.getElementById('cfg-s2-end').value = shifts[1]?.end || '22:00';
+    document.getElementById('cfg-s3-name').value = shifts[2]?.name || 'Third Shift';
+    document.getElementById('cfg-s3-start').value = shifts[2]?.start || '22:00';
+    document.getElementById('cfg-s3-end').value = shifts[2]?.end || '05:00';
+
+    document.getElementById('cfg-health-weight').value = health.defaultWeight ?? 10;
+    document.getElementById('cfg-health-green').value = health.greenMin ?? 80;
+    document.getElementById('cfg-health-yellow').value = health.yellowMin ?? 60;
+
+    document.getElementById('cfg-n-svc-mode').value = normMode(n.serviceMode);
+    document.getElementById('cfg-n-svc-emails').value = n.serviceEmails || '';
+    document.getElementById('cfg-n-flt-mode').value = normMode(n.fleetMode);
+    document.getElementById('cfg-n-flt-emails').value = n.fleetEmails || '';
+    document.getElementById('cfg-n-acc-mode').value = normMode(n.accidentMode);
+    document.getElementById('cfg-n-acc-emails').value = n.accidentEmails || '';
+    document.getElementById('cfg-n-digest-hr').value = n.digestHour ?? 7;
+
+    const pm = cfg.pm || {};
+    document.getElementById('cfg-pm-oil-days').value = pm.oilDays ?? 90;
+    document.getElementById('cfg-pm-oil-miles').value = pm.oilMiles ?? 5000;
+    document.getElementById('cfg-pm-warn-days').value = pm.warnLeadDays ?? 7;
+    document.getElementById('cfg-pm-rot-ice').value = pm.tireRotIceDays ?? 90;
+    document.getElementById('cfg-pm-rot-ev').value = pm.tireRotEvDays ?? 60;
+    document.getElementById('cfg-pm-clean-days').value = pm.cleanDays ?? 14;
+
+    const sc = cfg.scheduledAlerts || {};
+    const normCad = (val) => {
+      const c = String(val || 'Off')
+        .trim()
+        .toLowerCase();
+      return c === 'daily' ? 'Daily' : c === 'weekly' ? 'Weekly' : 'Off';
+    };
+    document.getElementById('cfg-sc-pm-cad').value = normCad(sc.pm?.cadence);
+    document.getElementById('cfg-sc-pm-day').value = sc.pm?.day || 'Monday';
+    document.getElementById('cfg-sc-pm-emails').value = sc.pm?.emails || '';
+    document.getElementById('cfg-sc-cln-cad').value = normCad(sc.clean?.cadence);
+    document.getElementById('cfg-sc-cln-day').value = sc.clean?.day || 'Monday';
+    document.getElementById('cfg-sc-cln-emails').value = sc.clean?.emails || '';
+    document.getElementById('cfg-sc-exp-cad').value = normCad(sc.expiry?.cadence);
+    document.getElementById('cfg-sc-exp-day').value = sc.expiry?.day || 'Monday';
+    document.getElementById('cfg-sc-exp-emails').value = sc.expiry?.emails || '';
+    document.getElementById('cfg-sc-idl-cad').value = normCad(sc.idle?.cadence);
+    document.getElementById('cfg-sc-idl-day').value = sc.idle?.day || 'Monday';
+    document.getElementById('cfg-sc-idl-emails').value = sc.idle?.emails || '';
+    document.getElementById('cfg-hq-auto-snap').checked = sc.hqAutoSnapshot !== false;
+
+    const dispLines = (globalState.dispatchers || []).map((d) => (d.title ? `${d.name} | ${d.title}` : d.name));
+    const zoneLines = (globalState.zones || []).filter((z) => z.toLowerCase() !== 'all zones');
+    document.getElementById('cfg-list-dispatchers').value = dispLines.join('\n');
+    document.getElementById('cfg-list-zones').value = zoneLines.join('\n');
+    document.getElementById('cfg-list-focus').value = (globalState.dispatchFocusOptions || []).join('\n');
+    document.getElementById('cfg-list-issues').value = (globalState.issueCategories || []).join('\n');
+    document.getElementById('cfg-list-agencies').value = (globalState.rentalAgencies || []).join('\n');
+    document.getElementById('cfg-list-vtypes').value = (globalState.vehicleTypes || []).join('\n');
+    document.getElementById('cfg-list-roles').value = (globalState.roleOptions || []).join('\n');
+
+    switchSettingsTab('general');
+    const dlg = document.getElementById('settings-modal');
+    dlg.dataset.dirty = 'false';
+    openStackModal('settings-modal');
+  }
+
+  function submitEnterpriseSettings() {
+    const parseLines = (id) =>
+      document
+        .getElementById(id)
+        .value.split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+    const payload = {
+      adminPin: verifiedSettingsPin,
+      updatedBy: getActiveDispatcherLabel() || 'Admin',
+      kv: {
+        Market_ID: document.getElementById('cfg-market-id').value.trim(),
+        Market_Name: document.getElementById('cfg-market-name').value.trim(),
+        Timezone: document.getElementById('cfg-timezone').value.trim(),
+        Require_Battery_Match: document.getElementById('cfg-req-batt').checked ? 'TRUE' : 'FALSE',
+        Settings_Admin_PIN: document.getElementById('cfg-new-pin').value.trim(),
+        Shift_1_Name: document.getElementById('cfg-s1-name').value.trim(),
+        Shift_1_Start: document.getElementById('cfg-s1-start').value,
+        Shift_1_End: document.getElementById('cfg-s1-end').value,
+        Shift_2_Name: document.getElementById('cfg-s2-name').value.trim(),
+        Shift_2_Start: document.getElementById('cfg-s2-start').value,
+        Shift_2_End: document.getElementById('cfg-s2-end').value,
+        Shift_3_Name: document.getElementById('cfg-s3-name').value.trim(),
+        Shift_3_Start: document.getElementById('cfg-s3-start').value,
+        Shift_3_End: document.getElementById('cfg-s3-end').value,
+        Health_Default_Weight: document.getElementById('cfg-health-weight').value,
+        Health_Green_Min: document.getElementById('cfg-health-green').value,
+        Health_Yellow_Min: document.getElementById('cfg-health-yellow').value,
+        Notify_Service_Mode: document.getElementById('cfg-n-svc-mode').value,
+        Notify_Service_Emails: document.getElementById('cfg-n-svc-emails').value.trim(),
+        Notify_Fleet_Mode: document.getElementById('cfg-n-flt-mode').value,
+        Notify_Fleet_Emails: document.getElementById('cfg-n-flt-emails').value.trim(),
+        Notify_Accident_Mode: document.getElementById('cfg-n-acc-mode').value,
+        Notify_Accident_Emails: document.getElementById('cfg-n-acc-emails').value.trim(),
+        Notify_Digest_Hour: document.getElementById('cfg-n-digest-hr').value,
+        PM_Oil_Days: document.getElementById('cfg-pm-oil-days').value,
+        PM_Oil_Miles: document.getElementById('cfg-pm-oil-miles').value,
+        PM_Warn_Lead_Days: document.getElementById('cfg-pm-warn-days').value,
+        PM_TireRot_ICE_Days: document.getElementById('cfg-pm-rot-ice').value,
+        PM_TireRot_EV_Days: document.getElementById('cfg-pm-rot-ev').value,
+        PM_Clean_Days: document.getElementById('cfg-pm-clean-days').value,
+        Sched_PM_Cadence: document.getElementById('cfg-sc-pm-cad').value,
+        Sched_PM_Day: document.getElementById('cfg-sc-pm-day').value,
+        Sched_PM_Emails: document.getElementById('cfg-sc-pm-emails').value.trim(),
+        Sched_Clean_Cadence: document.getElementById('cfg-sc-cln-cad').value,
+        Sched_Clean_Day: document.getElementById('cfg-sc-cln-day').value,
+        Sched_Clean_Emails: document.getElementById('cfg-sc-cln-emails').value.trim(),
+        Sched_Expiry_Cadence: document.getElementById('cfg-sc-exp-cad').value,
+        Sched_Expiry_Day: document.getElementById('cfg-sc-exp-day').value,
+        Sched_Expiry_Emails: document.getElementById('cfg-sc-exp-emails').value.trim(),
+        Sched_Idle_Cadence: document.getElementById('cfg-sc-idl-cad').value,
+        Sched_Idle_Day: document.getElementById('cfg-sc-idl-day').value,
+        Sched_Idle_Emails: document.getElementById('cfg-sc-idl-emails').value.trim(),
+        HQ_Auto_Snapshot: document.getElementById('cfg-hq-auto-snap').checked ? 'TRUE' : 'FALSE'
       },
-      'van-modal': {
-        title: '🚐 Vehicle 360 Modal Help',
-        cards: [
-          { title: 'Dispatch Tab', body: 'Shows the New Dispatch form when Ready, or the full Active Shift card (Driver, Zone, Shift Baseline, Dispatched By, and Shift Progression) when Dispatched.' },
-          { title: 'Driver & Specs Tabs', body: 'Quickly inspect driver certifications/restrictions and full vehicle specs (VIN, Plate, Samsara link, Coast status) with one-click Edit buttons.' },
-          { title: 'Service Tab', body: 'Log Oil/Tires, add progress notes to open tickets, report Accidents, close resolved tickets, or Retire/Reactivate the vehicle.' }
-        ]
-      },
-      'edit-dispatch': {
-        title: '✏️ Edit Active Shift Help',
-        cards: [
-          { title: 'Primary Driver Locked', body: 'Primary Driver cannot be changed mid-shift to preserve accountability. If a different primary driver takes the van, end the current shift first.' },
-          { title: 'Shift Progression Tracking', body: 'Every change to Zone(s), Shift Focus, Co-Driver, Role, or Battery Out is automatically timestamped and appended to the shift\'s <strong>Shift Progression</strong> log.' },
-          { title: 'Shift Baseline', body: 'Records the starting counts (Damaged, Error, IoT Batt, Idle, Low Batt, Offline, Retrieval, Ticket) for the assigned zone(s) at the start of the shift.' }
-        ]
-      },
-      'end-shift': {
-        title: '🛑 End Shift Help',
-        cards: [
-          { title: 'Check-In Verification', body: 'Enter Batteries In, E-Key return status, and verify Tools/Tool Bag and Van Cleanliness. If Require Battery Match is enabled and counts differ, a Check-In Note is required.' },
-          { title: 'Report a Van Issue', body: 'Check <strong>Report a Van Issue after Check-In</strong> to immediately launch the Maintenance modal for this van once the shift closes.' },
-          { title: 'Safety Confirmation', body: 'Clicking Complete Shift opens a final <strong>Safe Operation & Loading</strong> confirmation step before returning the van to Warehouse (Ready).' }
-        ]
-      },
-      'tech-roster': {
-        title: '👥 Tech Roster Hub Help',
-        cards: [
-          { title: 'Active vs. Inactive Techs', body: 'Only active techs are shown by default. Check <strong>Show Inactive</strong> to view deactivated/terminated employees.' },
-          { title: 'Adding & Editing', body: 'Click any tech card to update schedule, certifications, Driving Restrictions, Samsara violations, today\'s attendance, or to deactivate them.' }
-        ]
-      },
-      'tech-edit': {
-        title: '⚙️ Add / Edit Tech Profile Help',
-        cards: [
-          { title: 'Certifications & Flags', body: 'Drive Test, Coast, EVGo, Go-Fast, and Trainer checkboxes control the badges shown in Staging and Driver Search.' },
-          { title: 'Restrictions & Samsara', body: 'Use <strong>Manage Driving Restriction</strong> to place a Co-Driver Only hold with a required reason and permanent history ledger.' },
-          { title: 'Deactivate / Terminate', body: 'Removes the tech from active rosters, Bullpen, and driver pickers while keeping all past shifts intact in Shift History.' }
-        ]
-      },
-      'fleet-view': {
-        title: '🚐 Fleet Command View Help',
-        cards: [
-          { title: 'Asset Health, Utilization & PM', body: 'Filter your entire fleet by Status, Powertrain (EV/ICE/Hybrid), Ownership (Owned/Leased/Rental), or PM Status. Change the time window (7/30/60/90d) to spot idle rentals (&lt;30% use) and repeat-issue vehicles (≥3 tickets in 90d).' },
-          { title: 'Quick Actions', body: 'Click any row to open its full Vehicle 360 modal, or click <strong>⚙️ Manage</strong> for Edit, Service, Accident, or Retire/Un-Retire. Toggle <strong>Show Retired</strong> to reactivate retired units.' }
-        ]
-      },
-      'fleet-hub': {
-        title: '🚐 Fleet Roster Hub Help',
-        cards: [
-          { title: 'Quick Actions', body: 'View live <strong>❤️ Fleet Health</strong>, toggle <strong>Show Retired</strong> to reactivate retired units, log Service or Accidents directly from the toolbar, or click any vehicle tile for options.' }
-        ]
-      },
-      'van-add': {
-        title: '➕ Add New Van Help',
-        cards: [{ title: 'Required Fields', body: 'Van Name, Van ID (Rental/Fleet ID), and License Plate are required. Adding a van immediately places it in Warehouse (Ready) and triggers Fleet notifications if enabled.' }]
-      },
-      'van-edit': {
-        title: '✏️ Edit Vehicle Specs Help',
-        cards: [{ title: 'Updating Specifications', body: 'Van ID is read-only to preserve historical links. All field edits are automatically diffed and recorded in <code>Audit_Log</code>.' }]
-      },
-      'retire-van': {
-        title: '🛑 Retire Vehicle Help',
-        cards: [
-          { title: 'Mandatory Checklist', body: 'All 4 items (<strong>Samsara Removed</strong>, <strong>Assets Removed</strong>, <strong>Fleet Ops Notified</strong>, and <strong>Cleaned</strong>) plus a Reason must be completed before retiring a van.' },
-          { title: 'Reversing Later', body: 'Retired vans can be viewed via <strong>🚐 Fleet → Show Retired</strong> and brought back into service after verifying all specs.' }
-        ]
-      },
-      'log-service': {
-        title: '📝 Log Maintenance Help',
-        cards: [
-          { title: 'Issue & Impact Weight', body: 'Enter a short <strong>Issue</strong> label and an <strong>Impact Weight</strong> (default 10). Minor tickets subtract their weight from the van\'s 100-pt Fleet Health score; OOS tickets drop the van to 0 pts and pull it off the active board.' },
-          { title: 'Progress Notes', body: 'After submitting, open the van\'s Service tab anytime to append timestamped progress updates while awaiting parts or shop appointments.' }
-        ]
-      },
-      'log-accident': {
-        title: '🚨 Report Accident Help',
-        cards: [
-          { title: 'Dedicated Accident Ledger', body: 'Logs the event to <code>Accidents_Log</code> with Driver, Police/Incident Report #, and Damage Location, visible on the van\'s Service tab.' },
-          { title: 'Linked Service Ticket', body: 'Leave <strong>Also create linked Service Ticket</strong> checked if the van needs repair or must be placed Out of Service. Only one consolidated Accident email alert is sent.' }
-        ]
-      },
-      'shift-history': {
-        title: '📊 Reports & Exports Help',
-        cards: [
-          { title: 'Active Dispatch (Oppenheimer)', body: 'Use the <strong>📋 Active Dispatch</strong> tab to copy live dispatched drivers and today\'s call-offs as CSV or JSON for Oppenheimer.' },
-          { title: 'Day vs. Driver History', body: 'Use <strong>Day / Shift History</strong> to see all 3 shifts side-by-side, or switch to <strong>Driver History</strong> to audit one employee over 30/90 days or All Time, then export CSV or print PDF.' }
-        ]
-      },
-      'settings': {
-        title: '⚙️ Enterprise Settings Help',
-        cards: [
-          { title: 'Access Control & Audit Trail', body: 'Protected by Google Workspace Sheet Editor detection or the optional <strong>Settings Admin PIN</strong>. Every change is logged to <code>Audit_Log</code>.' },
-          { title: 'Dropdown Lists', body: 'Enter one item per line. Format Dispatchers as <code>Full Name | Title</code> (e.g. <code>Jane Doe | OS</code>). Updating Digest Hour or Timezone automatically updates the daily email schedule.' }
-        ]
+      lists: {
+        dispatchers: parseLines('cfg-list-dispatchers'),
+        zones: parseLines('cfg-list-zones'),
+        dispatchFocusOptions: parseLines('cfg-list-focus'),
+        issueCategories: parseLines('cfg-list-issues'),
+        rentalAgencies: parseLines('cfg-list-agencies'),
+        vehicleTypes: parseLines('cfg-list-vtypes'),
+        roleOptions: parseLines('cfg-list-roles')
       }
     };
 
-    function openHelpModal(topic = 'dashboard') {
-      const dashCtrl = document.getElementById('help-dashboard-controls');
-      const fullBtn = document.getElementById('help-full-sop-btn');
-      const titleEl = document.getElementById('help-title');
-      const bodyEl = document.getElementById('help-body');
+    if (payload.kv.Settings_Admin_PIN) verifiedSettingsPin = payload.kv.Settings_Admin_PIN;
+    closeCurrentModal();
+    setWorking(true, 'Saving settings...');
+    google.script.run
+      .withSuccessHandler((res) => {
+        loadData();
+        showAppAlert(
+          `Settings saved (${res.changesCount || 0} change(s) logged to Audit_Log).`,
+          '✅ Settings Updated',
+          'info'
+        );
+      })
+      .withFailureHandler((err) => {
+        setWorking(false);
+        showAppAlert('Error saving settings: ' + err.message);
+      })
+      .saveEnterpriseSettings(payload);
+  }
 
-      if (topic === 'dashboard') {
-        titleEl.innerText = '📘 VEO Dispatch — System Guide & SOP';
-        dashCtrl.style.display = 'block';
-        fullBtn.style.display = 'none';
-        document.getElementById('help-search').value = '';
-        setHelpRole(activeHelpRole || 'dispatcher');
-      } else {
-        const info = CONTEXT_HELP_TOPICS[topic] || { title: '❓ Help', cards: [{ title: 'Overview', body: 'Use the Full System Guide for complete instructions.' }] };
-        titleEl.innerText = info.title;
-        dashCtrl.style.display = 'none';
-        fullBtn.style.display = 'inline-block';
-        bodyEl.innerHTML = info.cards.map(c => `<div class="help-card"><h4>${c.title}</h4><p style="margin:0;">${c.body}</p></div>`).join('');
-      }
-      const dlg = document.getElementById('help-modal');
-      if (!dlg.open) openStackModal('help-modal');
-    }
-
-    function setHelpRole(role) {
-      activeHelpRole = role;
-      ['dispatcher', 'fleet', 'admin'].forEach(r => {
-        const btn = document.getElementById('help-tab-' + r);
-        if (btn) btn.classList.toggle('active', r === role);
-      });
-      renderDashboardHelp();
-    }
-
-    function renderDashboardHelp() {
-      const q = (document.getElementById('help-search')?.value || '').trim().toLowerCase();
-      const bodyEl = document.getElementById('help-body');
-      let items = [];
-      if (q) {
-        const roleLabels = { dispatcher: '🚀 Dispatcher', fleet: '🔧 Fleet Manager', admin: '🛡️ Ops Manager / Admin' };
-        Object.keys(DASHBOARD_SOP_SECTIONS).forEach(r => {
-          DASHBOARD_SOP_SECTIONS[r].forEach(sec => {
-            if (sec.title.toLowerCase().includes(q) || sec.body.toLowerCase().includes(q)) items.push({ ...sec, badge: roleLabels[r] });
+  function runScheduledAlertsNow() {
+    showAppConfirm(
+      'Send all currently saved & enabled Scheduled Fleet Reports (PM, Cleaning, Expirations, Idle Rentals) right now and refresh _HQ_Snapshot?\n\n(Save your settings first if you just edited recipients or cadences.)',
+      () => {
+        setWorking(true, 'Sending scheduled fleet alerts...');
+        google.script.run
+          .withSuccessHandler((res) => {
+            setWorking(false);
+            showAppAlert(
+              `Scheduled fleet run complete: ${res.emailsSent || 0} email(s) sent.${res.snapshotUpdated ? ' _HQ_Snapshot refreshed.' : ''}`,
+              '📨 Scheduled Alerts Sent',
+              'info'
+            );
+          })
+          .withFailureHandler((err) => {
+            setWorking(false);
+            showAppAlert('Error running scheduled alerts: ' + err.message);
+          })
+          .triggerScheduledReportsNow({
+            adminPin: verifiedSettingsPin,
+            triggeredBy: getActiveDispatcherLabel() || 'Admin'
           });
+      },
+      '📨 Run Scheduled Alerts Now',
+      'Send Now'
+    );
+  }
+
+  // --- CONTEXTUAL HELP & 3-PERSPECTIVE DASHBOARD SOP ---
+  let activeHelpRole = 'dispatcher';
+
+  const DASHBOARD_SOP_SECTIONS = {
+    dispatcher: [
+      {
+        title: '1. Sitting Down at the Desk (On Desk Selector)',
+        body: 'Always select your name in the topbar <strong>On Desk</strong> dropdown before dispatching, editing shifts, or closing tickets. Your name stamps all dispatches, shift progressions, and audit logs.'
+      },
+      {
+        title: '2. Staging a Shift (The Bullpen)',
+        body: 'Click <strong>🚀 Staging</strong> to open the split fleet + bullpen workspace. Click <strong>➕ Stage Shift</strong> to check in incoming techs, pre-assign their zone(s), and see live <strong>Solo vs. Double-Up</strong> van math.'
+      },
+      {
+        title: '3. Dispatching a Vehicle',
+        body: 'Drag a tech from the Bullpen onto any Ready van (or click a Ready van card). Enter Co-Driver (if any), Role (Technician/Rover), E-Key, Zone(s), Shift Focus, Battery Out, and the <strong>Shift Baseline</strong> snapshot.'
+      },
+      {
+        title: '4. Mid-Shift Edits & Progression',
+        body: 'Click any Dispatched van → <strong>✏️ Edit Shift</strong> to change zones, focus, or co-driver. Primary Driver is locked—if a new primary driver takes the van, end the shift first. Every mid-shift change is automatically logged in <strong>Shift Progression</strong>.'
+      },
+      {
+        title: '5. Ending a Shift & Safety Confirmation',
+        body: 'Click <strong>🛑 End Shift</strong>, enter Batteries In, E-Key return, and check Tools/Clean. Check <strong>Report a Van Issue</strong> if damage occurred. Confirm the <strong>Safe Operation & Loading</strong> popup to return the van to Ready.'
+      },
+      {
+        title: '6. Zone Coverage & Reports',
+        body: 'Click the <strong>📍 Zones</strong> KPI pill for a 1-second table of who is in each zone and which standard zones are open. Use <strong>📊 Reports</strong> for Oppenheimer CSV/JSON exports and Shift History.'
+      }
+    ],
+    fleet: [
+      {
+        title: '1. Monitoring Fleet Health',
+        body: "The <strong>❤️ Health</strong> pill scores every active van from 100 pts, subtracting each open minor ticket's Impact Weight (default 10) and scoring OOS vans at 0. Green ≥ 80%, Yellow 60–79%, Red < 60%."
+      },
+      {
+        title: '2. Logging Maintenance & Progress Notes',
+        body: "Open any van's <strong>Service</strong> tab (or use <strong>🚐 Fleet → 🔧 Log Service</strong>). Choose Category, Weight, Issue, and OOS status. While a ticket stays open, use <strong>💬 Add Note</strong> to log shop appointments or parts updates."
+      },
+      {
+        title: '3. Reporting Vehicle Accidents',
+        body: "Use the red <strong>🚨 Accident</strong> button in Fleet Hub or on a van's Service tab. Capture the driver, police/incident report #, and damage location. Optionally auto-create a linked Service Ticket and trigger safety/HR emails."
+      },
+      {
+        title: '4. Routine Oil & Tire Tracking',
+        body: "Use the <strong>🛢️ Log</strong> and <strong>🛞 Log</strong> buttons on a van's Service tab to keep Last Oil Date/Miles and Last Tires Date current."
+      },
+      {
+        title: '5. Retiring & Reactivating Vehicles',
+        body: 'Retiring a van requires completing all 4 checklist items (Samsara, Assets, Fleet Ops Notified, Cleaned) plus a reason. To bring a retired van back, open <strong>🚐 Fleet</strong>, check <strong>Show Retired</strong>, and verify all pre-filled specs before returning it to Warehouse.'
+      }
+    ],
+    admin: [
+      {
+        title: '1. Managing Roster, Restrictions & Deactivations',
+        body: 'Open <strong>👥 Roster</strong> to add techs, update Drive Test/Coast/EVGo certifications, log Samsara violations, or place/lift Driving Restrictions (Co-Driver Only) with a full ledger. Use <strong>🚫 Deactivate / Terminate</strong> to remove former employees while preserving historical shift records.'
+      },
+      {
+        title: '2. Configuring Market Settings & Lists',
+        body: 'Click <strong>⚙️</strong> in the topbar to update Market ID, Timezone, Shift Windows, Health Thresholds, Notification Emails/Modes, and dropdown lists (Dispatchers, Zones, Focus, Issue Categories, Agencies, Types, Roles).'
+      },
+      {
+        title: '3. Automated Email Notifications',
+        body: 'In Settings → <strong>Health & Alerts</strong>, configure Service, Fleet, and Accident notifications to <em>Immediate</em>, <em>Digest</em>, <em>Both</em>, or <em>Off</em> with separate recipient lists per department.'
+      },
+      {
+        title: '4. Auditing & Shift History Reports',
+        body: "Open <strong>📊 Reports</strong> in the topbar to export Active Dispatch for Oppenheimer, view all 3 shifts side-by-side, or inspect a single driver's history, then export to CSV or print to PDF. All admin changes are logged to <code>Audit_Log</code>."
+      }
+    ]
+  };
+
+  const CONTEXT_HELP_TOPICS = {
+    staging: {
+      title: '🚀 Staging & Bullpen Help',
+      cards: [
+        {
+          title: 'Staging Techs',
+          body: 'Click <strong>➕ Stage Shift</strong> to select incoming techs for the upcoming shift. They appear in the bottom Bullpen track sorted with active techs first and call-offs at the end.'
+        },
+        {
+          title: 'Assigning to Vans',
+          body: '<strong>Desktop:</strong> Drag a tech card onto any van. <strong>Mobile/Touch:</strong> Tap a tech card → <strong>🚀 Assign to Van</strong>, then tap a van. Dropping onto an already-dispatched van lets you add them as a Co-Driver or End Shift & Re-Issue.'
+        },
+        {
+          title: 'Call-Offs & Pre-Assigned Zones',
+          body: 'Click any tech in the Bullpen to pre-assign zones, mark them Sick/NCNS (logged to <code>Attendance_Log</code> for today only), or revert a call-off if they arrive.'
+        }
+      ]
+    },
+    'van-modal': {
+      title: '🚐 Vehicle 360 Modal Help',
+      cards: [
+        {
+          title: 'Dispatch Tab',
+          body: 'Shows the New Dispatch form when Ready, or the full Active Shift card (Driver, Zone, Shift Baseline, Dispatched By, and Shift Progression) when Dispatched.'
+        },
+        {
+          title: 'Driver & Specs Tabs',
+          body: 'Quickly inspect driver certifications/restrictions and full vehicle specs (VIN, Plate, Samsara link, Coast status) with one-click Edit buttons.'
+        },
+        {
+          title: 'Service Tab',
+          body: 'Log Oil/Tires, add progress notes to open tickets, report Accidents, close resolved tickets, or Retire/Reactivate the vehicle.'
+        }
+      ]
+    },
+    'edit-dispatch': {
+      title: '✏️ Edit Active Shift Help',
+      cards: [
+        {
+          title: 'Primary Driver Locked',
+          body: 'Primary Driver cannot be changed mid-shift to preserve accountability. If a different primary driver takes the van, end the current shift first.'
+        },
+        {
+          title: 'Shift Progression Tracking',
+          body: "Every change to Zone(s), Shift Focus, Co-Driver, Role, or Battery Out is automatically timestamped and appended to the shift's <strong>Shift Progression</strong> log."
+        },
+        {
+          title: 'Shift Baseline',
+          body: 'Records the starting counts (Damaged, Error, IoT Batt, Idle, Low Batt, Offline, Retrieval, Ticket) for the assigned zone(s) at the start of the shift.'
+        }
+      ]
+    },
+    'end-shift': {
+      title: '🛑 End Shift Help',
+      cards: [
+        {
+          title: 'Check-In Verification',
+          body: 'Enter Batteries In, E-Key return status, and verify Tools/Tool Bag and Van Cleanliness. If Require Battery Match is enabled and counts differ, a Check-In Note is required.'
+        },
+        {
+          title: 'Report a Van Issue',
+          body: 'Check <strong>Report a Van Issue after Check-In</strong> to immediately launch the Maintenance modal for this van once the shift closes.'
+        },
+        {
+          title: 'Safety Confirmation',
+          body: 'Clicking Complete Shift opens a final <strong>Safe Operation & Loading</strong> confirmation step before returning the van to Warehouse (Ready).'
+        }
+      ]
+    },
+    'tech-roster': {
+      title: '👥 Tech Roster Hub Help',
+      cards: [
+        {
+          title: 'Active vs. Inactive Techs',
+          body: 'Only active techs are shown by default. Check <strong>Show Inactive</strong> to view deactivated/terminated employees.'
+        },
+        {
+          title: 'Adding & Editing',
+          body: "Click any tech card to update schedule, certifications, Driving Restrictions, Samsara violations, today's attendance, or to deactivate them."
+        }
+      ]
+    },
+    'tech-edit': {
+      title: '⚙️ Add / Edit Tech Profile Help',
+      cards: [
+        {
+          title: 'Certifications & Flags',
+          body: 'Drive Test, Coast, EVGo, Go-Fast, and Trainer checkboxes control the badges shown in Staging and Driver Search.'
+        },
+        {
+          title: 'Restrictions & Samsara',
+          body: 'Use <strong>Manage Driving Restriction</strong> to place a Co-Driver Only hold with a required reason and permanent history ledger.'
+        },
+        {
+          title: 'Deactivate / Terminate',
+          body: 'Removes the tech from active rosters, Bullpen, and driver pickers while keeping all past shifts intact in Shift History.'
+        }
+      ]
+    },
+    'fleet-view': {
+      title: '🚐 Fleet Command View Help',
+      cards: [
+        {
+          title: 'Asset Health, Utilization & PM',
+          body: 'Filter your entire fleet by Status, Powertrain (EV/ICE/Hybrid), Ownership (Owned/Leased/Rental), or PM Status. Change the time window (7/30/60/90d) to spot idle rentals (&lt;30% use) and repeat-issue vehicles (≥3 tickets in 90d).'
+        },
+        {
+          title: 'Quick Actions',
+          body: 'Click any row to open its full Vehicle 360 modal, or click <strong>⚙️ Manage</strong> for Edit, Service, Accident, or Retire/Un-Retire. Toggle <strong>Show Retired</strong> to reactivate retired units.'
+        }
+      ]
+    },
+    'fleet-hub': {
+      title: '🚐 Fleet Roster Hub Help',
+      cards: [
+        {
+          title: 'Quick Actions',
+          body: 'View live <strong>❤️ Fleet Health</strong>, toggle <strong>Show Retired</strong> to reactivate retired units, log Service or Accidents directly from the toolbar, or click any vehicle tile for options.'
+        }
+      ]
+    },
+    'van-add': {
+      title: '➕ Add New Van Help',
+      cards: [
+        {
+          title: 'Required Fields',
+          body: 'Van Name, Van ID (Rental/Fleet ID), and License Plate are required. Adding a van immediately places it in Warehouse (Ready) and triggers Fleet notifications if enabled.'
+        }
+      ]
+    },
+    'van-edit': {
+      title: '✏️ Edit Vehicle Specs Help',
+      cards: [
+        {
+          title: 'Updating Specifications',
+          body: 'Van ID is read-only to preserve historical links. All field edits are automatically diffed and recorded in <code>Audit_Log</code>.'
+        }
+      ]
+    },
+    'retire-van': {
+      title: '🛑 Retire Vehicle Help',
+      cards: [
+        {
+          title: 'Mandatory Checklist',
+          body: 'All 4 items (<strong>Samsara Removed</strong>, <strong>Assets Removed</strong>, <strong>Fleet Ops Notified</strong>, and <strong>Cleaned</strong>) plus a Reason must be completed before retiring a van.'
+        },
+        {
+          title: 'Reversing Later',
+          body: 'Retired vans can be viewed via <strong>🚐 Fleet → Show Retired</strong> and brought back into service after verifying all specs.'
+        }
+      ]
+    },
+    'log-service': {
+      title: '📝 Log Maintenance Help',
+      cards: [
+        {
+          title: 'Issue & Impact Weight',
+          body: "Enter a short <strong>Issue</strong> label and an <strong>Impact Weight</strong> (default 10). Minor tickets subtract their weight from the van's 100-pt Fleet Health score; OOS tickets drop the van to 0 pts and pull it off the active board."
+        },
+        {
+          title: 'Progress Notes',
+          body: "After submitting, open the van's Service tab anytime to append timestamped progress updates while awaiting parts or shop appointments."
+        }
+      ]
+    },
+    'log-accident': {
+      title: '🚨 Report Accident Help',
+      cards: [
+        {
+          title: 'Dedicated Accident Ledger',
+          body: "Logs the event to <code>Accidents_Log</code> with Driver, Police/Incident Report #, and Damage Location, visible on the van's Service tab."
+        },
+        {
+          title: 'Linked Service Ticket',
+          body: 'Leave <strong>Also create linked Service Ticket</strong> checked if the van needs repair or must be placed Out of Service. Only one consolidated Accident email alert is sent.'
+        }
+      ]
+    },
+    'shift-history': {
+      title: '📊 Reports & Exports Help',
+      cards: [
+        {
+          title: 'Active Dispatch (Oppenheimer)',
+          body: "Use the <strong>📋 Active Dispatch</strong> tab to copy live dispatched drivers and today's call-offs as CSV or JSON for Oppenheimer."
+        },
+        {
+          title: 'Day vs. Driver History',
+          body: 'Use <strong>Day / Shift History</strong> to see all 3 shifts side-by-side, or switch to <strong>Driver History</strong> to audit one employee over 30/90 days or All Time, then export CSV or print PDF.'
+        }
+      ]
+    },
+    settings: {
+      title: '⚙️ Enterprise Settings Help',
+      cards: [
+        {
+          title: 'Access Control & Audit Trail',
+          body: 'Protected by Google Workspace Sheet Editor detection or the optional <strong>Settings Admin PIN</strong>. Every change is logged to <code>Audit_Log</code>.'
+        },
+        {
+          title: 'Dropdown Lists',
+          body: 'Enter one item per line. Format Dispatchers as <code>Full Name | Title</code> (e.g. <code>Jane Doe | OS</code>). Updating Digest Hour or Timezone automatically updates the daily email schedule.'
+        }
+      ]
+    }
+  };
+
+  function openHelpModal(topic = 'dashboard') {
+    const dashCtrl = document.getElementById('help-dashboard-controls');
+    const fullBtn = document.getElementById('help-full-sop-btn');
+    const titleEl = document.getElementById('help-title');
+    const bodyEl = document.getElementById('help-body');
+
+    if (topic === 'dashboard') {
+      titleEl.innerText = '📘 VEO Dispatch — System Guide & SOP';
+      dashCtrl.style.display = 'block';
+      fullBtn.style.display = 'none';
+      document.getElementById('help-search').value = '';
+      setHelpRole(activeHelpRole || 'dispatcher');
+    } else {
+      const info = CONTEXT_HELP_TOPICS[topic] || {
+        title: '❓ Help',
+        cards: [{ title: 'Overview', body: 'Use the Full System Guide for complete instructions.' }]
+      };
+      titleEl.innerText = info.title;
+      dashCtrl.style.display = 'none';
+      fullBtn.style.display = 'inline-block';
+      bodyEl.innerHTML = info.cards
+        .map((c) => `<div class="help-card"><h4>${c.title}</h4><p style="margin:0;">${c.body}</p></div>`)
+        .join('');
+    }
+    const dlg = document.getElementById('help-modal');
+    if (!dlg.open) openStackModal('help-modal');
+  }
+
+  function setHelpRole(role) {
+    activeHelpRole = role;
+    ['dispatcher', 'fleet', 'admin'].forEach((r) => {
+      const btn = document.getElementById('help-tab-' + r);
+      if (btn) btn.classList.toggle('active', r === role);
+    });
+    renderDashboardHelp();
+  }
+
+  function renderDashboardHelp() {
+    const q = (document.getElementById('help-search')?.value || '').trim().toLowerCase();
+    const bodyEl = document.getElementById('help-body');
+    let items = [];
+    if (q) {
+      const roleLabels = { dispatcher: '🚀 Dispatcher', fleet: '🔧 Fleet Manager', admin: '🛡️ Ops Manager / Admin' };
+      Object.keys(DASHBOARD_SOP_SECTIONS).forEach((r) => {
+        DASHBOARD_SOP_SECTIONS[r].forEach((sec) => {
+          if (sec.title.toLowerCase().includes(q) || sec.body.toLowerCase().includes(q))
+            items.push({ ...sec, badge: roleLabels[r] });
         });
-      } else {
-        items = DASHBOARD_SOP_SECTIONS[activeHelpRole] || [];
-      }
-      if (items.length === 0) {
-        bodyEl.innerHTML = `<div style="padding:24px; text-align:center; color:var(--text-muted); font-style:italic;">No help topics matched "${q}".</div>`;
-        return;
-      }
-      bodyEl.innerHTML = items.map(sec => `
+      });
+    } else {
+      items = DASHBOARD_SOP_SECTIONS[activeHelpRole] || [];
+    }
+    if (items.length === 0) {
+      bodyEl.innerHTML = `<div style="padding:24px; text-align:center; color:var(--text-muted); font-style:italic;">No help topics matched "${q}".</div>`;
+      return;
+    }
+    bodyEl.innerHTML = items
+      .map(
+        (sec) => `
         <div class="help-card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
             <h4 style="margin:0;">${sec.title}</h4>
@@ -915,6 +1406,8 @@
           </div>
           <p style="margin:0;">${sec.body}</p>
         </div>
-      `).join('');
-    }
+      `
+      )
+      .join('');
+  }
 </script>

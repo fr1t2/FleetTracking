@@ -1,4 +1,4 @@
-name: Test & Deploy VEO Dispatch to Markets
+name: Quality Gate & Deploy VEO Dispatch to Markets
 
 on:
   push:
@@ -8,6 +8,9 @@ on:
       - 'tests/**'
       - 'package.json'
       - 'jest.config.js'
+      - '.eslintrc.json'
+      - '.prettierrc.json'
+      - 'cspell.json'
   workflow_dispatch:
     inputs:
       target_env:
@@ -26,7 +29,7 @@ on:
 
 jobs:
   test:
-    name: Integration Tests (98% Coverage Gate)
+    name: Lint, Spellcheck, Format & Integration Tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -41,7 +44,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run Integration Tests & Coverage Gate
+      - name: ESLint (Apps Script & UI HTML Scripts)
+        run: npm run lint
+
+      - name: CSpell (Spelling & Typos)
+        run: npm run spellcheck
+
+      - name: Prettier (Code Formatting Check)
+        run: npm run format:check
+
+      - name: Jest Integration Tests & Coverage Gate
         run: npm run test:ci
 
   deploy:

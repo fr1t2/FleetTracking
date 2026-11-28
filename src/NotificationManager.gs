@@ -18,7 +18,7 @@ function getNotificationConfig_() {
 
   const str = (k, def = '') => {
     const v = map[k];
-    return (v !== undefined && v !== null && String(v).trim() !== '') ? String(v).trim() : def;
+    return v !== undefined && v !== null && String(v).trim() !== '' ? String(v).trim() : def;
   };
   const num = (k, def) => {
     const n = parseFloat(map[k]);
@@ -38,10 +38,26 @@ function getNotificationConfig_() {
     accidentEmails: str('Notify_Accident_Emails', ''),
     digestHour: Math.max(0, Math.min(23, Math.floor(num('Notify_Digest_Hour', 7)))),
     scheduled: {
-      pm:     { cadence: str('Sched_PM_Cadence', 'Off').toLowerCase(),     day: str('Sched_PM_Day', 'Monday'),     emails: str('Sched_PM_Emails', '') },
-      clean:  { cadence: str('Sched_Clean_Cadence', 'Off').toLowerCase(),  day: str('Sched_Clean_Day', 'Monday'),  emails: str('Sched_Clean_Emails', '') },
-      expiry: { cadence: str('Sched_Expiry_Cadence', 'Off').toLowerCase(), day: str('Sched_Expiry_Day', 'Monday'), emails: str('Sched_Expiry_Emails', '') },
-      idle:   { cadence: str('Sched_Idle_Cadence', 'Off').toLowerCase(),   day: str('Sched_Idle_Day', 'Monday'),   emails: str('Sched_Idle_Emails', '') },
+      pm: {
+        cadence: str('Sched_PM_Cadence', 'Off').toLowerCase(),
+        day: str('Sched_PM_Day', 'Monday'),
+        emails: str('Sched_PM_Emails', '')
+      },
+      clean: {
+        cadence: str('Sched_Clean_Cadence', 'Off').toLowerCase(),
+        day: str('Sched_Clean_Day', 'Monday'),
+        emails: str('Sched_Clean_Emails', '')
+      },
+      expiry: {
+        cadence: str('Sched_Expiry_Cadence', 'Off').toLowerCase(),
+        day: str('Sched_Expiry_Day', 'Monday'),
+        emails: str('Sched_Expiry_Emails', '')
+      },
+      idle: {
+        cadence: str('Sched_Idle_Cadence', 'Off').toLowerCase(),
+        day: str('Sched_Idle_Day', 'Monday'),
+        emails: str('Sched_Idle_Emails', '')
+      },
       hqAutoSnapshot: str('HQ_Auto_Snapshot', 'TRUE').toLowerCase() !== 'false'
     }
   };
@@ -50,15 +66,24 @@ function getNotificationConfig_() {
 function parseEmailList_(raw) {
   return String(raw || '')
     .split(/[;,]/)
-    .map(e => e.trim())
-    .filter(e => e && e.includes('@'));
+    .map((e) => e.trim())
+    .filter((e) => e && e.includes('@'));
 }
 
 function shouldRunSchedule_(cadence, targetDay, todayWeekday) {
-  const c = String(cadence || 'off').trim().toLowerCase();
+  const c = String(cadence || 'off')
+    .trim()
+    .toLowerCase();
   if (c === 'daily') return true;
   if (c === 'weekly') {
-    return String(targetDay || 'monday').trim().toLowerCase() === String(todayWeekday || '').trim().toLowerCase();
+    return (
+      String(targetDay || 'monday')
+        .trim()
+        .toLowerCase() ===
+      String(todayWeekday || '')
+        .trim()
+        .toLowerCase()
+    );
   }
   return false;
 }
@@ -120,8 +145,8 @@ function notifyServiceEvent(data, incidentId) {
 
 function notifyFleetEvent(eventType, data) {
   const labels = {
-    ADDED:       { icon: '➕', title: 'New Vehicle Added', color: '#34C759' },
-    RETIRED:     { icon: '🛑', title: 'Vehicle Retired', color: '#FF3B30' },
+    ADDED: { icon: '➕', title: 'New Vehicle Added', color: '#34C759' },
+    RETIRED: { icon: '🛑', title: 'Vehicle Retired', color: '#FF3B30' },
     REACTIVATED: { icon: '🔄', title: 'Vehicle Returned to Service', color: '#00B8CC' }
   };
   const meta = labels[eventType] || { icon: '🚐', title: 'Fleet Update', color: '#00B8CC' };
@@ -159,7 +184,7 @@ function notifyAccidentEvent(data, accidentId, linkedTicketId) {
         <p style="margin:0 0 8px;"><strong>Report Filed:</strong> ${data.reportFiled || 'No'}${data.reportNumber ? ' (#' + data.reportNumber + ')' : ''}</p>
         <p style="margin:0 0 8px;"><strong>Damage Location:</strong> ${data.damageLocation || '—'}</p>
         <p style="margin:0 0 8px;"><strong>Details:</strong> ${data.description || '—'}</p>
-        <p style="margin:0 0 8px;"><strong>Status Impact:</strong> ${data.isOos ? 'Marked OUT OF SERVICE' : (linkedTicketId ? 'Linked Service Ticket (' + linkedTicketId + ')' : 'Logged Only')}</p>
+        <p style="margin:0 0 8px;"><strong>Status Impact:</strong> ${data.isOos ? 'Marked OUT OF SERVICE' : linkedTicketId ? 'Linked Service Ticket (' + linkedTicketId + ')' : 'Logged Only'}</p>
         <p style="margin:12px 0 0; font-size:12px; color:#5f6368;">Logged by: ${data.loggedBy || 'System'}</p>
       </div>
     </div>`;
@@ -206,11 +231,9 @@ function sendScheduledFleetReports(options) {
 
   const recipientMap = {};
   const register = (rule, sectionKey) => {
-    const due = forceSend
-      ? (rule.cadence !== 'off')
-      : shouldRunSchedule_(rule.cadence, rule.day, todayWeekday);
+    const due = forceSend ? rule.cadence !== 'off' : shouldRunSchedule_(rule.cadence, rule.day, todayWeekday);
     if (!due) return;
-    parseEmailList_(rule.emails).forEach(email => {
+    parseEmailList_(rule.emails).forEach((email) => {
       const k = email.toLowerCase();
       if (!recipientMap[k]) recipientMap[k] = { email, sections: new Set() };
       recipientMap[k].sections.add(sectionKey);
@@ -229,7 +252,7 @@ function sendScheduledFleetReports(options) {
 
   // 1. PM Due / Overdue (Oil for ICE + Tire Rotation)
   const pmItems = [];
-  vehicles.forEach(v => {
+  vehicles.forEach((v) => {
     const dueParts = [];
     if (v.pm.oil.status === 'Overdue' || v.pm.oil.status === 'Due Soon') {
       dueParts.push(`Oil: <strong>${v.pm.oil.status}</strong> (Due ${v.pm.oil.nextDue})`);
@@ -238,40 +261,51 @@ function sendScheduledFleetReports(options) {
       dueParts.push(`Tire Rotation: <strong>${v.pm.tireRotation.status}</strong> (Due ${v.pm.tireRotation.nextDue})`);
     }
     if (dueParts.length > 0) {
-      pmItems.push(`<li><strong>${v.cleanName} (${v.rentalId})</strong> [${v.powertrain}] — ${dueParts.join(' | ')}</li>`);
+      pmItems.push(
+        `<li><strong>${v.cleanName} (${v.rentalId})</strong> [${v.powertrain}] — ${dueParts.join(' | ')}</li>`
+      );
     }
   });
 
   // 2. Cleaning & Detailing Schedule
   const cleanItems = vehicles
-    .filter(v => ['Overdue', 'Due Soon', 'Not Logged'].includes(v.pm.cleaning.status))
-    .map(v => `<li><strong>${v.cleanName} (${v.rentalId})</strong> — Last Cleaned: ${v.pm.cleaning.lastDate} (<strong>${v.pm.cleaning.status}</strong>)</li>`);
+    .filter((v) => ['Overdue', 'Due Soon', 'Not Logged'].includes(v.pm.cleaning.status))
+    .map(
+      (v) =>
+        `<li><strong>${v.cleanName} (${v.rentalId})</strong> — Last Cleaned: ${v.pm.cleaning.lastDate} (<strong>${v.pm.cleaning.status}</strong>)</li>`
+    );
 
   // 3. Expiring Plates & Leases (<= 30 days)
   const expiryItems = [];
-  vehicles.forEach(v => {
+  vehicles.forEach((v) => {
     const expParts = [];
     if (v.plateExpiringSoon) expParts.push(`Plate expires <strong>${v.plateExpDate}</strong> (${v.plateDaysLeft}d)`);
-    if (v.contractExpiringSoon) expParts.push(`Lease/Contract ends <strong>${v.contractEndDate}</strong> (${v.contractDaysLeft}d)`);
+    if (v.contractExpiringSoon)
+      expParts.push(`Lease/Contract ends <strong>${v.contractEndDate}</strong> (${v.contractDaysLeft}d)`);
     if (expParts.length > 0) {
-      expiryItems.push(`<li><strong>${v.cleanName} (${v.rentalId})</strong> [${v.ownershipType} / ${v.agency}] — ${expParts.join(' | ')}</li>`);
+      expiryItems.push(
+        `<li><strong>${v.cleanName} (${v.rentalId})</strong> [${v.ownershipType} / ${v.agency}] — ${expParts.join(' | ')}</li>`
+      );
     }
   });
 
   // 4. Idle Rentals (<30% util) & Repeat Issues (>=3 tickets/90d)
   const idleItems = [];
-  vehicles.forEach(v => {
+  vehicles.forEach((v) => {
     const flagParts = [];
-    if (v.idleRentalFlag) flagParts.push(`Idle Rental: <strong>${v.utilizationPct}% util</strong> (${v.shiftsCount} shifts / 30d)`);
+    if (v.idleRentalFlag)
+      flagParts.push(`Idle Rental: <strong>${v.utilizationPct}% util</strong> (${v.shiftsCount} shifts / 30d)`);
     if (v.lemonFlag) flagParts.push(`Repeat Issues: <strong>${v.tickets90d} tickets in 90d</strong>`);
     if (flagParts.length > 0) {
-      idleItems.push(`<li><strong>${v.cleanName} (${v.rentalId})</strong> [${v.agency}] — ${flagParts.join(' | ')}</li>`);
+      idleItems.push(
+        `<li><strong>${v.cleanName} (${v.rentalId})</strong> [${v.agency}] — ${flagParts.join(' | ')}</li>`
+      );
     }
   });
 
   let emailsSent = 0;
 
-  recipients.forEach(rec => {
+  recipients.forEach((rec) => {
     const blocks = [];
     let actionableCount = 0;
 
@@ -346,7 +380,12 @@ function triggerScheduledReportsNow(payload) {
   const res = sendScheduledFleetReports({ forceSend: true });
   if (typeof logAudit === 'function') {
     const actor = (payload && payload.triggeredBy) || Session.getActiveUser().getEmail() || 'Admin';
-    logAudit('MANUAL_SCHEDULE_RUN', 'Notifications', 'Scheduled', `By: ${actor} | Emails Sent: ${res.emailsSent} | HQ Snapshot: ${res.snapshotUpdated}`);
+    logAudit(
+      'MANUAL_SCHEDULE_RUN',
+      'Notifications',
+      'Scheduled',
+      `By: ${actor} | Emails Sent: ${res.emailsSent} | HQ Snapshot: ${res.snapshotUpdated}`
+    );
   }
   return { success: true, emailsSent: res.emailsSent, snapshotUpdated: res.snapshotUpdated };
 }
@@ -359,24 +398,24 @@ function sendDailyDigestEmail() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const cfg = getNotificationConfig_();
   const now = new Date();
-  const cutoffMs = now.getTime() - (24 * 60 * 60 * 1000);
+  const cutoffMs = now.getTime() - 24 * 60 * 60 * 1000;
   const dateLabel = Utilities.formatDate(now, cfg.timezone, 'EEE, MMM d, yyyy');
 
-  const wantService  = (cfg.serviceMode === 'digest' || cfg.serviceMode === 'both');
-  const wantFleet    = (cfg.fleetMode === 'digest' || cfg.fleetMode === 'both');
-  const wantAccident = (cfg.accidentMode === 'digest' || cfg.accidentMode === 'both');
+  const wantService = cfg.serviceMode === 'digest' || cfg.serviceMode === 'both';
+  const wantFleet = cfg.fleetMode === 'digest' || cfg.fleetMode === 'both';
+  const wantAccident = cfg.accidentMode === 'digest' || cfg.accidentMode === 'both';
 
   if (wantService || wantFleet || wantAccident) {
     const recipientMap = {};
     const register = (rawEmails, section) => {
-      parseEmailList_(rawEmails).forEach(email => {
+      parseEmailList_(rawEmails).forEach((email) => {
         const key = email.toLowerCase();
         if (!recipientMap[key]) recipientMap[key] = { email, sections: new Set() };
         recipientMap[key].sections.add(section);
       });
     };
-    if (wantService)  register(cfg.serviceEmails, 'service');
-    if (wantFleet)    register(cfg.fleetEmails, 'fleet');
+    if (wantService) register(cfg.serviceEmails, 'service');
+    if (wantFleet) register(cfg.fleetEmails, 'fleet');
     if (wantAccident) register(cfg.accidentEmails, 'accident');
 
     const recipients = Object.values(recipientMap);
@@ -388,7 +427,9 @@ function sendDailyDigestEmail() {
         for (let i = 1; i < iData.length; i++) {
           const r = iData[i];
           if (!r[0] || String(r[9] || '').trim() !== '') continue;
-          openTickets.push(`<li><strong>${r[2]} (${r[3]})</strong> [${r[13] || 'Minor'}]: ${r[4]} — ${r[7] || r[5]}</li>`);
+          openTickets.push(
+            `<li><strong>${r[2]} (${r[3]})</strong> [${r[13] || 'Minor'}]: ${r[4]} — ${r[7] || r[5]}</li>`
+          );
         }
       }
 
@@ -413,13 +454,15 @@ function sendDailyDigestEmail() {
         const accData = accSheet.getDataRange().getValues();
         for (let i = accData.length - 1; i >= 1; i--) {
           const r = accData[i];
-          const ts = r[11] instanceof Date ? r[11].getTime() : (r[1] instanceof Date ? r[1].getTime() : 0);
+          const ts = r[11] instanceof Date ? r[11].getTime() : r[1] instanceof Date ? r[1].getTime() : 0;
           if (ts < cutoffMs) continue;
-          recentAccidents.push(`<li><strong>${r[2]} (${r[3]})</strong> — Driver: ${r[4]} | Damage: ${r[7]} | Report: ${r[5]} ${r[6] || ''}</li>`);
+          recentAccidents.push(
+            `<li><strong>${r[2]} (${r[3]})</strong> — Driver: ${r[4]} | Damage: ${r[7]} | Report: ${r[5]} ${r[6] || ''}</li>`
+          );
         }
       }
 
-      recipients.forEach(rec => {
+      recipients.forEach((rec) => {
         const blocks = [];
         if (rec.sections.has('service')) {
           blocks.push(`
@@ -468,7 +511,7 @@ function sendDailyDigestEmail() {
 
 function setupDailyDigestTrigger() {
   const cfg = getNotificationConfig_();
-  ScriptApp.getProjectTriggers().forEach(t => {
+  ScriptApp.getProjectTriggers().forEach((t) => {
     if (t.getHandlerFunction() === 'sendDailyDigestEmail') {
       ScriptApp.deleteTrigger(t);
     }
@@ -488,7 +531,7 @@ function ensureDailyDigestTrigger_() {
   try {
     const props = PropertiesService.getScriptProperties();
     if (props.getProperty('DIGEST_TRIGGER_INSTALLED') === 'true') return;
-    const exists = ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'sendDailyDigestEmail');
+    const exists = ScriptApp.getProjectTriggers().some((t) => t.getHandlerFunction() === 'sendDailyDigestEmail');
     if (!exists) setupDailyDigestTrigger();
     props.setProperty('DIGEST_TRIGGER_INSTALLED', 'true');
   } catch (e) {
@@ -499,9 +542,17 @@ function ensureDailyDigestTrigger_() {
 /* istanbul ignore next */
 if (typeof module !== 'undefined') {
   module.exports = {
-    getNotificationConfig_, parseEmailList_, shouldRunSchedule_, sendImmediateAlert_,
-    notifyServiceEvent, notifyFleetEvent, notifyAccidentEvent,
-    sendScheduledFleetReports, triggerScheduledReportsNow,
-    sendDailyDigestEmail, setupDailyDigestTrigger, ensureDailyDigestTrigger_
+    getNotificationConfig_,
+    parseEmailList_,
+    shouldRunSchedule_,
+    sendImmediateAlert_,
+    notifyServiceEvent,
+    notifyFleetEvent,
+    notifyAccidentEvent,
+    sendScheduledFleetReports,
+    triggerScheduledReportsNow,
+    sendDailyDigestEmail,
+    setupDailyDigestTrigger,
+    ensureDailyDigestTrigger_
   };
 }

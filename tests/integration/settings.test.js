@@ -11,8 +11,36 @@ describe('SettingsManager.gs Integration Tests', () => {
   function baseConfigSheet(pin = '4321') {
     return {
       _Config: [
-        ['Key', 'Value', '', 'Shift Options', 'Zones', 'Issue Categories', 'Vehicle Status', 'Dispatch Focus', 'Rental Agencies', '', 'Vehicle Types', 'Dispatchers', ''],
-        ['Market_ID', 'DEN-01', '', 'First Shift', 'Zone 1A', 'Mechanical', 'Dispatched', 'Battery Swap', 'Enterprise', '', 'Van', 'James Gordon | OS', ''],
+        [
+          'Key',
+          'Value',
+          '',
+          'Shift Options',
+          'Zones',
+          'Issue Categories',
+          'Vehicle Status',
+          'Dispatch Focus',
+          'Rental Agencies',
+          '',
+          'Vehicle Types',
+          'Dispatchers',
+          ''
+        ],
+        [
+          'Market_ID',
+          'DEN-01',
+          '',
+          'First Shift',
+          'Zone 1A',
+          'Mechanical',
+          'Dispatched',
+          'Battery Swap',
+          'Enterprise',
+          '',
+          'Van',
+          'James Gordon | OS',
+          ''
+        ],
         ['Timezone', 'America/Denver'],
         ['Notify_Digest_Hour', '7'],
         ['Settings_Admin_PIN', pin],
@@ -38,7 +66,9 @@ describe('SettingsManager.gs Integration Tests', () => {
 
     // Owner lookup throwing falls back to PIN check
     const { mockSpreadsheet } = setupGasMocks(baseConfigSheet('4321'), { activeUserEmail: 'guest@example.com' });
-    mockSpreadsheet.getOwner.mockImplementationOnce(() => { throw new Error('No perm'); });
+    mockSpreadsheet.getOwner.mockImplementationOnce(() => {
+      throw new Error('No perm');
+    });
     expect(settings.verifySettingsPin('4321').authorized).toBe(true);
   });
 
@@ -47,8 +77,7 @@ describe('SettingsManager.gs Integration Tests', () => {
       activeUserEmail: 'guest@example.com'
     });
 
-    expect(() => settings.saveEnterpriseSettings({ adminPin: 'wrong', kv: {} }))
-      .toThrow(/Authorization failed/);
+    expect(() => settings.saveEnterpriseSettings({ adminPin: 'wrong', kv: {} })).toThrow(/Authorization failed/);
 
     // Save with changes + new key + blank header auto-fill + empty list clear
     const res = settings.saveEnterpriseSettings({
@@ -72,7 +101,7 @@ describe('SettingsManager.gs Integration Tests', () => {
     expect(res.changesCount).toBeGreaterThan(0);
     expect(sheets._Config.data[1][1]).toBe('DEN-02');
     expect(sheets.Audit_Log.data[1][6]).toContain("Settings_Admin_PIN: '4321' -> '****'");
-    expect(triggers.some(t => t.getHandlerFunction() === 'sendDailyDigestEmail')).toBe(true);
+    expect(triggers.some((t) => t.getHandlerFunction() === 'sendDailyDigestEmail')).toBe(true);
 
     // Save with blank PIN (preserves PIN) and zero changes -> logs "No changes"
     const resNoChange = settings.saveEnterpriseSettings({
@@ -84,7 +113,9 @@ describe('SettingsManager.gs Integration Tests', () => {
     expect(sheets.Audit_Log.data[2][6]).toContain('No changes');
 
     // Trigger failure inside saveEnterpriseSettings is caught gracefully
-    ScriptApp.newTrigger.mockImplementationOnce(() => { throw new Error('Trigger quota'); });
+    ScriptApp.newTrigger.mockImplementationOnce(() => {
+      throw new Error('Trigger quota');
+    });
     const resTz = settings.saveEnterpriseSettings({
       adminPin: '9999',
       kv: { Timezone: 'America/Chicago' }

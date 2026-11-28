@@ -20,19 +20,208 @@ describe('FleetManager.gs Integration Tests', () => {
         ['Notify_Accident_Emails', 'safety@example.com']
       ],
       Vehicles: [
-        ['Name', 'Rental ID', 'Agency', 'Model', 'VIN', 'Plate', 'Exp', 'Sam', 'Link', 'Status', 'Pickup', 'Svc', 'Zone', 'Driver', 'LastSvc', 'Notes', 'By', 'Upd', 'Addons', 'Coast', 'Type', 'Oil', 'OilMi', 'Tires', 'RetNotes'],
-        ['Van 1', 'EP001', 'Enterprise', 'Transit', 'V1', 'PLT1', new Date(Date.UTC(2027, 0, 1)), 'SAM1', '', 'Out of Service', '', '', '', '', '', '', '', '', '', 'Yes', 'Van', '', '', '', ''],
-        ['Van 2', 'EP002', 'Penske', 'Equinox', 'V2', 'PLT2', '', 'SAM2', '', 'Warehouse (Ready)', '', '', '', '', '', '', '', '', '', 'No', 'SUV', '', '', '', '']
+        [
+          'Name',
+          'Rental ID',
+          'Agency',
+          'Model',
+          'VIN',
+          'Plate',
+          'Exp',
+          'Sam',
+          'Link',
+          'Status',
+          'Pickup',
+          'Svc',
+          'Zone',
+          'Driver',
+          'LastSvc',
+          'Notes',
+          'By',
+          'Upd',
+          'Addons',
+          'Coast',
+          'Type',
+          'Oil',
+          'OilMi',
+          'Tires',
+          'RetNotes'
+        ],
+        [
+          'Van 1',
+          'EP001',
+          'Enterprise',
+          'Transit',
+          'V1',
+          'PLT1',
+          new Date(Date.UTC(2027, 0, 1)),
+          'SAM1',
+          '',
+          'Out of Service',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          'Yes',
+          'Van',
+          '',
+          '',
+          '',
+          ''
+        ],
+        [
+          'Van 2',
+          'EP002',
+          'Penske',
+          'Equinox',
+          'V2',
+          'PLT2',
+          '',
+          'SAM2',
+          '',
+          'Warehouse (Ready)',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          'No',
+          'SUV',
+          '',
+          '',
+          '',
+          ''
+        ]
       ],
       Incidents_Service: [
-        ['ID', 'Date', 'Van', 'Rental ID', 'Cat', 'Desc', 'OOS', 'Impact', 'Res', 'DateRes', 'ResBy', 'By', 'TS', 'Sev', 'Weight', 'Notes'],
-        ['INC-1', '2026-11-20', 'Van 1', 'EP001', 'Engine', 'No start', 'YES', 'Engine', '', '', '', 'owner@example.com', '', 'OOS', 100, ''],
-        ['INC-2', '2026-11-21', 'Van 1', 'EP001', 'Brakes', 'No brakes', 'YES', 'Brakes', '', '', '', 'owner@example.com', '', 'OOS', 100, '']
+        [
+          'ID',
+          'Date',
+          'Van',
+          'Rental ID',
+          'Cat',
+          'Desc',
+          'OOS',
+          'Impact',
+          'Res',
+          'DateRes',
+          'ResBy',
+          'By',
+          'TS',
+          'Sev',
+          'Weight',
+          'Notes'
+        ],
+        [
+          'INC-1',
+          '2026-11-20',
+          'Van 1',
+          'EP001',
+          'Engine',
+          'No start',
+          'YES',
+          'Engine',
+          '',
+          '',
+          '',
+          'owner@example.com',
+          '',
+          'OOS',
+          100,
+          ''
+        ],
+        [
+          'INC-2',
+          '2026-11-21',
+          'Van 1',
+          'EP001',
+          'Brakes',
+          'No brakes',
+          'YES',
+          'Brakes',
+          '',
+          '',
+          '',
+          'owner@example.com',
+          '',
+          'OOS',
+          100,
+          ''
+        ]
       ],
       Tech_Profiles: [
-        ['Name', 'Phone', 'Shift', 'Start', 'End', 'Days', 'Test', 'GF', 'Restr', 'Status', 'Notes', 'HR', 'Coast', 'EVGo', 'Trn', 'SamVio', 'Flag', 'NeedTrn', 'Staged'],
-        ['Alex', '555-0100', 'First Shift', new Date(Date.UTC(1899, 11, 30, 6, 0)), new Date(Date.UTC(1899, 11, 30, 14, 30)), 'Mon-Fri', 'Yes', 'No', 'No', 'Available', '', 'Active', 'Yes', 'No', 'No', 'No', '', 'No', '{"shift":"First Shift","status":"Active","zone":""}'],
-        ['Jordan', '555-0101', 'Second Shift', '', '', '', 'Yes', 'No', 'Yes', 'Available', '', 'Active', 'No', 'No', 'No', 'No', '', 'No', '{bad-json']
+        [
+          'Name',
+          'Phone',
+          'Shift',
+          'Start',
+          'End',
+          'Days',
+          'Test',
+          'GF',
+          'Restr',
+          'Status',
+          'Notes',
+          'HR',
+          'Coast',
+          'EVGo',
+          'Trn',
+          'SamVio',
+          'Flag',
+          'NeedTrn',
+          'Staged'
+        ],
+        [
+          'Alex',
+          '555-0100',
+          'First Shift',
+          new Date(Date.UTC(1899, 11, 30, 6, 0)),
+          new Date(Date.UTC(1899, 11, 30, 14, 30)),
+          'Mon-Fri',
+          'Yes',
+          'No',
+          'No',
+          'Available',
+          '',
+          'Active',
+          'Yes',
+          'No',
+          'No',
+          'No',
+          '',
+          'No',
+          '{"shift":"First Shift","status":"Active","zone":""}'
+        ],
+        [
+          'Jordan',
+          '555-0101',
+          'Second Shift',
+          '',
+          '',
+          '',
+          'Yes',
+          'No',
+          'Yes',
+          'Available',
+          '',
+          'Active',
+          'No',
+          'No',
+          'No',
+          'No',
+          '',
+          'No',
+          '{bad-json'
+        ]
       ],
       Audit_Log: [['Log ID', 'Timestamp', 'User', 'Action', 'Entity', 'Record ID', 'Details']]
     };
@@ -62,9 +251,14 @@ describe('FleetManager.gs Integration Tests', () => {
 
     // Log OOS on Van 2
     const svc = fleet.logNewServiceNeed({
-      rentalId: 'EP002', cleanName: 'Van 2', category: 'Brakes',
-      statusImpact: 'Brake pad worn', description: 'Needs pads', isOos: true,
-      impactWeight: 50, loggedBy: 'James Gordon (OS)'
+      rentalId: 'EP002',
+      cleanName: 'Van 2',
+      category: 'Brakes',
+      statusImpact: 'Brake pad worn',
+      description: 'Needs pads',
+      isOos: true,
+      impactWeight: 50,
+      loggedBy: 'James Gordon (OS)'
     });
     expect(svc.success).toBe(true);
     expect(sheets.Vehicles.data[2][9]).toBe('Out of Service');
@@ -72,14 +266,26 @@ describe('FleetManager.gs Integration Tests', () => {
 
     // Log Minor ticket (no OOS)
     const minor = fleet.logNewServiceNeed({
-      rentalId: 'EP001', cleanName: 'Van 1', category: 'Body',
-      statusImpact: 'Scratch', description: 'Door scratch', isOos: false
+      rentalId: 'EP001',
+      cleanName: 'Van 1',
+      category: 'Body',
+      statusImpact: 'Scratch',
+      description: 'Door scratch',
+      isOos: false
     });
     expect(minor.success).toBe(true);
 
     // Append progress notes
-    fleet.appendServiceProgressNote({ incidentId: svc.incidentId, note: 'Ordered parts', loggedBy: 'James Gordon (OS)' });
-    fleet.appendServiceProgressNote({ incidentId: svc.incidentId, note: 'Parts arrived', loggedBy: 'James Gordon (OS)' });
+    fleet.appendServiceProgressNote({
+      incidentId: svc.incidentId,
+      note: 'Ordered parts',
+      loggedBy: 'James Gordon (OS)'
+    });
+    fleet.appendServiceProgressNote({
+      incidentId: svc.incidentId,
+      note: 'Parts arrived',
+      loggedBy: 'James Gordon (OS)'
+    });
     expect(sheets.Incidents_Service.data[3][15]).toContain('Ordered parts');
 
     expect(() => fleet.appendServiceProgressNote({ incidentId: svc.incidentId, note: '   ' })).toThrow(/empty/);
@@ -96,49 +302,114 @@ describe('FleetManager.gs Integration Tests', () => {
     const { sheets, sentEmails } = setupGasMocks(baseFleetSheets());
 
     fleet.processAddVehicle({
-      vanName: 'Van 3', rentalId: 'EP003', owner: 'Penske', makeModel: 'BrightDrop',
-      plate: 'PLT3', coast: 'Yes', type: 'EV', powertrain: 'EV', ownershipType: 'Leased',
-      contractEndDate: '2028-12-31', odometer: '5000', loggedBy: 'James Gordon (OS)'
+      vanName: 'Van 3',
+      rentalId: 'EP003',
+      owner: 'Penske',
+      makeModel: 'BrightDrop',
+      plate: 'PLT3',
+      coast: 'Yes',
+      type: 'EV',
+      powertrain: 'EV',
+      ownershipType: 'Leased',
+      contractEndDate: '2028-12-31',
+      odometer: '5000',
+      loggedBy: 'James Gordon (OS)'
     });
     expect(sheets.Vehicles.data).toHaveLength(4);
 
     // Update with changes and with no changes
     fleet.updateVehicleDetails({
-      rentalId: 'EP001', vanName: 'Van 1 Updated', owner: 'Enterprise', makeModel: 'Transit',
-      vin: 'V1', licensePlate: 'PLT1', plateExpDate: '2028-01-01', samsaraSerial: 'SAM1',
-      samsaraLink: '', addons: 'Shelving', coast: 'Yes', type: 'Van', powertrain: 'Hybrid', ownershipType: 'Owned', contractEndDate: '', odometer: '22000'
+      rentalId: 'EP001',
+      vanName: 'Van 1 Updated',
+      owner: 'Enterprise',
+      makeModel: 'Transit',
+      vin: 'V1',
+      licensePlate: 'PLT1',
+      plateExpDate: '2028-01-01',
+      samsaraSerial: 'SAM1',
+      samsaraLink: '',
+      addons: 'Shelving',
+      coast: 'Yes',
+      type: 'Van',
+      powertrain: 'Hybrid',
+      ownershipType: 'Owned',
+      contractEndDate: '',
+      odometer: '22000'
     });
     fleet.updateVehicleDetails({
-      rentalId: 'EP001', vanName: 'Van 1 Updated', owner: 'Enterprise', makeModel: 'Transit',
-      vin: 'V1', licensePlate: 'PLT1', plateExpDate: '2028-01-01', samsaraSerial: 'SAM1',
-      samsaraLink: '', addons: 'Shelving', coast: 'Yes', type: 'Van'
+      rentalId: 'EP001',
+      vanName: 'Van 1 Updated',
+      owner: 'Enterprise',
+      makeModel: 'Transit',
+      vin: 'V1',
+      licensePlate: 'PLT1',
+      plateExpDate: '2028-01-01',
+      samsaraSerial: 'SAM1',
+      samsaraLink: '',
+      addons: 'Shelving',
+      coast: 'Yes',
+      type: 'Van'
     });
     expect(() => fleet.updateVehicleDetails({ rentalId: 'NOPE' })).toThrow(/not found/);
 
     fleet.logRoutineMaintenance({ type: 'oil', rentalId: 'EP003', date: '2026-11-27', miles: '12000' });
     fleet.logRoutineMaintenance({ type: 'tires', rentalId: 'EP003', date: '2026-11-27' });
     fleet.logRoutineMaintenance({ type: 'tire_rotation', rentalId: 'EP003', date: '2026-11-27', miles: '12500' });
-    fleet.logRoutineMaintenance({ type: 'cleaning', rentalId: 'EP003', date: '2026-11-27', cleanedBy: 'Alex', notes: 'Full detail' });
+    fleet.logRoutineMaintenance({
+      type: 'cleaning',
+      rentalId: 'EP003',
+      date: '2026-11-27',
+      cleanedBy: 'Alex',
+      notes: 'Full detail'
+    });
     expect(sheets.Vehicles.data[3][28]).toBe(12500);
     expect(sheets.Vehicles.data[3][29]).toBe('2026-11-27');
     expect(sheets.Vehicles.data[3][30]).toBe('2026-11-27');
     expect(sheets.Vehicles.data[3][31]).toBe('Alex');
-    expect(() => fleet.logRoutineMaintenance({ type: 'invalid', rentalId: 'EP003', date: '2026-11-27' })).toThrow(/Unsupported maintenance type/);
+    expect(() => fleet.logRoutineMaintenance({ type: 'invalid', rentalId: 'EP003', date: '2026-11-27' })).toThrow(
+      /Unsupported maintenance type/
+    );
     expect(() => fleet.logRoutineMaintenance({ type: 'oil', rentalId: 'NOPE' })).toThrow(/not found/);
 
     fleet.decommissionVehicle({
-      rentalId: 'EP003', reason: 'Lease ended', samRemoved: true,
-      assetsRemoved: true, opsNotified: true, clean: true, loggedBy: 'James Gordon (OS)'
+      rentalId: 'EP003',
+      reason: 'Lease ended',
+      samRemoved: true,
+      assetsRemoved: true,
+      opsNotified: true,
+      clean: true,
+      loggedBy: 'James Gordon (OS)'
     });
     expect(sheets.Vehicles.data[3][9]).toBe('Decommissioned');
     expect(() => fleet.decommissionVehicle({ rentalId: 'NOPE', reason: 'x' })).toThrow(/not found/);
 
     fleet.unretireVehicle({
-      rentalId: 'EP003', vanName: 'Van 3 Back', owner: 'Penske', makeModel: 'Sprinter',
-      vin: 'V3', licensePlate: 'PLT3', plateExpDate: '2028-01-01', samsaraSerial: 'S3',
-      samsaraLink: '', serviceNum: 'SV-3', addons: 'Clean', coast: 'Yes', type: 'Van',
-      lastOil: '2026-11-27', lastOilMiles: '12000', lastTires: '2026-11-27', powertrain: 'EV', ownershipType: 'Leased', contractEndDate: '2029-01-01', odometer: '13000',
-      reason: 'Lease renewed', samInstalled: true, assetsReady: true, safetyPassed: true, clean: true, loggedBy: 'James Gordon (OS)'
+      rentalId: 'EP003',
+      vanName: 'Van 3 Back',
+      owner: 'Penske',
+      makeModel: 'Sprinter',
+      vin: 'V3',
+      licensePlate: 'PLT3',
+      plateExpDate: '2028-01-01',
+      samsaraSerial: 'S3',
+      samsaraLink: '',
+      serviceNum: 'SV-3',
+      addons: 'Clean',
+      coast: 'Yes',
+      type: 'Van',
+      lastOil: '2026-11-27',
+      lastOilMiles: '12000',
+      lastTires: '2026-11-27',
+      powertrain: 'EV',
+      ownershipType: 'Leased',
+      contractEndDate: '2029-01-01',
+      odometer: '13000',
+      reason: 'Lease renewed',
+      samInstalled: true,
+      assetsReady: true,
+      safetyPassed: true,
+      clean: true,
+      loggedBy: 'James Gordon (OS)'
     });
     expect(sheets.Vehicles.data[3][9]).toBe('Warehouse (Ready)');
     expect(() => fleet.unretireVehicle({ rentalId: 'NOPE', reason: 'x' })).toThrow(/not found/);
@@ -152,10 +423,17 @@ describe('FleetManager.gs Integration Tests', () => {
   test('logAccidentReport creates Accidents_Log, linked service ticket, and handles error paths', () => {
     const { sheets, sentEmails } = setupGasMocks(baseFleetSheets());
     const res = fleet.logAccidentReport({
-      rentalId: 'EP002', cleanName: 'Van 2', driver: 'Alex',
-      reportFiled: 'Yes', reportNumber: 'PD-101', damageLocation: 'Rear door',
-      description: 'Minor dent', createServiceTicket: true, isOos: true,
-      impactWeight: 20, loggedBy: 'James Gordon (OS)'
+      rentalId: 'EP002',
+      cleanName: 'Van 2',
+      driver: 'Alex',
+      reportFiled: 'Yes',
+      reportNumber: 'PD-101',
+      damageLocation: 'Rear door',
+      description: 'Minor dent',
+      createServiceTicket: true,
+      isOos: true,
+      impactWeight: 20,
+      loggedBy: 'James Gordon (OS)'
     });
     expect(res.success).toBe(true);
     expect(res.serviceTicketId).toBeTruthy();
@@ -164,12 +442,18 @@ describe('FleetManager.gs Integration Tests', () => {
 
     // Without linked service ticket
     const res2 = fleet.logAccidentReport({
-      rentalId: 'EP001', cleanName: 'Van 1', driver: 'Jordan',
-      reportFiled: 'No', damageLocation: 'Bumper', createServiceTicket: false
+      rentalId: 'EP001',
+      cleanName: 'Van 1',
+      driver: 'Jordan',
+      reportFiled: 'No',
+      damageLocation: 'Bumper',
+      createServiceTicket: false
     });
     expect(res2.serviceTicketId).toBe('');
 
-    SpreadsheetApp.getActiveSpreadsheet.mockImplementationOnce(() => { throw new Error('Acc fail'); });
+    SpreadsheetApp.getActiveSpreadsheet.mockImplementationOnce(() => {
+      throw new Error('Acc fail');
+    });
     expect(() => fleet.logAccidentReport({ rentalId: 'EP001' })).toThrow(/Accident report failed/);
   });
 
@@ -178,13 +462,32 @@ describe('FleetManager.gs Integration Tests', () => {
 
     // Edit existing (with Date start/end) & no-change edit & create new tech
     fleet.processEditTech({
-      origName: 'Alex', name: 'Alex', phone: '555-9999', shift: 'First Shift',
-      start: '06:00', end: '14:30', workDays: 'Mon-Fri', status: 'Available',
-      hrStatus: 'Active', passedTest: true, goFast: true, coast: true, evgo: true,
-      trainer: false, restricted: false, samsaraViolation: false, notes: 'Good', flagged: '', needsTraining: false
+      origName: 'Alex',
+      name: 'Alex',
+      phone: '555-9999',
+      shift: 'First Shift',
+      start: '06:00',
+      end: '14:30',
+      workDays: 'Mon-Fri',
+      status: 'Available',
+      hrStatus: 'Active',
+      passedTest: true,
+      goFast: true,
+      coast: true,
+      evgo: true,
+      trainer: false,
+      restricted: false,
+      samsaraViolation: false,
+      notes: 'Good',
+      flagged: '',
+      needsTraining: false
     });
     fleet.processEditTech({
-      origName: '', name: 'NewTech', phone: '', shift: 'Second Shift', status: 'Available'
+      origName: '',
+      name: 'NewTech',
+      phone: '',
+      shift: 'Second Shift',
+      status: 'Available'
     });
     expect(sheets.Tech_Profiles.data).toHaveLength(4);
 
@@ -211,7 +514,12 @@ describe('FleetManager.gs Integration Tests', () => {
     expect(() => fleet.processRestrictionAction({ techName: 'Alex', action: 'bad' })).toThrow(/Invalid/);
 
     // Deactivation (with existing notes and without)
-    fleet.deactivateTech({ techName: 'Alex', hrStatus: 'Terminated', reason: 'Resigned', loggedBy: 'James Gordon (OS)' });
+    fleet.deactivateTech({
+      techName: 'Alex',
+      hrStatus: 'Terminated',
+      reason: 'Resigned',
+      loggedBy: 'James Gordon (OS)'
+    });
     fleet.deactivateTech({ techName: 'NewTech' });
     expect(sheets.Tech_Profiles.data[1][9]).toBe('Inactive');
     expect(() => fleet.deactivateTech({ techName: 'Ghost' })).toThrow(/not found/);
