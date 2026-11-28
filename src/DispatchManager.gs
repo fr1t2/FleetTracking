@@ -145,11 +145,9 @@ function processDispatchCheckout(data) {
     logAudit('DISPATCH', 'Deployment', deployId, `By: ${dispLabel} | Tech: ${data.assignedTech} | Van: ${data.rentalId}`);
     return { success: true, message: 'Van Dispatched successfully.' };
     
-  } catch (err) {  
-    // fail return  
-    return { success: false, message: 'Dispatch failed: ' + err.toString() };
+  } catch (err) {
+    throw new Error(err.message || err.toString());
   } finally {
-    // release the lock on the sheet
     lock.releaseLock();
   }
 }
@@ -498,3 +496,7 @@ function queryShiftHistory(filters) {
 }
 
 
+/* istanbul ignore next */
+if (typeof module !== 'undefined') {
+  module.exports = { processDispatchCheckout, endShift, updateDeploymentRecord, queryShiftHistory };
+}

@@ -1,10 +1,13 @@
-name: Deploy VEO Dispatch to Markets
+name: Test & Deploy VEO Dispatch to Markets
 
 on:
   push:
     branches: [dev, main]
     paths:
       - 'src/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'jest.config.js'
   workflow_dispatch:
     inputs:
       target_env:
@@ -22,7 +25,28 @@ on:
         default: 'Automated GitHub release'
 
 jobs:
+  test:
+    name: Integration Tests (98% Coverage Gate)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Integration Tests & Coverage Gate
+        run: npm run test:ci
+
   deploy:
+    name: Push & Redeploy Target Markets
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

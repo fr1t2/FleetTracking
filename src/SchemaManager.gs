@@ -241,3 +241,11 @@ function ensureConfigListColumn_(ss, colIndex, headerText, defaultItems) {
       .setValues(defaultItems.map(item => [item]));
   }
 }
+
+/* istanbul ignore next */
+if (typeof module !== 'undefined') {
+  module.exports = {
+    CURRENT_SCHEMA_VERSION, ensureSchemaUpToDate_, resetSchemaVersion,
+    ensureTab_, ensureColumnHeader_, ensureConfigKey_, ensureConfigListColumn_
+  };
+}

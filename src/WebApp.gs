@@ -515,3 +515,8 @@ function logAudit(actionType, entity, recordId, details) {
     Logger.log('Audit logger failure: ' + err.toString());
   }
 }
+
+/* istanbul ignore next */
+if (typeof module !== 'undefined') {
+  module.exports = { doGet, getDashboardState, bumpStateVersion_, getStateVersion, logAudit };
+}
