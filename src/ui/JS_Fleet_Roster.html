@@ -1034,4 +1034,172 @@
         .withFailureHandler(err => { setWorking(false); showAppAlert("Error saving maintenance: " + err.message); loadData(); })
         .logRoutineMaintenance(payload);
     }
+
+    /* --- FULL-SCREEN FLEET COMMAND VIEW --- */
+    let lastFleetViewMetrics = null;
+
+    function toggleFleetView() {
+      isFleetView = !isFleetView;
+      const btn = document.getElementById('fv-toggle-btn');
+
+      if (isFleetView) {
+        if (isCommandCenter) toggleCommandCenter();
+        document.body.classList.add('fleet-view-active');
+        if (btn) {
+          btn.innerText = '🔙 Exit Fleet';
+          btn.classList.replace('btn-outline', 'btn-primary');
+        }
+        loadFleetViewData();
+      } else {
+        document.body.classList.remove('fleet-view-active');
+        if (btn) {
+          btn.innerText = '🚐 Fleet';
+          btn.classList.replace('btn-primary', 'btn-outline');
+        }
+      }
+    }
+
+    function loadFleetViewData(silent = false) {
+      const windowDays = parseInt(document.getElementById('fv-window')?.value || '30', 10);
+      const includeRetired = !!(document.getElementById('fv-show-retired')?.checked);
+      const badge = document.getElementById('fv-window-badge');
+      if (badge) badge.innerText = `Window: ${windowDays}d`;
+
+      const container = document.getElementById('fv-table-body');
+      if (!silent && container) {
+        container.innerHTML = '<div style="padding:28px; text-align:center; color:var(--text-muted);">Loading fleet metrics...</div>';
+      }
+
+      google.script.run
+        .withSuccessHandler(metrics => {
+          lastFleetViewMetrics = metrics;
+          renderFleetViewKpis(metrics);
+          renderFleetViewTable();
+        })
+        .withFailureHandler(err => {
+          if (container) container.innerHTML = `<div style="padding:20px; color:var(--oos); font-weight:700;">Error loading fleet analytics: ${err.message}</div>`;
+        })
+        .queryFleetReport({ windowDays, includeRetired });
+    }
+
+    function renderFleetViewKpis(metrics) {
+      const strip = document.getElementById('fv-kpi-strip');
+      if (!strip || !metrics || !metrics.summary) return;
+      const s = metrics.summary;
+      const healthClass = s.fleetHealthPct >= 80 ? 'kpi-pill-ok' : (s.fleetHealthPct >= 60 ? 'kpi-pill-warn' : 'kpi-pill-danger');
+      const pmClass = s.pmOverdueCount > 0 ? 'kpi-pill-danger' : (s.pmDueSoonCount > 0 ? 'kpi-pill-warn' : 'kpi-pill-ok');
+
+      strip.innerHTML = `
+        <span class="kpi-pill">🚐 Active: ${s.activeFleet} (${s.dispatched} Out / ${s.ready} Ready / ${s.oos} OOS)</span>
+        <span class="kpi-pill kpi-pill-cyan">📈 Avg Util (${metrics.window.days}d): ${s.avgUtilizationPct}%</span>
+        <span class="kpi-pill ${healthClass}">❤️ Fleet Health: ${s.fleetHealthPct}%</span>
+        <span class="kpi-pill">🔧 Avg MTTR: ${s.avgMttrDays !== null ? s.avgMttrDays + 'd' : '—'}</span>
+        <span class="kpi-pill ${pmClass}">🗓️ PM Compliance: ${s.pmCompliancePct}%${s.pmOverdueCount > 0 ? ' (' + s.pmOverdueCount + ' Overdue)' : ''}</span>
+        ${s.idleRentalCount > 0 ? `<span class="kpi-pill kpi-pill-warn">💸 Idle Rentals: ${s.idleRentalCount}</span>` : ''}
+        ${s.expiringDocsCount > 0 ? `<span class="kpi-pill kpi-pill-danger">⏰ Expiring ≤30d: ${s.expiringDocsCount}</span>` : ''}
+        ${s.lemonCount > 0 ? `<span class="kpi-pill kpi-pill-danger">🍋 Repeat Issues: ${s.lemonCount}</span>` : ''}
+      `;
+    }
+
+    function renderFleetViewTable() {
+      const container = document.getElementById('fv-table-body');
+      if (!container || !lastFleetViewMetrics) return;
+
+      const q = (document.getElementById('fv-search')?.value || '').trim().toLowerCase();
+      const fStatus = document.getElementById('fv-filter-status')?.value || 'All';
+      const fPt = document.getElementById('fv-filter-pt')?.value || 'All';
+      const fOwn = document.getElementById('fv-filter-own')?.value || 'All';
+      const fPm = document.getElementById('fv-filter-pm')?.value || 'All';
+
+      const rows = (lastFleetViewMetrics.vehicles || []).filter(v => {
+        if (q && !(v.cleanName || '').toLowerCase().includes(q) && !(v.rentalId || '').toLowerCase().includes(q) && !(v.agency || '').toLowerCase().includes(q)) return false;
+        if (fStatus !== 'All' && v.status !== fStatus) return false;
+        if (fPt !== 'All' && (v.powertrain || 'ICE').toUpperCase() !== fPt.toUpperCase()) return false;
+        if (fOwn !== 'All' && (v.ownershipType || 'Rental').toLowerCase() !== fOwn.toLowerCase()) return false;
+        if (fPm !== 'All' && (v.pm?.overall || 'Not Logged') !== fPm) return false;
+        return true;
+      });
+
+      if (rows.length === 0) {
+        container.innerHTML = '<div style="padding:28px; text-align:center; color:var(--text-muted); font-style:italic;">No vehicles match the selected filters.</div>';
+        return;
+      }
+
+      const pmColor = (st) => st === 'Overdue' ? 'fv-flag-danger' : (st === 'Due Soon' ? 'fv-flag-warn' : (st === 'OK' ? 'fv-flag-ok' : ''));
+      const barColor = (pct) => pct >= 80 ? 'var(--ready)' : (pct >= 50 ? 'var(--warning)' : 'var(--oos)');
+
+      let html = `
+        <table class="sh-table">
+          <thead>
+            <tr>
+              <th>Vehicle &amp; Agency</th>
+              <th>Status</th>
+              <th>Powertrain / Own</th>
+              <th>Health</th>
+              <th>Utilization (${lastFleetViewMetrics.window.days}d)</th>
+              <th>PM &amp; Cleaning</th>
+              <th>Alerts &amp; Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      rows.forEach(v => {
+        const safeId = (v.rentalId || '').replace(/'/g, "\\'");
+        const dot = v.status === 'Dispatched' ? '🔵' : (v.status === 'Out of Service' ? '🔴' : (v.status === 'Decommissioned' ? '⚪' : '🟢'));
+        const ptIcon = (v.powertrain || '').toUpperCase() === 'EV' ? '⚡ EV' : ((v.powertrain || '').toUpperCase() === 'HYBRID' ? '🔋 Hybrid' : '⛽ ICE');
+        const utilColor = v.utilizationPct >= 60 ? 'var(--veo-cyan-dark)' : (v.utilizationPct >= 30 ? 'var(--warning)' : 'var(--oos)');
+
+        const flags = [];
+        if (v.idleRentalFlag) flags.push('<span class="fv-flag-pill fv-flag-warn" title="Rental used < 30% in window">💸 Idle Rental</span>');
+        if (v.lemonFlag) flags.push(`<span class="fv-flag-pill fv-flag-danger" title="${v.tickets90d} service tickets in 90 days">🍋 ${v.tickets90d} Tix/90d</span>`);
+        if (v.plateExpiringSoon) flags.push(`<span class="fv-flag-pill fv-flag-danger">⏰ Plate ${v.plateExpDate}</span>`);
+        if (v.contractExpiringSoon) flags.push(`<span class="fv-flag-pill fv-flag-warn">📄 Lease ${v.contractEndDate}</span>`);
+
+        const pmLines = [];
+        if (v.pm.oil.status !== 'N/A') pmLines.push(`Oil: <strong style="color:${v.pm.oil.status === 'Overdue' ? 'var(--oos)' : 'inherit'};">${v.pm.oil.status}</strong>`);
+        pmLines.push(`Rot: <strong style="color:${v.pm.tireRotation.status === 'Overdue' ? 'var(--oos)' : 'inherit'};">${v.pm.tireRotation.status}</strong>`);
+        pmLines.push(`Clean: <strong style="color:${v.pm.cleaning.status === 'Overdue' ? 'var(--oos)' : 'inherit'};">${v.pm.cleaning.status}</strong>`);
+
+        html += `
+          <tr style="cursor:pointer; opacity:${v.status === 'Decommissioned' ? '0.6' : '1'};" onclick="openVanModal('${safeId}')">
+            <td>
+              <div style="font-weight:800;">${dot} ${v.cleanName}</div>
+              <div style="font-size:11px; color:var(--text-muted);">${v.rentalId} • ${v.agency}${v.odometer ? ' • ' + Number(v.odometer).toLocaleString() + ' mi' : ''}</div>
+            </td>
+            <td style="white-space:nowrap;">
+              <div style="font-weight:700;">${v.status}</div>
+              ${v.status === 'Dispatched' ? `<div style="font-size:11px; color:var(--veo-cyan-dark);">${v.driver}</div>` : ''}
+            </td>
+            <td style="white-space:nowrap;">
+              <span class="fv-flag-pill fv-flag-info">${ptIcon}</span>
+              <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${v.ownershipType}${v.contractEndDate !== '—' ? ' • ' + v.contractEndDate : ''}</div>
+            </td>
+            <td style="white-space:nowrap;">
+              <div class="fv-bar-track"><div class="fv-bar-fill" style="width:${v.healthScore}%; background:${barColor(v.healthScore)};"></div></div>
+              <strong>${v.healthScore}%</strong>
+              ${v.openTickets > 0 ? `<div style="font-size:10.5px; color:var(--oos);">${v.openTickets} open ticket${v.openTickets === 1 ? '' : 's'}</div>` : ''}
+            </td>
+            <td style="white-space:nowrap;">
+              <div class="fv-bar-track"><div class="fv-bar-fill" style="width:${v.utilizationPct}%; background:${utilColor};"></div></div>
+              <strong>${v.utilizationPct}%</strong>
+              <div style="font-size:10.5px; color:var(--text-muted);">${v.shiftsCount} shift${v.shiftsCount === 1 ? '' : 's'} • ${v.activeDays}d active</div>
+            </td>
+            <td>
+              <span class="fv-flag-pill ${pmColor(v.pm.overall)}">${v.pm.overall}</span>
+              <div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">${pmLines.join(' • ')}</div>
+            </td>
+            <td onclick="event.stopPropagation();">
+              <div>${flags.join('') || '<span style="font-size:11px; color:var(--text-muted);">—</span>'}</div>
+              <div style="margin-top:4px; display:flex; gap:4px;">
+                <button type="button" class="btn btn-outline" style="padding:3px 7px; font-size:10.5px;" onclick="openFleetVanAction('${safeId}')">⚙️ Manage</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      });
+
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
 </script>

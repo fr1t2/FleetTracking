@@ -4,6 +4,7 @@
     let appDialogCallback = null;
     let stagedTechs = [];
     let isCommandCenter = false;
+    let isFleetView = false;
 
     let lastStateVersion = null;
     let isLoadingData = false;
@@ -279,6 +280,7 @@
 
             renderGrid();
             if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
+            if (isFleetView && typeof loadFleetViewData === 'function') loadFleetViewData(true);
             if (document.getElementById('tech-roster-modal')?.open) renderTechRoster();
 
             isLoadingData = false;

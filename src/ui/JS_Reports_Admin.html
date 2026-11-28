@@ -3,7 +3,10 @@
     let shiftHistoryMode = 'day';
     let lastShiftHistoryRows = [];
 
-    function openShiftReportModal(presetDriver = '') {
+    let lastFleetReportPayload = null;
+    const FLEET_REPORT_MODES = ['utilization', 'downtime', 'pm', 'assets'];
+
+    function openShiftReportModal(presetDriver = '', presetMode = '') {
         document.getElementById('sr-date').value = new Date().toISOString().split('T')[0];
         document.getElementById('sr-shift').value = 'All';
 
@@ -17,7 +20,8 @@
             if (presetDriver) driverSel.value = presetDriver;
         }
         openStackModal('shift-report-modal');
-        setShiftHistoryMode(presetDriver ? 'driver' : 'day');
+        const initialMode = presetMode || (presetDriver ? 'driver' : 'day');
+        setShiftHistoryMode(initialMode);
     }
 
     function openExportDispatchModal() {
@@ -27,13 +31,18 @@
 
     function setShiftHistoryMode(mode) {
         shiftHistoryMode = mode;
-        document.getElementById('sh-tab-export').classList.toggle('active', mode === 'export');
-        document.getElementById('sh-tab-day').classList.toggle('active', mode === 'day');
-        document.getElementById('sh-tab-driver').classList.toggle('active', mode === 'driver');
+        const isFleetMode = FLEET_REPORT_MODES.includes(mode);
+
+        ['export', 'day', 'driver', 'utilization', 'downtime', 'pm', 'assets'].forEach(m => {
+            const el = document.getElementById('sh-tab-' + m);
+            if (el) el.classList.toggle('active', m === mode);
+        });
 
         document.getElementById('sh-export-controls').style.display = (mode === 'export') ? 'flex' : 'none';
         document.getElementById('sh-day-controls').style.display = (mode === 'day') ? 'flex' : 'none';
         document.getElementById('sh-driver-controls').style.display = (mode === 'driver') ? 'flex' : 'none';
+        const fc = document.getElementById('sh-fleet-controls');
+        if (fc) fc.style.display = isFleetMode ? 'flex' : 'none';
 
         document.getElementById('sh-export-body').style.display = (mode === 'export') ? 'block' : 'none';
         document.getElementById('sr-results').style.display = (mode === 'export') ? 'none' : 'block';
@@ -41,7 +50,161 @@
         document.getElementById('sh-btn-pdf').style.display = (mode === 'export') ? 'none' : 'inline-block';
 
         if (mode === 'export') renderActiveDispatchExportTab();
+        else if (isFleetMode) fetchFleetReportData();
         else fetchShiftHistory();
+    }
+
+    function onFleetReportWindowChange() {
+        const val = document.getElementById('fr-window').value;
+        const isCustom = (val === 'custom');
+        document.getElementById('fr-start').style.display = isCustom ? 'inline-block' : 'none';
+        document.getElementById('fr-end').style.display = isCustom ? 'inline-block' : 'none';
+        if (isCustom) {
+            const today = new Date().toISOString().split('T')[0];
+            if (!document.getElementById('fr-end').value) document.getElementById('fr-end').value = today;
+            if (!document.getElementById('fr-start').value) {
+                const start = new Date(Date.now() - 29 * 86400000).toISOString().split('T')[0];
+                document.getElementById('fr-start').value = start;
+            }
+        }
+        fetchFleetReportData();
+    }
+
+    function fetchFleetReportData() {
+        const container = document.getElementById('sr-results');
+        const subtitle = document.getElementById('sh-subtitle');
+        const winSel = document.getElementById('fr-window')?.value || '30';
+        const includeRetired = !!(document.getElementById('fr-include-retired')?.checked);
+
+        const opts = { includeRetired };
+        if (winSel === 'custom') {
+            opts.startDate = document.getElementById('fr-start').value;
+            opts.endDate = document.getElementById('fr-end').value;
+        } else {
+            opts.windowDays = parseInt(winSel, 10) || 30;
+        }
+
+        subtitle.innerText = 'Calculating fleet metrics...';
+        container.innerHTML = '<div style="padding:32px; text-align:center; color:var(--text-muted);">Calculating fleet report...</div>';
+
+        google.script.run
+            .withSuccessHandler(payload => {
+                lastFleetReportPayload = payload;
+                renderFleetReport(payload, shiftHistoryMode);
+            })
+            .withFailureHandler(err => {
+                subtitle.innerText = 'Error';
+                container.innerHTML = `<div style="padding:16px; color:var(--oos); font-weight:700;">Error loading fleet report: ${err.message}</div>`;
+            })
+            .queryFleetReport(opts);
+    }
+
+    function renderFleetReport(payload, mode) {
+        const container = document.getElementById('sr-results');
+        const subtitle = document.getElementById('sh-subtitle');
+        if (!payload || !payload.vehicles) {
+            container.innerHTML = '<div style="padding:24px; text-align:center; color:var(--text-muted);">No fleet data available.</div>';
+            return;
+        }
+        const s = payload.summary;
+        const rows = payload.vehicles;
+        const winLabel = `${payload.window.startDate} to ${payload.window.endDate} (${payload.window.days}d)`;
+
+        let summaryPills = '';
+        let tableHtml = '';
+
+        if (mode === 'utilization') {
+            subtitle.innerText = `Fleet Utilization • ${winLabel}`;
+            summaryPills = `
+              <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
+                <span class="kpi-pill kpi-pill-cyan">📈 Avg Utilization: ${s.avgUtilizationPct}%</span>
+                <span class="kpi-pill">🚀 Total Shifts: ${s.totalShifts}</span>
+                <span class="kpi-pill">⏱️ Hours Out: ${s.totalHoursOut}h</span>
+                <span class="kpi-pill">🔋 Batteries Moved: ${s.totalBatteries}</span>
+                ${s.idleRentalCount > 0 ? `<span class="kpi-pill kpi-pill-warn">💸 Idle Rentals (&lt;30%): ${s.idleRentalCount}</span>` : ''}
+              </div>`;
+            tableHtml = `<table class="sh-table"><thead><tr><th>Van</th><th>Ownership / Agency</th><th>Powertrain</th><th>Shifts</th><th>Active / Idle Days</th><th>Util %</th><th>Hours Out</th><th>Batteries</th><th>Flags</th></tr></thead><tbody>` +
+              rows.map(v => `<tr>
+                <td><strong>${v.cleanName}</strong><div style="font-size:10.5px; color:var(--text-muted);">${v.rentalId}</div></td>
+                <td>${v.ownershipType}<div style="font-size:10.5px; color:var(--text-muted);">${v.agency}</div></td>
+                <td>${v.powertrain}</td>
+                <td><strong>${v.shiftsCount}</strong></td>
+                <td>${v.activeDays}d / ${v.idleDays}d</td>
+                <td><strong>${v.utilizationPct}%</strong></td>
+                <td>${v.totalHoursOut}h</td>
+                <td>${v.batteriesMoved}</td>
+                <td>${v.idleRentalFlag ? '<span class="d-badge b-fail">IDLE RENTAL</span>' : (v.utilizationPct >= 90 ? '<span class="d-badge" style="background:rgba(255,204,0,0.2); color:var(--text-main);">HIGH USE</span>' : '—')}</td>
+              </tr>`).join('') + `</tbody></table>`;
+
+        } else if (mode === 'downtime') {
+            subtitle.innerText = `Maintenance, Downtime & MTTR • ${winLabel}`;
+            const agencyHtml = (payload.mttrByAgency && payload.mttrByAgency.length > 0)
+              ? `<div style="margin-bottom:12px; padding:10px 12px; background:var(--bg-modal-head); border:1px solid var(--border-color); border-radius:8px; font-size:12px;">
+                  <strong>Avg Repair Turnaround (MTTR) by Agency:</strong> ` +
+                  payload.mttrByAgency.map(a => `<span class="kpi-pill" style="margin-left:6px;">${a.agency}: <strong>${a.avgMttrDays}d</strong> (${a.resolvedTickets} closed)</span>`).join('') +
+                `</div>` : '';
+            summaryPills = `
+              <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
+                <span class="kpi-pill">❤️ Fleet Health: ${s.fleetHealthPct}%</span>
+                <span class="kpi-pill">🔴 OOS Now: ${s.oos}</span>
+                <span class="kpi-pill">⏱️ Total OOS Downtime: ${s.totalDowntimeDays}d</span>
+                <span class="kpi-pill kpi-pill-cyan">🔧 Avg MTTR: ${s.avgMttrDays !== null ? s.avgMttrDays + 'd' : '—'}</span>
+                ${s.lemonCount > 0 ? `<span class="kpi-pill kpi-pill-danger">🍋 Repeat Offenders (≥3/90d): ${s.lemonCount}</span>` : ''}
+              </div>${agencyHtml}`;
+            tableHtml = `<table class="sh-table"><thead><tr><th>Van</th><th>Agency</th><th>Status</th><th>Health</th><th>Open / Closed Tix</th><th>90d Tix</th><th>OOS Downtime</th><th>Avg MTTR</th><th>Alert</th></tr></thead><tbody>` +
+              rows.map(v => `<tr>
+                <td><strong>${v.cleanName}</strong><div style="font-size:10.5px; color:var(--text-muted);">${v.rentalId}</div></td>
+                <td>${v.agency}</td>
+                <td>${v.status}</td>
+                <td><strong>${v.healthScore}%</strong></td>
+                <td>${v.openTickets} / ${v.closedTickets}</td>
+                <td>${v.tickets90d}</td>
+                <td>${v.downtimeDays}d</td>
+                <td>${v.mttrDays !== null ? v.mttrDays + 'd' : '—'}</td>
+                <td>${v.lemonFlag ? '<span class="d-badge b-fail">🍋 REPEAT</span>' : '—'}</td>
+              </tr>`).join('') + `</tbody></table>`;
+
+        } else if (mode === 'pm') {
+            subtitle.innerText = `PM & Cleaning Compliance • As of ${payload.window.endDate}`;
+            summaryPills = `
+              <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
+                <span class="kpi-pill kpi-pill-ok">✅ PM Compliance: ${s.pmCompliancePct}%</span>
+                <span class="kpi-pill ${s.pmOverdueCount > 0 ? 'kpi-pill-danger' : ''}">🔴 Overdue: ${s.pmOverdueCount}</span>
+                <span class="kpi-pill ${s.pmDueSoonCount > 0 ? 'kpi-pill-warn' : ''}">🟡 Due Soon: ${s.pmDueSoonCount}</span>
+              </div>`;
+            const badge = (st) => st === 'Overdue' ? '<span class="d-badge b-fail">OVERDUE</span>' : (st === 'Due Soon' ? '<span class="d-badge" style="background:rgba(255,204,0,0.25); color:var(--text-main);">DUE SOON</span>' : (st === 'OK' ? '<span class="d-badge b-pass">OK</span>' : `<span style="color:var(--text-muted);">${st}</span>`));
+            tableHtml = `<table class="sh-table"><thead><tr><th>Van</th><th>Powertrain</th><th>Odometer</th><th>Oil (ICE)</th><th>Tire Rotation</th><th>Cleaning / Detail</th><th>Overall</th></tr></thead><tbody>` +
+              rows.map(v => `<tr>
+                <td><strong>${v.cleanName}</strong><div style="font-size:10.5px; color:var(--text-muted);">${v.rentalId}</div></td>
+                <td>${v.powertrain}</td>
+                <td>${v.odometer ? Number(v.odometer).toLocaleString() : '—'}</td>
+                <td>${v.pm.oil.status === 'N/A' ? '<span style="color:var(--text-muted);">N/A (EV)</span>' : `${v.pm.oil.lastDate}<div style="font-size:10.5px;">${badge(v.pm.oil.status)}</div>`}</td>
+                <td>${v.pm.tireRotation.lastDate}<div style="font-size:10.5px;">${badge(v.pm.tireRotation.status)}</div></td>
+                <td>${v.pm.cleaning.lastDate}<div style="font-size:10.5px;">${badge(v.pm.cleaning.status)}</div></td>
+                <td>${badge(v.pm.overall)}</td>
+              </tr>`).join('') + `</tbody></table>`;
+
+        } else if (mode === 'assets') {
+            subtitle.innerText = `Asset & Lease / Compliance Ledger • ${rows.length} Vehicles`;
+            const ownSummary = Object.entries(payload.byOwnership || {}).map(([k, val]) => `<span class="kpi-pill">${k}: ${val.count}</span>`).join('');
+            summaryPills = `
+              <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
+                ${ownSummary}
+                <span class="kpi-pill ${s.expiringDocsCount > 0 ? 'kpi-pill-danger' : 'kpi-pill-ok'}">⏰ Expiring ≤30d: ${s.expiringDocsCount}</span>
+              </div>`;
+            tableHtml = `<table class="sh-table"><thead><tr><th>Van</th><th>Ownership / Agency</th><th>Powertrain / Model</th><th>Plate &amp; Exp</th><th>Contract End</th><th>Odometer</th><th>Samsara / Coast</th></tr></thead><tbody>` +
+              rows.map(v => `<tr>
+                <td><strong>${v.cleanName}</strong><div style="font-size:10.5px; color:var(--text-muted);">${v.rentalId} • ${v.status}</div></td>
+                <td><strong>${v.ownershipType}</strong><div style="font-size:10.5px; color:var(--text-muted);">${v.agency}</div></td>
+                <td>${v.powertrain}<div style="font-size:10.5px; color:var(--text-muted);">${v.makeModel || v.type}</div></td>
+                <td>${v.plate || '—'}<div style="font-size:10.5px; color:${v.plateExpiringSoon ? 'var(--oos); font-weight:800;' : 'var(--text-muted);'}">Exp: ${v.plateExpDate}</div></td>
+                <td style="color:${v.contractExpiringSoon ? 'var(--oos); font-weight:800;' : 'inherit'};">${v.contractEndDate}</td>
+                <td>${v.odometer ? Number(v.odometer).toLocaleString() : '—'}</td>
+                <td>${v.samsaraActive ? '📡✅' : '📡❌'} ${v.coastEnrolled ? '💳✅' : '💳❌'}</td>
+              </tr>`).join('') + `</tbody></table>`;
+        }
+
+        container.innerHTML = summaryPills + tableHtml;
     }
 
     function renderActiveDispatchExportTab() {
@@ -198,6 +361,34 @@
     }
 
     function exportShiftHistoryCSV() {
+        if (FLEET_REPORT_MODES.includes(shiftHistoryMode)) {
+            if (!lastFleetReportPayload || !lastFleetReportPayload.vehicles || lastFleetReportPayload.vehicles.length === 0) {
+                showAppAlert('No fleet report records to export.'); return;
+            }
+            const vRows = lastFleetReportPayload.vehicles;
+            let headers = [];
+            let dataLines = [];
+            if (shiftHistoryMode === 'utilization') {
+                headers = ['Van','Rental ID','Ownership','Agency','Powertrain','Shifts','Active Days','Idle Days','Utilization %','Hours Out','Batteries Moved','Idle Rental Flag'];
+                dataLines = vRows.map(v => [v.cleanName, v.rentalId, v.ownershipType, v.agency, v.powertrain, v.shiftsCount, v.activeDays, v.idleDays, v.utilizationPct, v.totalHoursOut, v.batteriesMoved, v.idleRentalFlag ? 'YES' : 'NO']);
+            } else if (shiftHistoryMode === 'downtime') {
+                headers = ['Van','Rental ID','Agency','Status','Health %','Open Tickets','Closed Tickets','Tickets (90d)','OOS Downtime (Days)','Avg MTTR (Days)','Repeat Issue Flag'];
+                dataLines = vRows.map(v => [v.cleanName, v.rentalId, v.agency, v.status, v.healthScore, v.openTickets, v.closedTickets, v.tickets90d, v.downtimeDays, v.mttrDays !== null ? v.mttrDays : '', v.lemonFlag ? 'YES' : 'NO']);
+            } else if (shiftHistoryMode === 'pm') {
+                headers = ['Van','Rental ID','Powertrain','Odometer','Last Oil','Oil Status','Last Tire Rotation','Tire Rot Status','Last Cleaned','Cleaning Status','Overall PM'];
+                dataLines = vRows.map(v => [v.cleanName, v.rentalId, v.powertrain, v.odometer, v.pm.oil.lastDate, v.pm.oil.status, v.pm.tireRotation.lastDate, v.pm.tireRotation.status, v.pm.cleaning.lastDate, v.pm.cleaning.status, v.pm.overall]);
+            } else {
+                headers = ['Van','Rental ID','Status','Ownership','Agency','Powertrain','Model','VIN','Plate','Plate Exp','Contract End','Odometer','Samsara Active','Coast Enrolled'];
+                dataLines = vRows.map(v => [v.cleanName, v.rentalId, v.status, v.ownershipType, v.agency, v.powertrain, v.makeModel, v.vin, v.plate, v.plateExpDate, v.contractEndDate, v.odometer, v.samsaraActive ? 'Yes' : 'No', v.coastEnrolled ? 'Yes' : 'No']);
+            }
+            const csv = [headers.join(','), ...dataLines.map(r => r.map(shEscapeCsv).join(','))].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = `VEO_Fleet_${shiftHistoryMode}_${lastFleetReportPayload.window.endDate}.csv`;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+            return;
+        }
         if (!lastShiftHistoryRows || lastShiftHistoryRows.length === 0) { showAppAlert('No shift history records to export.'); return; }
         const headers = ['Date','Shift','Status','Role','Primary Driver','Co-Driver','Van','Van ID','Zone(s)','Task Focus','Targets','Instructions / Call-Off Notes','Check-In Notes','Time Out','Time In','Dispatched By','Shift Progression','End Shift Checklist'];
         const lines = [headers.join(',')];
@@ -219,6 +410,11 @@
     }
 
     function exportShiftHistoryPDF() {
+        if (FLEET_REPORT_MODES.includes(shiftHistoryMode)) {
+            if (!lastFleetReportPayload || !lastFleetReportPayload.vehicles?.length) { showAppAlert('No fleet report records to print.'); return; }
+            window.print();
+            return;
+        }
         if (!lastShiftHistoryRows || lastShiftHistoryRows.length === 0) { showAppAlert('No shift history records to export.'); return; }
         window.print();
     }
@@ -530,6 +726,13 @@
           { title: 'Certifications & Flags', body: 'Drive Test, Coast, EVGo, Go-Fast, and Trainer checkboxes control the badges shown in Staging and Driver Search.' },
           { title: 'Restrictions & Samsara', body: 'Use <strong>Manage Driving Restriction</strong> to place a Co-Driver Only hold with a required reason and permanent history ledger.' },
           { title: 'Deactivate / Terminate', body: 'Removes the tech from active rosters, Bullpen, and driver pickers while keeping all past shifts intact in Shift History.' }
+        ]
+      },
+      'fleet-view': {
+        title: '🚐 Fleet Command View Help',
+        cards: [
+          { title: 'Asset Health, Utilization & PM', body: 'Filter your entire fleet by Status, Powertrain (EV/ICE/Hybrid), Ownership (Owned/Leased/Rental), or PM Status. Change the time window (7/30/60/90d) to spot idle rentals (&lt;30% use) and repeat-issue vehicles (≥3 tickets in 90d).' },
+          { title: 'Quick Actions', body: 'Click any row to open its full Vehicle 360 modal, or click <strong>⚙️ Manage</strong> for Edit, Service, Accident, or Retire/Un-Retire. Toggle <strong>Show Retired</strong> to reactivate retired units.' }
         ]
       },
       'fleet-hub': {

@@ -738,4 +738,87 @@
     .help-card h4 { margin: 0 0 6px 0; font-size: 13.5px; color: var(--text-main); }
     .help-card p, .help-card li { font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
     .help-card ul, .help-card ol { margin: 4px 0 0 18px; padding: 0; }
+
+    /* --- FLEET COMMAND VIEW (FULL-SCREEN WORKSPACE) --- */
+    .fleet-view-active #main-view,
+    .fleet-view-active #command-center { display: none !important; }
+    .fleet-view-active #fleet-view { display: flex !important; }
+
+    #fleet-view {
+        display: none;
+        flex-direction: column;
+        min-height: calc(100vh - 65px);
+        background: var(--bg-main);
+        padding: 16px 24px 28px 24px;
+        max-width: 1800px;
+        margin: 0 auto;
+        width: 100%;
+    }
+    .fv-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+    }
+    .fv-filters {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+        padding: 10px 12px;
+        background: var(--bg-panel);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+    }
+    .fv-filters .form-control {
+        width: auto;
+        min-width: 130px;
+        margin-bottom: 0;
+        padding: 6px 10px;
+        font-size: 12px;
+    }
+    .fv-table-shell {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        overflow-x: auto;
+        box-shadow: var(--shadow);
+    }
+    .fv-bar-track {
+        width: 82px;
+        height: 7px;
+        background: var(--border-color);
+        border-radius: 999px;
+        overflow: hidden;
+        display: inline-block;
+        vertical-align: middle;
+        margin-right: 6px;
+    }
+    .fv-bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        transition: width 0.25s ease;
+    }
+    .fv-flag-pill {
+        display: inline-block;
+        font-size: 9.5px;
+        font-weight: 800;
+        padding: 2px 6px;
+        border-radius: 4px;
+        margin-right: 4px;
+        margin-top: 3px;
+        white-space: nowrap;
+    }
+    .fv-flag-danger { background: rgba(255,59,48,0.16); color: var(--oos); border: 1px solid rgba(255,59,48,0.4); }
+    .fv-flag-warn { background: rgba(255,204,0,0.2); color: var(--text-main); border: 1px solid rgba(255,204,0,0.55); }
+    .fv-flag-ok { background: rgba(52,199,89,0.15); color: var(--ready); border: 1px solid rgba(52,199,89,0.35); }
+    .fv-flag-info { background: rgba(0,184,204,0.14); color: var(--veo-cyan-dark); border: 1px solid rgba(0,184,204,0.35); }
+
+    @media (max-width: 768px) {
+        #fleet-view { padding: 10px; }
+        .fv-filters .form-control { flex: 1 1 120px; }
+    }
 </style>

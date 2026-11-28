@@ -17,10 +17,14 @@
       </div>
 
       <div class="sh-toolbar no-print">
-        <div class="sh-mode-tabs">
+        <div class="sh-mode-tabs" style="flex-wrap:wrap;">
           <button type="button" id="sh-tab-export" class="sh-mode-btn" onclick="setShiftHistoryMode('export')" title="Export Active Dispatch For Oppenheimer">📋 Active Dispatch</button>
-          <button type="button" id="sh-tab-day" class="sh-mode-btn active" onclick="setShiftHistoryMode('day')">📅 Day / Shift History</button>
+          <button type="button" id="sh-tab-day" class="sh-mode-btn active" onclick="setShiftHistoryMode('day')">📅 Day / Shift</button>
           <button type="button" id="sh-tab-driver" class="sh-mode-btn" onclick="setShiftHistoryMode('driver')">👤 Driver History</button>
+          <button type="button" id="sh-tab-utilization" class="sh-mode-btn" onclick="setShiftHistoryMode('utilization')">📈 Utilization</button>
+          <button type="button" id="sh-tab-downtime" class="sh-mode-btn" onclick="setShiftHistoryMode('downtime')">🔧 Downtime &amp; MTTR</button>
+          <button type="button" id="sh-tab-pm" class="sh-mode-btn" onclick="setShiftHistoryMode('pm')">🗓️ PM &amp; Cleaning</button>
+          <button type="button" id="sh-tab-assets" class="sh-mode-btn" onclick="setShiftHistoryMode('assets')">📋 Assets &amp; Leases</button>
         </div>
 
         <div id="sh-export-controls" class="sh-filters" style="display:none;">
@@ -45,6 +49,20 @@
             <option value="90">Last 90 Days</option>
             <option value="0">All Time</option>
           </select>
+        </div>
+        <div id="sh-fleet-controls" class="sh-filters" style="display:none;">
+          <select id="fr-window" class="form-control" onchange="onFleetReportWindowChange()">
+            <option value="7">Last 7 Days</option>
+            <option value="30" selected>Last 30 Days</option>
+            <option value="60">Last 60 Days</option>
+            <option value="90">Last 90 Days</option>
+            <option value="custom">Custom Range...</option>
+          </select>
+          <input type="date" id="fr-start" class="form-control" style="display:none;" onchange="fetchFleetReportData()">
+          <input type="date" id="fr-end" class="form-control" style="display:none;" onchange="fetchFleetReportData()">
+          <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; font-weight:700; color:var(--text-muted); cursor:pointer;">
+            <input type="checkbox" id="fr-include-retired" onchange="fetchFleetReportData()"> Retired
+          </label>
         </div>
       </div>
 
