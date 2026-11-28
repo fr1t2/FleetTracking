@@ -502,6 +502,10 @@
     function openAddVanModal() {
       ['av_name','av_rental','av_model','av_vin','av_plate','av_plate_exp','av_samsara','av_sam_link','av_notes','av_oil_date','av_oil_miles','av_tires_date'].forEach(id => document.getElementById(id).value = '');
       document.getElementById('av_coast').value = 'No';
+      document.getElementById('av_powertrain').value = 'ICE';
+      document.getElementById('av_ownership').value = 'Rental';
+      document.getElementById('av_contract_end').value = '';
+      document.getElementById('av_odometer').value = '';
       document.getElementById('av_type').innerHTML = globalState.vehicleTypes ? globalState.vehicleTypes.map(t => `<option value="${t}">${t}</option>`).join('') : `<option value="Cargo Van">Cargo Van</option>`;
       document.getElementById('av_owner').innerHTML = globalState.rentalAgencies ? globalState.rentalAgencies.map(a => `<option value="${a}">${a}</option>`).join('') : `<option value="Enterprise">Enterprise</option>`;
       const avm = document.getElementById('add-van-modal');
@@ -520,7 +524,9 @@
         samsaraSerial: document.getElementById('av_samsara').value, samsaraLink: document.getElementById('av_sam_link').value,
         coast: document.getElementById('av_coast').value, notes: document.getElementById('av_notes').value,
         lastOil: document.getElementById('av_oil_date').value, lastOilMiles: document.getElementById('av_oil_miles').value,
-        loggedBy: getActiveDispatcherLabel(), lastTires: document.getElementById('av_tires_date').value
+        loggedBy: getActiveDispatcherLabel(), lastTires: document.getElementById('av_tires_date').value,
+        powertrain: document.getElementById('av_powertrain').value, ownershipType: document.getElementById('av_ownership').value,
+        contractEndDate: document.getElementById('av_contract_end').value, odometer: document.getElementById('av_odometer').value
       };
       closeCurrentModal();
       globalState.vehicles.push({
@@ -528,7 +534,7 @@
         type: p.type, vin: p.vin, plate: p.plate, plateExpDate: p.plateExp,
         samsaraSerial: p.samsaraSerial, samsaraLink: p.samsaraLink,
         status: 'Warehouse (Ready)', pickupDate: new Date().toISOString().split('T')[0],
-        coast: p.coast, notes: p.notes, safeToDrive: 'false'
+        coast: p.coast, notes: p.notes, powertrain: p.powertrain, ownershipType: p.ownershipType, contractEndDate: p.contractEndDate || '—', odometer: p.odometer, lastTireRotation: 'N/A', lastCleanedDate: 'N/A', lastCleanedBy: '', safeToDrive: 'false'
       });
       renderGrid();
       setWorking(true, 'Adding vehicle...');
@@ -556,6 +562,10 @@
       document.getElementById('ev_sam_link').value = v.samsaraLink || '';
       document.getElementById('ev_coast').value = (v.coast && v.coast.toString().trim().toLowerCase() === 'yes') ? 'Yes' : 'No';
       document.getElementById('ev_notes').value = v.notes || v.addons || '';
+      document.getElementById('ev_powertrain').value = v.powertrain || 'ICE';
+      document.getElementById('ev_ownership').value = v.ownershipType || 'Rental';
+      document.getElementById('ev_contract_end').value = (v.contractEndDate && v.contractEndDate !== '—') ? v.contractEndDate : '';
+      document.getElementById('ev_odometer').value = v.odometer || '';
 
       const evm = document.getElementById('edit-vehicle-modal');
       evm.dataset.dirty = 'false';
@@ -570,7 +580,9 @@
         type: document.getElementById('ev_type').value, vin: document.getElementById('ev_vin').value,
         licensePlate: document.getElementById('ev_plate').value, plateExpDate: document.getElementById('ev_plate_exp').value,
         samsaraSerial: document.getElementById('ev_samsara').value, samsaraLink: document.getElementById('ev_sam_link').value,
-        coast: document.getElementById('ev_coast').value, addons: document.getElementById('ev_notes').value
+        coast: document.getElementById('ev_coast').value, addons: document.getElementById('ev_notes').value,
+        powertrain: document.getElementById('ev_powertrain').value, ownershipType: document.getElementById('ev_ownership').value,
+        contractEndDate: document.getElementById('ev_contract_end').value, odometer: document.getElementById('ev_odometer').value
       };
       closeCurrentModal();
       const vIdx = globalState.vehicles.findIndex(v => v.rentalId === payload.rentalId);
@@ -579,7 +591,7 @@
           cleanName: payload.vanName, agency: payload.owner, makeModel: payload.makeModel, type: payload.type,
           vin: payload.vin, plate: payload.licensePlate, plateExpDate: payload.plateExpDate || '—',
           samsaraSerial: payload.samsaraSerial || '', samsaraLink: payload.samsaraLink || '',
-          coast: payload.coast, notes: payload.addons
+          coast: payload.coast, notes: payload.addons, powertrain: payload.powertrain, ownershipType: payload.ownershipType, contractEndDate: payload.contractEndDate || '—', odometer: payload.odometer
         });
       }
       renderGrid();
@@ -667,6 +679,10 @@
       document.getElementById('ur_oil_miles').value = (v.lastOilMiles && v.lastOilMiles !== 'N/A') ? v.lastOilMiles : '';
       document.getElementById('ur_tires_date').value = cleanDateVal(v.lastTires);
       document.getElementById('ur_notes').value = v.notes || v.addons || '';
+      document.getElementById('ur_powertrain').value = v.powertrain || 'ICE';
+      document.getElementById('ur_ownership').value = v.ownershipType || 'Rental';
+      document.getElementById('ur_contract_end').value = cleanDateVal(v.contractEndDate);
+      document.getElementById('ur_odometer').value = v.odometer || '';
       ['ur_chk_sam','ur_chk_assets','ur_chk_insp','ur_chk_clean'].forEach(id => document.getElementById(id).checked = false);
       document.getElementById('ur_reason').value = '';
 
@@ -689,7 +705,9 @@
         lastTires: document.getElementById('ur_tires_date').value, addons: document.getElementById('ur_notes').value,
         samInstalled: document.getElementById('ur_chk_sam').checked, assetsReady: document.getElementById('ur_chk_assets').checked,
         safetyPassed: document.getElementById('ur_chk_insp').checked, clean: document.getElementById('ur_chk_clean').checked,
-        loggedBy: getActiveDispatcherLabel(), reason: document.getElementById('ur_reason').value
+        loggedBy: getActiveDispatcherLabel(), reason: document.getElementById('ur_reason').value,
+        powertrain: document.getElementById('ur_powertrain').value, ownershipType: document.getElementById('ur_ownership').value,
+        contractEndDate: document.getElementById('ur_contract_end').value, odometer: document.getElementById('ur_odometer').value
       };
       closeCurrentModal();
       const vm = document.getElementById('van-modal');
@@ -702,7 +720,7 @@
           plate: payload.licensePlate, plateExpDate: payload.plateExpDate || '—',
           samsaraSerial: payload.samsaraSerial || '', samsaraLink: payload.samsaraLink || 'https://cloud.samsara.com/',
           coast: payload.coast, lastOil: payload.lastOil || 'N/A', lastOilMiles: payload.lastOilMiles || 'N/A',
-          lastTires: payload.lastTires || 'N/A', notes: payload.addons
+          lastTires: payload.lastTires || 'N/A', notes: payload.addons, powertrain: payload.powertrain, ownershipType: payload.ownershipType, contractEndDate: payload.contractEndDate || '—', odometer: payload.odometer
         });
       }
       renderGrid();
@@ -960,24 +978,55 @@
       openStackModal('log-tires-modal');
     }
 
+    function openLogTireRotModal(rentalId) {
+      const v = (globalState.vehicles || []).find(x => x.rentalId === rentalId);
+      document.getElementById('ltr_rental_id').value = rentalId;
+      document.getElementById('ltr_date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('ltr_miles').value = (v && v.odometer) ? v.odometer : '';
+      openStackModal('log-tire-rot-modal');
+    }
+
+    function openLogCleaningModal(rentalId) {
+      document.getElementById('lc_rental_id').value = rentalId;
+      document.getElementById('lc_date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('lc_by').value = getActiveDispatcherLabel() || '';
+      document.getElementById('lc_notes').value = '';
+      openStackModal('log-cleaning-modal');
+    }
+
     function submitLogRoutine(e, type) {
       e.preventDefault();
-      const payload = { type };
+      const payload = { type, loggedBy: getActiveDispatcherLabel() };
       if (type === 'oil') {
         payload.rentalId = document.getElementById('lo_rental_id').value;
         payload.date = document.getElementById('lo_date').value;
         payload.miles = document.getElementById('lo_miles').value;
-      } else {
+      } else if (type === 'tires') {
         payload.rentalId = document.getElementById('lt_rental_id').value;
         payload.date = document.getElementById('lt_date').value;
+      } else if (type === 'tire_rotation') {
+        payload.rentalId = document.getElementById('ltr_rental_id').value;
+        payload.date = document.getElementById('ltr_date').value;
+        payload.miles = document.getElementById('ltr_miles').value;
+      } else if (type === 'cleaning') {
+        payload.rentalId = document.getElementById('lc_rental_id').value;
+        payload.date = document.getElementById('lc_date').value;
+        payload.cleanedBy = document.getElementById('lc_by').value.trim();
+        payload.notes = document.getElementById('lc_notes').value.trim();
       }
+
       closeCurrentModal();
       const v = globalState.vehicles.find(x => x.rentalId === payload.rentalId);
       if (v) {
-        if (type === 'oil') { v.lastOil = payload.date; v.lastOilMiles = payload.miles; }
-        else v.lastTires = payload.date;
+        if (type === 'oil') { v.lastOil = payload.date; v.lastOilMiles = payload.miles; if (payload.miles) v.odometer = payload.miles; }
+        else if (type === 'tires') v.lastTires = payload.date;
+        else if (type === 'tire_rotation') { v.lastTireRotation = payload.date; if (payload.miles) v.odometer = payload.miles; }
+        else if (type === 'cleaning') { v.lastCleanedDate = payload.date; v.lastCleanedBy = payload.cleanedBy || payload.loggedBy; }
       }
-      if (document.getElementById('van-modal').open) openVanModal(payload.rentalId);
+      if (document.getElementById('van-modal').open) {
+        openVanModal(payload.rentalId);
+        setTimeout(() => { const svcTab = document.querySelectorAll('.tab-btn')[3]; if (svcTab) svcTab.click(); }, 20);
+      }
       renderGrid();
 
       setWorking(true, 'Saving maintenance...');

@@ -4,26 +4,25 @@
  * ============================================================================
  * HOW TO ADD A NEW SCHEMA MIGRATION (WHEN SHIPPING A NEW FEATURE VIA CLASP)
  * ============================================================================
- * 1. Bump `CURRENT_SCHEMA_VERSION` below by +1 (e.g., 1 -> 2).
+ * 1. Bump `CURRENT_SCHEMA_VERSION` below by +1 (e.g., 2 -> 3).
  * 2. Scroll to the bottom of `ensureSchemaUpToDate_()` and add a new stanza:
  *
- *      if (current < 2) {
- *        // Use the built-in helpers at the bottom of this file:
- *        //   ensureTab_(ss, 'Tab_Name', ['Col1', 'Col2']);
- *        //   ensureColumnHeader_(ss, 'Vehicles', 26, 'New Column');
- *        //   ensureConfigKey_(ss, 'Enable_Coast_Fuel', 'TRUE');
- *        //   ensureConfigListColumn_(ss, 14, 'New List', ['Option A', 'Option B']);
+ *      if (lockedCurrent < 3) {
+ *        ensureTab_(ss, 'Tab_Name', ['Col1', 'Col2']);
+ *        ensureColumnHeader_(ss, 'Vehicles', 33, 'New Column');
+ *        ensureConfigKey_(ss, 'New_Key', 'Default');
+ *        ensureConfigListColumn_(ss, 14, 'New List', ['Option A', 'Option B']);
  *      }
  *
- * 3. NEVER edit or delete old `if (current < N)` stanzas — older markets or
- *    newly copied templates rely on running them sequentially to catch up.
+ * 3. NEVER edit or delete old `if (lockedCurrent < N)` stanzas — older markets
+ *    or newly copied templates rely on running them sequentially to catch up.
  * 4. Keep every stanza idempotent (safe to re-run without wiping existing data).
  * 5. Push to `dev` to test on Staging first, then merge to `main` to roll out
  *    to all Production markets automatically on their next page load.
  * ============================================================================
  */
 
-const CURRENT_SCHEMA_VERSION = 1;
+const CURRENT_SCHEMA_VERSION = 2;
 
 /**
  * Called automatically at the start of getDashboardState() in WebApp.gs.
@@ -34,12 +33,10 @@ function ensureSchemaUpToDate_() {
   const current = parseInt(props.getProperty('SCHEMA_VERSION') || '0', 10);
   if (current >= CURRENT_SCHEMA_VERSION) return;
 
-  // Prevent race conditions if two dispatchers load the app at the same second
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) return;
 
   try {
-    // Re-check inside the lock in case another request just finished migrating
     const lockedCurrent = parseInt(props.getProperty('SCHEMA_VERSION') || '0', 10);
     if (lockedCurrent >= CURRENT_SCHEMA_VERSION) return;
 
@@ -48,10 +45,8 @@ function ensureSchemaUpToDate_() {
 
     // ------------------------------------------------------------------------
     // STANZA v1: Enterprise Baseline (Phases 1–6)
-    // Ensures all required tabs, extended columns, and _Config defaults exist.
     // ------------------------------------------------------------------------
     if (lockedCurrent < 1) {
-      // 1. Ensure supporting log tabs exist
       ensureTab_(ss, 'Attendance_Log', [
         'Date', 'Time', 'Tech Name', 'Shift', 'Status', 'Notes', 'Logged By'
       ]);
@@ -68,7 +63,6 @@ function ensureSchemaUpToDate_() {
         'Service Ticket ID', 'Logged By', 'Created Timestamp'
       ]);
 
-      // 2. Ensure extended columns exist on core tabs
       ensureColumnHeader_(ss, 'Vehicles', 25, 'Lifecycle / Retired Notes');
 
       ensureColumnHeader_(ss, 'Deployments', 30, 'Role');
@@ -80,10 +74,8 @@ function ensureSchemaUpToDate_() {
       ensureColumnHeader_(ss, 'Incidents_Service', 15, 'Impact Weight');
       ensureColumnHeader_(ss, 'Incidents_Service', 16, 'Progress Notes');
 
-      // 3. Ensure _Config Col M (Roles) exists with defaults
-      ensureConfigListColumn_(ss, 13, 'Roles', ['Technician', 'Rover', 'Mechanic', 'Trainer']);
+      ensureConfigListColumn_(ss, 13, 'Roles', ['Technician', 'Rover', 'Mechanic']);
 
-      // 4. Ensure core Enterprise _Config keys exist (never overwrites existing values)
       ensureConfigKey_(ss, 'Market_ID', 'MKT-01');
       ensureConfigKey_(ss, 'Market_Name', 'VEO Dispatch');
       ensureConfigKey_(ss, 'Timezone', tz);
@@ -113,24 +105,27 @@ function ensureSchemaUpToDate_() {
     }
 
     // ------------------------------------------------------------------------
-    // TEMPLATE FOR YOUR NEXT MIGRATION (Uncomment & bump CURRENT_SCHEMA_VERSION to 2)
+    // STANZA v2: Powertrain, Ownership, Odometer & Preventive Maintenance (PM)
+    // Prepares multi-market HQ rollups and EV vs. ICE maintenance schedules.
     // ------------------------------------------------------------------------
-    /*
     if (lockedCurrent < 2) {
-      // Example A: Add a new feature toggle in _Config Col A/B
-      ensureConfigKey_(ss, 'Enable_Coast_Fuel', 'TRUE');
-      ensureConfigKey_(ss, 'Enable_EVGo', 'TRUE');
+      // 1. Extended Asset & PM columns on Vehicles (Cols Z–AF / 26–32)
+      ensureColumnHeader_(ss, 'Vehicles', 26, 'Powertrain');         // ICE | EV | Hybrid
+      ensureColumnHeader_(ss, 'Vehicles', 27, 'Ownership Type');     // Owned | Leased | Rental
+      ensureColumnHeader_(ss, 'Vehicles', 28, 'Contract End Date');  // YYYY-MM-DD
+      ensureColumnHeader_(ss, 'Vehicles', 29, 'Odometer');           // Current mileage
+      ensureColumnHeader_(ss, 'Vehicles', 30, 'Last Tire Rotation'); // YYYY-MM-DD
+      ensureColumnHeader_(ss, 'Vehicles', 31, 'Last Cleaned Date');  // YYYY-MM-DD
+      ensureColumnHeader_(ss, 'Vehicles', 32, 'Last Cleaned By');    // Dispatcher / Tech
 
-      // Example B: Add a new column header to an existing sheet
-      ensureColumnHeader_(ss, 'Vehicles', 26, 'Odometer');
-
-      // Example C: Add a new dropdown list column in _Config (Col N = 14)
-      ensureConfigListColumn_(ss, 14, 'Vendor Shops', ['Penske', 'Enterprise', 'Local Tire']);
-
-      // Example D: Create a brand-new log tab
-      ensureTab_(ss, 'Inspection_Log', ['Inspection ID', 'Date', 'Rental ID', 'Passed', 'Notes']);
+      // 2. Market-configurable PM interval defaults in _Config
+      ensureConfigKey_(ss, 'PM_Oil_Days', '90');
+      ensureConfigKey_(ss, 'PM_Oil_Miles', '5000');
+      ensureConfigKey_(ss, 'PM_TireRot_ICE_Days', '90');
+      ensureConfigKey_(ss, 'PM_TireRot_EV_Days', '60');
+      ensureConfigKey_(ss, 'PM_Clean_Days', '14');
+      ensureConfigKey_(ss, 'PM_Warn_Lead_Days', '7');
     }
-    */
 
     SpreadsheetApp.flush();
     props.setProperty('SCHEMA_VERSION', String(CURRENT_SCHEMA_VERSION));
@@ -158,9 +153,6 @@ function resetSchemaVersion() {
 // REUSABLE MIGRATION HELPERS (Safe / Idempotent)
 // ============================================================================
 
-/**
- * Creates a sheet tab with bold headers if it does not already exist.
- */
 function ensureTab_(ss, tabName, headers) {
   let sheet = ss.getSheetByName(tabName);
   if (!sheet) {
@@ -173,10 +165,6 @@ function ensureTab_(ss, tabName, headers) {
   return sheet;
 }
 
-/**
- * Ensures a column header exists at a specific 1-based column index.
- * Expands the sheet grid if needed; never overwrites an existing header.
- */
 function ensureColumnHeader_(ss, tabName, colIndex, headerText) {
   const sheet = ss.getSheetByName(tabName);
   if (!sheet) return;
@@ -189,10 +177,6 @@ function ensureColumnHeader_(ss, tabName, colIndex, headerText) {
   }
 }
 
-/**
- * Adds a Key/Value pair to _Config (Cols A & B) ONLY if the key is missing.
- * Preserves any existing market-specific value.
- */
 function ensureConfigKey_(ss, key, defaultValue) {
   const cSheet = ss.getSheetByName('_Config');
   if (!cSheet) return;
@@ -203,19 +187,15 @@ function ensureConfigKey_(ss, key, defaultValue) {
 
   for (let i = 1; i < colA.length; i++) {
     const existingKey = String(colA[i][0] || '').trim();
-    if (existingKey === key) return; // Already exists — do not touch
+    if (existingKey === key) return;
     if (!existingKey && insertRow === lastRow + 1) {
-      insertRow = i + 1; // Reuse first blank slot in Col A
+      insertRow = i + 1;
     }
   }
 
   cSheet.getRange(insertRow, 1, 1, 2).setValues([[key, defaultValue]]);
 }
 
-/**
- * Ensures a dropdown list column exists in _Config and seeds default items
- * ONLY if the column currently has no values below row 1.
- */
 function ensureConfigListColumn_(ss, colIndex, headerText, defaultItems) {
   const cSheet = ss.getSheetByName('_Config');
   if (!cSheet) return;

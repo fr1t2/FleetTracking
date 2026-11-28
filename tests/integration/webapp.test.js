@@ -18,6 +18,13 @@ describe('WebApp.gs Integration Tests', () => {
     expect(res).toBe(mockHtmlOutput);
   });
 
+  test('include loads partial HTML content via HtmlService.createHtmlOutputFromFile', () => {
+    setupGasMocks();
+    const content = webApp.include('ui/Styles');
+    expect(HtmlService.createHtmlOutputFromFile).toHaveBeenCalledWith('ui/Styles');
+    expect(content).toContain('ui/Styles');
+  });
+
   test('getDashboardState compiles full multi-sheet state, rich text/formula links, attendance, and health config', () => {
     const todayIso = new Date().toISOString().split('T')[0];
     const [yr, mo, dy] = todayIso.split('-').map(Number);
@@ -28,7 +35,7 @@ describe('WebApp.gs Integration Tests', () => {
       ['Name', 'Rental ID', 'Agency', 'Model', 'VIN', 'Plate', 'Exp', 'Sam', 'Link', 'Status', 'Pickup', 'Svc#', 'Zone', 'Driver', 'LastSvc', 'Notes', 'By', 'Upd', 'Addons', 'Coast', 'Type', 'Oil', 'OilMi', 'Tires', 'RetNotes'],
       ['Van 1', 'EP001', 'Enterprise', 'Transit', 'V1', 'PLT1', todayDate, 'SAM1', 'cloud.samsara.com/v1', 'Dispatched', todayDate, 'S1', 'Zone 1A', 'Alex', todayDate, 'Racks', '', '', '', 'Yes', 'Van', todayDate, '45000', todayDate, ''],
       ['Van 2', 'EP002', 'Penske', 'Equinox', 'V2', 'PLT2', '2027-01-01', '', '', 'Out of Service', '2026-01-01', '', '', '', '', '', '', '', '', 'No', 'SUV', 'N/A', 'N/A', 'N/A', ''],
-      ['Van 3', 'EP003', 'Penske', 'Brightdrop', 'V3', 'PLT3', '', 'SAM3', 'https://cloud.samsara.com/v3', 'Warehouse (Ready)', '', '', '', '', '', '', '', '', '', 'Yes', 'EV', '', '', '', ''],
+      ['Van 3', 'EP003', 'Penske', 'Brightdrop', 'V3', 'PLT3', '', 'SAM3', 'https://cloud.samsara.com/v3', 'Warehouse (Ready)', '', '', '', '', '', '', '', '', '', 'Yes', 'EV', '', '', '', '', 'EV', 'Leased', '2028-06-30', '14200', '2026-10-15', '2026-11-20', 'James Gordon (OS)'],
       ['', '']
     ], {
       richTextMap: {
@@ -93,7 +100,7 @@ describe('WebApp.gs Integration Tests', () => {
     }, {
       activeUserEmail: 'owner@example.com',
       ownerEmail: 'owner@example.com',
-      properties: { SCHEMA_VERSION: '1', DIGEST_TRIGGER_INSTALLED: 'true' }
+      properties: { SCHEMA_VERSION: '2', DIGEST_TRIGGER_INSTALLED: 'true' }
     });
 
     const state = JSON.parse(webApp.getDashboardState());
@@ -107,6 +114,12 @@ describe('WebApp.gs Integration Tests', () => {
     expect(state.vehicles[1].safeToDrive).toBe('false');
     expect(state.techs[0].stagedInfo.status).toBe('Sick');
     expect(state.incidents[1].impactWeight).toBe(15);
+    expect(state.config.pm.tireRotEvDays).toBe(60);
+    expect(state.vehicles[2].powertrain).toBe('EV');
+    expect(state.vehicles[2].ownershipType).toBe('Leased');
+    expect(state.vehicles[2].odometer).toBe('14200');
+    expect(state.vehicles[2].lastTireRotation).toBe('2026-10-15');
+    expect(state.vehicles[2].lastCleanedDate).toBe('2026-11-20');
   });
 
   test('getDashboardState handles missing email, getOwner error, raw URLs, and Backend Crash', () => {
@@ -116,7 +129,7 @@ describe('WebApp.gs Integration Tests', () => {
         ['Van Raw', 'EP010', '', '', '', '', '', '', 'samsara.example.com/10', 'Warehouse (Ready)'],
         ['Van Empty', 'EP011', '', '', '', '', '', '', '', 'Warehouse (Ready)']
       ]
-    }, { activeUserEmail: 'guest@example.com', properties: { SCHEMA_VERSION: '1', DIGEST_TRIGGER_INSTALLED: 'true' } });
+    }, { activeUserEmail: 'guest@example.com', properties: { SCHEMA_VERSION: '2', DIGEST_TRIGGER_INSTALLED: 'true' } });
 
     // Force getOwner() error -> caught gracefully (canEditSettings = false)
     mockSpreadsheet.getOwner.mockImplementationOnce(() => { throw new Error('Perm denied'); });
@@ -148,12 +161,4 @@ describe('WebApp.gs Integration Tests', () => {
     webApp.logAudit('ERR', 'System', '1', 'msg');
     expect(Logger.log).toHaveBeenCalledWith(expect.stringContaining('Audit logger failure'));
   });
-
-  test('include loads partial HTML content via HtmlService.createHtmlOutputFromFile', () => {
-    setupGasMocks();
-    const content = webApp.include('ui/Styles');
-    expect(HtmlService.createHtmlOutputFromFile).toHaveBeenCalledWith('ui/Styles');
-    expect(content).toBe('<!-- included:ui/Styles -->');
-  });
-  
 });

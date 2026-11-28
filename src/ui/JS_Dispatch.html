@@ -416,6 +416,25 @@
       }).join('');
     }
 
+    function computePmStatus(lastDateStr, intervalDays, warnLeadDays = 7) {
+      if (!lastDateStr || lastDateStr === 'N/A' || lastDateStr === '—') {
+        return { label: 'Not Logged', badgeClass: '', color: 'var(--text-muted)' };
+      }
+      const parsed = new Date(lastDateStr + 'T00:00:00');
+      if (isNaN(parsed.getTime())) {
+        return { label: 'Unknown', badgeClass: '', color: 'var(--text-muted)' };
+      }
+      const dueMs = parsed.getTime() + (intervalDays * 86400000);
+      const daysLeft = Math.ceil((dueMs - Date.now()) / 86400000);
+      if (daysLeft < 0) {
+        return { label: `Overdue ${Math.abs(daysLeft)}d`, badgeClass: 'b-fail', color: 'var(--oos)' };
+      }
+      if (daysLeft <= warnLeadDays) {
+        return { label: `Due in ${daysLeft}d`, badgeClass: 'kpi-pill-warn', color: 'var(--warning)' };
+      }
+      return { label: `OK (${daysLeft}d left)`, badgeClass: 'b-pass', color: 'var(--ready)' };
+    }
+
     function openVanModal(rentalId, forceNewDispatch = false) {
       const v = globalState.vehicles.find(x => x.rentalId === rentalId);
       if (!v) return;
@@ -596,13 +615,22 @@
       const gpsLinkHtml = `<a href="${v.samsaraLink}" target="_blank" rel="noopener noreferrer" style="color:var(--veo-cyan-dark); font-size:11px; text-decoration:none;">🔗 View Samsara</a>`;
       const samsaraStr = v.samsaraSerial ? `${v.samsaraSerial}<br>${gpsLinkHtml}` : `<span style="color:var(--danger);">Unassigned</span><br>${gpsLinkHtml}`;
 
+      const pt = (v.powertrain || 'ICE').trim();
+      const ptBadge = pt.toUpperCase() === 'EV' ? '⚡ Electric (EV)' : (pt.toUpperCase() === 'HYBRID' ? '🔋 Hybrid' : '⛽ Gas (ICE)');
+      const ownType = v.ownershipType || 'Rental';
+      const contractPart = (v.contractEndDate && v.contractEndDate !== '—') ? ` <span style="font-size:11px; color:var(--text-muted); font-weight:normal;">(Ends: ${v.contractEndDate})</span>` : '';
+      const odoDisplay = v.odometer ? `${Number(v.odometer).toLocaleString()} mi` : '—';
+
       document.getElementById('specs-view').innerHTML = `
         <div class="vm-section-head">
           <h4>Vehicle Specifications</h4>
           <button class="btn btn-outline" style="padding:5px 10px; font-size:11.5px;" onclick="openEditVehicleModal('${v.rentalId}')">✏️ Edit Specs</button>
         </div>
         <div class="spec-grid">
+          <div class="spec-item"><div class="spec-label">Powertrain</div><div class="spec-val">${ptBadge}</div></div>
+          <div class="spec-item"><div class="spec-label">Ownership</div><div class="spec-val">${ownType}${contractPart}</div></div>
           <div class="spec-item"><div class="spec-label">Owner / Agency</div><div class="spec-val">${v.agency || '—'}</div></div>
+          <div class="spec-item"><div class="spec-label">Odometer</div><div class="spec-val">${odoDisplay}</div></div>
           <div class="spec-item"><div class="spec-label">Make &amp; Model</div><div class="spec-val">${v.makeModel || '—'}</div></div>
           <div class="spec-item"><div class="spec-label">Vehicle Type</div><div class="spec-val">${v.type || '—'}</div></div>
           <div class="spec-item"><div class="spec-label">VIN</div><div class="spec-val" style="font-family:monospace; font-size:12px;">${v.vin || '—'}</div></div>
@@ -662,16 +690,36 @@
           ? `<button class="btn btn-outline" style="color:var(--ready); border-color:var(--ready); padding:5px 10px; font-size:11px;" onclick="openUnretireModal('${rentalId}')">🔄 Bring Back to Service</button>`
           : `<button class="btn btn-outline" style="color:var(--danger); border-color:var(--danger); padding:5px 10px; font-size:11px;" onclick="openDecomModal('${rentalId}')">🛑 Retire Vehicle</button>`;
 
-      document.getElementById('service-view').innerHTML = `
-        <div class="vm-section-head"><h4>Routine Maintenance</h4></div>
-        <div class="spec-grid">
+      const pmCfg = (globalState.config && globalState.config.pm) || { oilDays: 90, tireRotIceDays: 90, tireRotEvDays: 60, cleanDays: 14, warnLeadDays: 7 };
+      const isEv = pt.toUpperCase() === 'EV';
+      const oilSt = computePmStatus(v.lastOil, pmCfg.oilDays, pmCfg.warnLeadDays);
+      const rotInterval = isEv ? pmCfg.tireRotEvDays : pmCfg.tireRotIceDays;
+      const rotSt = computePmStatus(v.lastTireRotation, rotInterval, pmCfg.warnLeadDays);
+      const cleanSt = computePmStatus(v.lastCleanedDate, pmCfg.cleanDays, pmCfg.warnLeadDays);
+
+      const oilCardHtml = isEv ? '' : `
           <div class="spec-item spec-item-action">
             <div>
               <div class="spec-label">Last Oil Change</div>
-              <div class="spec-val">${v.lastOil || 'N/A'}</div>
+              <div class="spec-val">${v.lastOil || 'N/A'} <span style="font-size:10px; font-weight:800; color:${oilSt.color};">• ${oilSt.label}</span></div>
               <div style="font-size:11px; color:var(--text-muted);">${v.lastOilMiles && v.lastOilMiles !== 'N/A' ? v.lastOilMiles + ' mi' : 'No mileage'}</div>
             </div>
             <button class="btn btn-outline" style="padding:5px 8px; font-size:11px; flex-shrink:0;" onclick="openLogOilModal('${rentalId}')">🛢️ Log</button>
+          </div>`;
+
+      document.getElementById('service-view').innerHTML = `
+        <div class="vm-section-head">
+          <h4>Routine Maintenance (${ptBadge})</h4>
+          <span style="font-size:11px; color:var(--text-muted); font-weight:700;">Odo: ${odoDisplay}</span>
+        </div>
+        <div class="spec-grid">
+          ${oilCardHtml}
+          <div class="spec-item spec-item-action">
+            <div>
+              <div class="spec-label">Last Tire Rotation (${rotInterval}d)</div>
+              <div class="spec-val">${v.lastTireRotation || 'N/A'} <span style="font-size:10px; font-weight:800; color:${rotSt.color};">• ${rotSt.label}</span></div>
+            </div>
+            <button class="btn btn-outline" style="padding:5px 8px; font-size:11px; flex-shrink:0;" onclick="openLogTireRotModal('${rentalId}')">🔄 Log</button>
           </div>
           <div class="spec-item spec-item-action">
             <div>
@@ -679,6 +727,14 @@
               <div class="spec-val">${v.lastTires || 'N/A'}</div>
             </div>
             <button class="btn btn-outline" style="padding:5px 8px; font-size:11px; flex-shrink:0;" onclick="openLogTiresModal('${rentalId}')">🛞 Log</button>
+          </div>
+          <div class="spec-item spec-item-action">
+            <div>
+              <div class="spec-label">Last Cleaned (${pmCfg.cleanDays}d)</div>
+              <div class="spec-val">${v.lastCleanedDate || 'N/A'} <span style="font-size:10px; font-weight:800; color:${cleanSt.color};">• ${cleanSt.label}</span></div>
+              ${v.lastCleanedBy ? `<div style="font-size:10.5px; color:var(--text-muted);">By: ${v.lastCleanedBy}</div>` : ''}
+            </div>
+            <button class="btn btn-outline" style="padding:5px 8px; font-size:11px; flex-shrink:0;" onclick="openLogCleaningModal('${rentalId}')">🧼 Log</button>
           </div>
         </div>
         <div class="vm-section-head">

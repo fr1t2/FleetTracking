@@ -96,8 +96,9 @@ describe('FleetManager.gs Integration Tests', () => {
     const { sheets, sentEmails } = setupGasMocks(baseFleetSheets());
 
     fleet.processAddVehicle({
-      vanName: 'Van 3', rentalId: 'EP003', owner: 'Penske', makeModel: 'Sprinter',
-      plate: 'PLT3', coast: 'Yes', type: 'Van', loggedBy: 'James Gordon (OS)'
+      vanName: 'Van 3', rentalId: 'EP003', owner: 'Penske', makeModel: 'BrightDrop',
+      plate: 'PLT3', coast: 'Yes', type: 'EV', powertrain: 'EV', ownershipType: 'Leased',
+      contractEndDate: '2028-12-31', odometer: '5000', loggedBy: 'James Gordon (OS)'
     });
     expect(sheets.Vehicles.data).toHaveLength(4);
 
@@ -105,7 +106,7 @@ describe('FleetManager.gs Integration Tests', () => {
     fleet.updateVehicleDetails({
       rentalId: 'EP001', vanName: 'Van 1 Updated', owner: 'Enterprise', makeModel: 'Transit',
       vin: 'V1', licensePlate: 'PLT1', plateExpDate: '2028-01-01', samsaraSerial: 'SAM1',
-      samsaraLink: '', addons: 'Shelving', coast: 'Yes', type: 'Van'
+      samsaraLink: '', addons: 'Shelving', coast: 'Yes', type: 'Van', powertrain: 'Hybrid', ownershipType: 'Owned', contractEndDate: '', odometer: '22000'
     });
     fleet.updateVehicleDetails({
       rentalId: 'EP001', vanName: 'Van 1 Updated', owner: 'Enterprise', makeModel: 'Transit',
@@ -116,6 +117,13 @@ describe('FleetManager.gs Integration Tests', () => {
 
     fleet.logRoutineMaintenance({ type: 'oil', rentalId: 'EP003', date: '2026-11-27', miles: '12000' });
     fleet.logRoutineMaintenance({ type: 'tires', rentalId: 'EP003', date: '2026-11-27' });
+    fleet.logRoutineMaintenance({ type: 'tire_rotation', rentalId: 'EP003', date: '2026-11-27', miles: '12500' });
+    fleet.logRoutineMaintenance({ type: 'cleaning', rentalId: 'EP003', date: '2026-11-27', cleanedBy: 'Alex', notes: 'Full detail' });
+    expect(sheets.Vehicles.data[3][28]).toBe(12500);
+    expect(sheets.Vehicles.data[3][29]).toBe('2026-11-27');
+    expect(sheets.Vehicles.data[3][30]).toBe('2026-11-27');
+    expect(sheets.Vehicles.data[3][31]).toBe('Alex');
+    expect(() => fleet.logRoutineMaintenance({ type: 'invalid', rentalId: 'EP003', date: '2026-11-27' })).toThrow(/Unsupported maintenance type/);
     expect(() => fleet.logRoutineMaintenance({ type: 'oil', rentalId: 'NOPE' })).toThrow(/not found/);
 
     fleet.decommissionVehicle({
@@ -129,7 +137,7 @@ describe('FleetManager.gs Integration Tests', () => {
       rentalId: 'EP003', vanName: 'Van 3 Back', owner: 'Penske', makeModel: 'Sprinter',
       vin: 'V3', licensePlate: 'PLT3', plateExpDate: '2028-01-01', samsaraSerial: 'S3',
       samsaraLink: '', serviceNum: 'SV-3', addons: 'Clean', coast: 'Yes', type: 'Van',
-      lastOil: '2026-11-27', lastOilMiles: '12000', lastTires: '2026-11-27',
+      lastOil: '2026-11-27', lastOilMiles: '12000', lastTires: '2026-11-27', powertrain: 'EV', ownershipType: 'Leased', contractEndDate: '2029-01-01', odometer: '13000',
       reason: 'Lease renewed', samInstalled: true, assetsReady: true, safetyPassed: true, clean: true, loggedBy: 'James Gordon (OS)'
     });
     expect(sheets.Vehicles.data[3][9]).toBe('Warehouse (Ready)');

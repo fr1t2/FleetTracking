@@ -255,6 +255,32 @@
         </div>
         <div class="row">
           <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Powertrain</label>
+            <select id="av_powertrain" class="form-control">
+              <option value="ICE" selected>⛽ Gas / ICE</option>
+              <option value="EV">⚡ Electric (EV)</option>
+              <option value="Hybrid">🔋 Hybrid</option>
+            </select>
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Ownership Type</label>
+            <select id="av_ownership" class="form-control">
+              <option value="Rental" selected>Rental</option>
+              <option value="Leased">Leased</option>
+              <option value="Owned">Owned</option>
+            </select>
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Contract / Lease End</label>
+            <input type="date" id="av_contract_end" class="form-control">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Odometer</label>
+            <input type="number" id="av_odometer" class="form-control" placeholder="e.g. 12500">
+          </div>
+        </div>
+        <div class="row">
+          <div class="col form-group">
             <label style="font-size:12px; font-weight:700;">Last Oil Date</label>
             <input type="date" id="av_oil_date" class="form-control">
           </div>
@@ -390,6 +416,33 @@
 
         <div class="row">
           <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Powertrain</label>
+            <select id="ur_powertrain" class="form-control">
+              <option value="ICE">⛽ Gas / ICE</option>
+              <option value="EV">⚡ Electric (EV)</option>
+              <option value="Hybrid">🔋 Hybrid</option>
+            </select>
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Ownership Type</label>
+            <select id="ur_ownership" class="form-control">
+              <option value="Rental">Rental</option>
+              <option value="Leased">Leased</option>
+              <option value="Owned">Owned</option>
+            </select>
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Contract / Lease End</label>
+            <input type="date" id="ur_contract_end" class="form-control">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Odometer</label>
+            <input type="number" id="ur_odometer" class="form-control" placeholder="e.g. 12500">
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col form-group">
             <label style="font-size:12px; font-weight:700;">Last Oil Date</label>
             <input type="date" id="ur_oil_date" class="form-control">
           </div>
@@ -495,6 +548,32 @@
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
              </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Powertrain</label>
+            <select id="ev_powertrain" class="form-control">
+              <option value="ICE">⛽ Gas / ICE</option>
+              <option value="EV">⚡ Electric (EV)</option>
+              <option value="Hybrid">🔋 Hybrid</option>
+            </select>
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Ownership Type</label>
+            <select id="ev_ownership" class="form-control">
+              <option value="Rental">Rental</option>
+              <option value="Leased">Leased</option>
+              <option value="Owned">Owned</option>
+            </select>
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Contract / Lease End</label>
+            <input type="date" id="ev_contract_end" class="form-control">
+          </div>
+          <div class="col form-group">
+            <label style="font-size:12px; font-weight:700;">Odometer</label>
+            <input type="number" id="ev_odometer" class="form-control" placeholder="e.g. 12500">
           </div>
         </div>
         <div class="form-group">
@@ -658,6 +737,39 @@
         <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
           <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
           <button class="btn btn-primary" type="submit">Save Record</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- LOG TIRE ROTATION MODAL -->
+  <dialog id="log-tire-rot-modal" style="max-width: 400px; z-index: 1010;">
+    <div class="modal-head">🔄 Log Tire Rotation</div>
+    <div style="padding: 24px;">
+      <form onsubmit="submitLogRoutine(event, 'tire_rotation')">
+        <input type="hidden" id="ltr_rental_id">
+        <div class="form-group"><label style="font-size:12px; font-weight:700;">Date of Rotation *</label><input type="date" id="ltr_date" class="form-control" required></div>
+        <div class="form-group"><label style="font-size:12px; font-weight:700;">Current Odometer (Optional)</label><input type="number" id="ltr_miles" class="form-control" placeholder="e.g. 45000"></div>
+        <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
+          <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Rotation</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- LOG CLEANING / DETAIL MODAL -->
+  <dialog id="log-cleaning-modal" style="max-width: 420px; z-index: 1010;">
+    <div class="modal-head">🧼 Log Vehicle Cleaning / Detail</div>
+    <div style="padding: 24px;">
+      <form onsubmit="submitLogRoutine(event, 'cleaning')">
+        <input type="hidden" id="lc_rental_id">
+        <div class="form-group"><label style="font-size:12px; font-weight:700;">Date Cleaned *</label><input type="date" id="lc_date" class="form-control" required></div>
+        <div class="form-group"><label style="font-size:12px; font-weight:700;">Cleaned By</label><input type="text" id="lc_by" class="form-control" placeholder="e.g. Tech or Wash Vendor"></div>
+        <div class="form-group"><label style="font-size:12px; font-weight:700;">Detail Notes (Optional)</label><input type="text" id="lc_notes" class="form-control" placeholder="e.g. Interior vacuum, sanitized cab, exterior wash"></div>
+        <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none;">
+          <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Cleaning</button>
         </div>
       </form>
     </div>
