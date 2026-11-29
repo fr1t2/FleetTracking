@@ -33,7 +33,7 @@ function evaluatePmItem_(lastDateVal, intervalDays, warnLeadDays, nowMs, tz) {
   if (!lastDate) {
     return { lastDate: 'N/A', nextDue: '—', daysLeft: null, status: 'Not Logged' };
   }
-  const dueMs = lastDate.getTime() + intervalDays * 86400000;
+  const dueMs = lastDate.getTime() + (intervalDays * 86400000);
   const daysLeft = Math.ceil((dueMs - nowMs) / 86400000);
   const lastStr = Utilities.formatDate(lastDate, tz, 'yyyy-MM-dd');
   const nextStr = Utilities.formatDate(new Date(dueMs), tz, 'yyyy-MM-dd');
@@ -60,12 +60,31 @@ function getAnalyticsConfig_(ss, tz) {
   }
   const str = (k, def) => {
     const v = map[k];
-    return v !== undefined && v !== null && String(v).trim() !== '' ? String(v).trim() : def;
+    return (v !== undefined && v !== null && String(v).trim() !== '') ? String(v).trim() : def;
   };
   const num = (k, def) => {
     const n = parseFloat(map[k]);
     return isNaN(n) ? def : n;
   };
+  const enabledShiftCount = [
+    str('Shift_1_Enabled', 'TRUE'),
+    str('Shift_2_Enabled', 'TRUE'),
+    str('Shift_3_Enabled', 'TRUE')
+  ].filter(v => v.toLowerCase() !== 'false').length || 1;
+
+  const rawTargetShifts = str('Util_Target_Shifts_Per_Day', 'auto').toLowerCase();
+  const parsedTargetShifts = parseFloat(rawTargetShifts);
+  const targetShiftsPerDay = (rawTargetShifts === 'auto' || isNaN(parsedTargetShifts) || parsedTargetShifts <= 0)
+    ? enabledShiftCount
+    : parsedTargetShifts;
+
+  const rawMode = str('Util_Mode', 'daily').toLowerCase();
+  const validModes = ['daily', 'shift_slots', 'hours'];
+  const utilMode = validModes.includes(rawMode) ? rawMode : 'daily';
+
+  const marketBaseD = parseAnalyticsDate_(map['Util_Baseline_Date']);
+  const marketBaselineDate = marketBaseD ? Utilities.formatDate(marketBaseD, tz, 'yyyy-MM-dd') : '';
+
   return {
     marketId: str('Market_ID', 'MKT-01'),
     marketName: str('Market_Name', 'VEO Dispatch'),
@@ -73,6 +92,13 @@ function getAnalyticsConfig_(ss, tz) {
     defaultWeight: num('Health_Default_Weight', 10),
     greenMin: num('Health_Green_Min', 80),
     yellowMin: num('Health_Yellow_Min', 60),
+    utilization: {
+      mode: utilMode,
+      targetShiftsPerDay: targetShiftsPerDay,
+      targetHoursPerDay: Math.max(1, num('Util_Target_Hours_Per_Day', 16)),
+      idleThresholdPct: Math.max(0, Math.min(100, num('Util_Idle_Threshold_Pct', 30))),
+      marketBaselineDate: marketBaselineDate
+    },
     pm: {
       oilDays: num('PM_Oil_Days', 90),
       oilMiles: num('PM_Oil_Miles', 5000),
@@ -102,8 +128,8 @@ function resolveAnalyticsWindow_(options, tz) {
     }
     windowDays = Math.max(1, Math.round((endD.getTime() - startD.getTime()) / 86400000) + 1);
   } else {
-    windowDays = !isNaN(windowDays) && windowDays > 0 ? windowDays : 30;
-    startD = new Date(endD.getTime() - (windowDays - 1) * 86400000);
+    windowDays = (!isNaN(windowDays) && windowDays > 0) ? windowDays : 30;
+    startD = new Date(endD.getTime() - ((windowDays - 1) * 86400000));
   }
 
   return {
@@ -131,8 +157,13 @@ function getMarketFleetMetrics(options) {
     const win = resolveAnalyticsWindow_(opts, tz);
     const now = new Date();
     const nowMs = now.getTime();
-    const ninetyDaysAgoMs = nowMs - 90 * 86400000;
+    const ninetyDaysAgoMs = nowMs - (90 * 86400000);
     const includeRetired = !!opts.includeRetired;
+    const validModes = ['daily', 'shift_slots', 'hours'];
+    const reqMode = String(opts.utilMode || '').trim().toLowerCase();
+    const utilMode = validModes.includes(reqMode) ? reqMode : cfg.utilization.mode;
+    const respectBaselines = opts.respectBaselines !== false;
+    const marketBaseStr = respectBaselines ? cfg.utilization.marketBaselineDate : '';
 
     // 1. Load Vehicles
     const vSheet = ss.getSheetByName('Vehicles');
@@ -143,7 +174,7 @@ function getMarketFleetMetrics(options) {
       const vData = vSheet.getDataRange().getValues();
       for (let i = 1; i < vData.length; i++) {
         const r = vData[i];
-        while (r.length < 32) r.push('');
+        while (r.length < 33) r.push('');
         const rentalId = String(r[1] || '').trim();
         const cleanName = String(r[0] || '').trim();
         if (!rentalId && !cleanName) continue;
@@ -164,11 +195,11 @@ function getMarketFleetMetrics(options) {
         const tireRotPm = evaluatePmItem_(r[29], rotInterval, cfg.pm.warnLeadDays, nowMs, tz);
         const cleanPm = evaluatePmItem_(r[30], cfg.pm.cleanDays, cfg.pm.warnLeadDays, nowMs, tz);
 
-        const pmStatuses = [oilPm.status, tireRotPm.status, cleanPm.status].filter((s) => s !== 'N/A');
+        const pmStatuses = [oilPm.status, tireRotPm.status, cleanPm.status].filter(s => s !== 'N/A');
         let overallPm = 'OK';
         if (pmStatuses.includes('Overdue')) overallPm = 'Overdue';
         else if (pmStatuses.includes('Due Soon')) overallPm = 'Due Soon';
-        else if (pmStatuses.every((s) => s === 'Not Logged')) overallPm = 'Not Logged';
+        else if (pmStatuses.every(s => s === 'Not Logged')) overallPm = 'Not Logged';
 
         const vObj = {
           rentalId: rentalId,
@@ -181,10 +212,7 @@ function getMarketFleetMetrics(options) {
           plateDaysLeft: plateDaysLeft,
           plateExpiringSoon: plateDaysLeft !== null && plateDaysLeft <= 30,
           samsaraActive: String(r[7] || '').trim() !== '',
-          coastEnrolled:
-            String(r[19] || '')
-              .trim()
-              .toLowerCase() === 'yes',
+          coastEnrolled: String(r[19] || '').trim().toLowerCase() === 'yes',
           type: String(r[20] || 'Cargo Van').trim(),
           status: status,
           driver: String(r[13] || '—').trim(),
@@ -195,9 +223,7 @@ function getMarketFleetMetrics(options) {
           contractDaysLeft: contractDaysLeft,
           contractExpiringSoon: contractDaysLeft !== null && contractDaysLeft <= 30,
           odometer: String(r[28] !== undefined && r[28] !== null ? r[28] : '').trim(),
-          lastTires: parseAnalyticsDate_(r[23])
-            ? Utilities.formatDate(parseAnalyticsDate_(r[23]), tz, 'yyyy-MM-dd')
-            : 'N/A',
+          lastTires: parseAnalyticsDate_(r[23]) ? Utilities.formatDate(parseAnalyticsDate_(r[23]), tz, 'yyyy-MM-dd') : 'N/A',
           lastCleanedBy: String(r[31] || '').trim(),
           pm: {
             oil: oilPm,
@@ -205,12 +231,22 @@ function getMarketFleetMetrics(options) {
             cleaning: cleanPm,
             overall: overallPm
           },
+          // Utilization baseline & window clamping (Schema v7)
+          utilBaselineDate: (() => {
+            const vd = parseAnalyticsDate_(r[32]);
+            return vd ? Utilities.formatDate(vd, tz, 'yyyy-MM-dd') : '';
+          })(),
+          effectiveStartStr: win.startStr,
+          effectiveDays: win.windowDays,
+          baselineApplied: false,
+
           // Populated from Deployments & Incidents below
           shiftsCount: 0,
           activeDaysSet: {},
           activeDays: 0,
           idleDays: win.windowDays,
           utilizationPct: 0,
+          utilMode: utilMode,
           totalHoursOut: 0,
           batteriesMoved: 0,
           idleRentalFlag: false,
@@ -224,7 +260,24 @@ function getMarketFleetMetrics(options) {
           healthScore: status === 'Out of Service' ? 0 : 100
         };
 
-        vehiclesMap[rentalId.toLowerCase()] = vObj;
+        if (respectBaselines) {
+          let effStart = win.startStr;
+          if (marketBaseStr && marketBaseStr > effStart) effStart = marketBaseStr;
+          if (vObj.utilBaselineDate && vObj.utilBaselineDate > effStart) effStart = vObj.utilBaselineDate;
+          if (effStart > win.endStr) effStart = win.endStr;
+          if (effStart > win.startStr) {
+            vObj.effectiveStartStr = effStart;
+            const effStartD = parseAnalyticsDate_(effStart);
+            const winEndD = parseAnalyticsDate_(win.endStr);
+            vObj.effectiveDays = (effStartD && winEndD)
+              ? Math.max(1, Math.round((winEndD.getTime() - effStartD.getTime()) / 86400000) + 1)
+              : win.windowDays;
+            vObj.idleDays = vObj.effectiveDays;
+            vObj.baselineApplied = true;
+          }
+        }
+
+        if (rentalId) vehiclesMap[rentalId.toLowerCase()] = vObj;
         vehiclesList.push(vObj);
       }
     }
@@ -236,16 +289,14 @@ function getMarketFleetMetrics(options) {
       for (let i = 1; i < dData.length; i++) {
         const r = dData[i];
         if (!r[0]) continue;
-        const rId = String(r[4] || '')
-          .trim()
-          .toLowerCase();
+        const rId = String(r[4] || '').trim().toLowerCase();
         const vObj = vehiclesMap[rId];
         if (!vObj) continue;
 
         const depDate = parseAnalyticsDate_(r[1]);
         if (!depDate) continue;
         const depStr = Utilities.formatDate(depDate, tz, 'yyyy-MM-dd');
-        if (depStr < win.startStr || depStr > win.endStr) continue;
+        if (depStr < vObj.effectiveStartStr || depStr > win.endStr) continue;
 
         vObj.shiftsCount += 1;
         vObj.activeDaysSet[depStr] = true;
@@ -275,21 +326,13 @@ function getMarketFleetMetrics(options) {
       for (let i = 1; i < iData.length; i++) {
         const r = iData[i];
         if (!r[0]) continue;
-        const rId = String(r[3] || '')
-          .trim()
-          .toLowerCase();
+        const rId = String(r[3] || '').trim().toLowerCase();
         const vObj = vehiclesMap[rId];
         if (!vObj) continue;
 
         const reportedD = parseAnalyticsDate_(r[1]);
         const resolvedD = parseAnalyticsDate_(r[9]);
-        const isOosTicket =
-          String(r[6] || '')
-            .trim()
-            .toUpperCase() === 'YES' ||
-          String(r[13] || '')
-            .trim()
-            .toUpperCase() === 'OOS';
+        const isOosTicket = String(r[6] || '').trim().toUpperCase() === 'YES' || String(r[13] || '').trim().toUpperCase() === 'OOS';
         const rawWeight = parseFloat(r[14]);
         const weight = isNaN(rawWeight) ? cfg.defaultWeight : rawWeight;
 
@@ -349,16 +392,31 @@ function getMarketFleetMetrics(options) {
 
     const normalizedVehicles = [];
 
-    vehiclesList.forEach((v) => {
+    vehiclesList.forEach(v => {
       const activeDays = Object.keys(v.activeDaysSet).length;
+      const denomDays = Math.max(1, v.effectiveDays || win.windowDays);
       v.activeDays = activeDays;
-      v.idleDays = Math.max(0, win.windowDays - activeDays);
-      v.utilizationPct = Math.round((activeDays / win.windowDays) * 100);
+      v.idleDays = Math.max(0, denomDays - activeDays);
       v.totalHoursOut = Math.round(v.totalHoursOut * 10) / 10;
       v.downtimeDays = Math.round(v.downtimeDays * 10) / 10;
+
+      let rawUtilPct = 0;
+      if (utilMode === 'shift_slots') {
+        const capacityShifts = denomDays * cfg.utilization.targetShiftsPerDay;
+        rawUtilPct = (v.shiftsCount / Math.max(1, capacityShifts)) * 100;
+      } else if (utilMode === 'hours') {
+        const capacityHours = denomDays * cfg.utilization.targetHoursPerDay;
+        rawUtilPct = (v.totalHoursOut / Math.max(1, capacityHours)) * 100;
+      } else {
+        rawUtilPct = (activeDays / denomDays) * 100;
+      }
+      v.utilizationPct = Math.min(100, Math.round(rawUtilPct));
       v.lemonFlag = v.tickets90d >= 3;
-      v.idleRentalFlag =
-        v.status !== 'Decommissioned' && v.ownershipType.toLowerCase() === 'rental' && v.utilizationPct < 30;
+      v.idleRentalFlag = (
+        v.status !== 'Decommissioned' &&
+        v.ownershipType.toLowerCase() === 'rental' &&
+        v.utilizationPct < cfg.utilization.idleThresholdPct
+      );
 
       if (v._mttrSamples.length > 0) {
         const sum = v._mttrSamples.reduce((a, b) => a + b, 0);
@@ -391,14 +449,12 @@ function getMarketFleetMetrics(options) {
         if (v.idleRentalFlag) idleRentalCount += 1;
         if (v.lemonFlag) lemonCount += 1;
 
-        if (!byPowertrain[v.powertrain])
-          byPowertrain[v.powertrain] = { count: 0, avgUtilPct: 0, _utilSum: 0, oosCount: 0 };
+        if (!byPowertrain[v.powertrain]) byPowertrain[v.powertrain] = { count: 0, avgUtilPct: 0, _utilSum: 0, oosCount: 0 };
         byPowertrain[v.powertrain].count += 1;
         byPowertrain[v.powertrain]._utilSum += v.utilizationPct;
         if (v.status === 'Out of Service') byPowertrain[v.powertrain].oosCount += 1;
 
-        if (!byOwnership[v.ownershipType])
-          byOwnership[v.ownershipType] = { count: 0, avgUtilPct: 0, _utilSum: 0, idleCount: 0 };
+        if (!byOwnership[v.ownershipType]) byOwnership[v.ownershipType] = { count: 0, avgUtilPct: 0, _utilSum: 0, idleCount: 0 };
         byOwnership[v.ownershipType].count += 1;
         byOwnership[v.ownershipType]._utilSum += v.utilizationPct;
         if (v.idleRentalFlag) byOwnership[v.ownershipType].idleCount += 1;
@@ -409,26 +465,22 @@ function getMarketFleetMetrics(options) {
       }
     });
 
-    Object.keys(byPowertrain).forEach((k) => {
+    Object.keys(byPowertrain).forEach(k => {
       byPowertrain[k].avgUtilPct = Math.round(byPowertrain[k]._utilSum / byPowertrain[k].count);
       delete byPowertrain[k]._utilSum;
     });
-    Object.keys(byOwnership).forEach((k) => {
+    Object.keys(byOwnership).forEach(k => {
       byOwnership[k].avgUtilPct = Math.round(byOwnership[k]._utilSum / byOwnership[k].count);
       delete byOwnership[k]._utilSum;
     });
 
-    const mttrByAgency = Object.keys(agencyMttr)
-      .map((ag) => ({
-        agency: ag,
-        resolvedTickets: agencyMttr[ag].count,
-        avgMttrDays: Math.round((agencyMttr[ag].totalDays / agencyMttr[ag].count) * 10) / 10
-      }))
-      .sort((a, b) => b.avgMttrDays - a.avgMttrDays);
+    const mttrByAgency = Object.keys(agencyMttr).map(ag => ({
+      agency: ag,
+      resolvedTickets: agencyMttr[ag].count,
+      avgMttrDays: Math.round((agencyMttr[ag].totalDays / agencyMttr[ag].count) * 10) / 10
+    })).sort((a, b) => b.avgMttrDays - a.avgMttrDays);
 
-    normalizedVehicles.sort((a, b) =>
-      a.cleanName.localeCompare(b.cleanName, undefined, { numeric: true, sensitivity: 'base' })
-    );
+    normalizedVehicles.sort((a, b) => a.cleanName.localeCompare(b.cleanName, undefined, { numeric: true, sensitivity: 'base' }));
 
     return {
       contractVersion: HQ_CONTRACT_VERSION,
@@ -440,7 +492,13 @@ function getMarketFleetMetrics(options) {
       window: {
         days: win.windowDays,
         startDate: win.startStr,
-        endDate: win.endStr
+        endDate: win.endStr,
+        utilMode: utilMode,
+        targetShiftsPerDay: cfg.utilization.targetShiftsPerDay,
+        targetHoursPerDay: cfg.utilization.targetHoursPerDay,
+        idleThresholdPct: cfg.utilization.idleThresholdPct,
+        marketBaselineDate: cfg.utilization.marketBaselineDate,
+        respectBaselines: respectBaselines
       },
       summary: {
         activeFleet: activeFleetCount,
@@ -490,43 +548,25 @@ function writeHqSnapshot_(options) {
   if (!snapSheet) {
     snapSheet = ss.insertSheet('_HQ_Snapshot');
     snapSheet.appendRow([
-      'Market ID',
-      'Market Name',
-      'Generated At',
-      'Contract Version',
-      'Active Fleet',
-      'Avg Util %',
-      'Fleet Health %',
-      'OOS Count',
-      'Avg MTTR (Days)',
-      'PM Compliance %',
-      'Idle Rentals',
-      'Expiring Docs',
-      'Full JSON'
+      'Market ID', 'Market Name', 'Generated At', 'Contract Version',
+      'Active Fleet', 'Avg Util %', 'Fleet Health %', 'OOS Count',
+      'Avg MTTR (Days)', 'PM Compliance %', 'Idle Rentals', 'Expiring Docs', 'Full JSON'
     ]);
     snapSheet.getRange(1, 1, 1, 13).setFontWeight('bold');
   }
 
   const s = payload.summary;
   const row = [
-    payload.marketId,
-    payload.marketName,
-    payload.generatedAt,
-    payload.contractVersion,
-    s.activeFleet,
-    s.avgUtilizationPct,
-    s.fleetHealthPct,
-    s.oos,
-    s.avgMttrDays !== null ? s.avgMttrDays : '',
-    s.pmCompliancePct,
-    s.idleRentalCount,
-    s.expiringDocsCount,
-    JSON.stringify(payload)
+    payload.marketId, payload.marketName, payload.generatedAt, payload.contractVersion,
+    s.activeFleet, s.avgUtilizationPct, s.fleetHealthPct, s.oos,
+    s.avgMttrDays !== null ? s.avgMttrDays : '', s.pmCompliancePct, s.idleRentalCount,
+    s.expiringDocsCount, JSON.stringify(payload)
   ];
   snapSheet.getRange(2, 1, 1, row.length).setValues([row]);
   SpreadsheetApp.flush();
   return payload;
 }
+
 
 /**
  * Computes individual employee performance, shift history, accidents, attendance,
@@ -544,7 +584,7 @@ function getTechProfileMetrics(techName) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const tz = Session.getScriptTimeZone();
     const nowMs = Date.now();
-    const thirtyDaysAgoMs = nowMs - 30 * 86400000;
+    const thirtyDaysAgoMs = nowMs - (30 * 86400000);
 
     let totalShifts = 0;
     let shifts30d = 0;
@@ -613,12 +653,7 @@ function getTechProfileMetrics(techName) {
       for (let i = accData.length - 1; i >= 1; i--) {
         const r = accData[i];
         if (!r[0]) continue;
-        if (
-          String(r[4] || '')
-            .trim()
-            .toLowerCase() !== targetLower
-        )
-          continue;
+        if (String(r[4] || '').trim().toLowerCase() !== targetLower) continue;
         const d = parseAnalyticsDate_(r[1]);
         accidents.push({
           id: String(r[0] || '').trim(),
@@ -642,12 +677,7 @@ function getTechProfileMetrics(techName) {
       for (let i = aData.length - 1; i >= 1; i--) {
         const r = aData[i];
         if (!r[0] || !r[2]) continue;
-        if (
-          String(r[2] || '')
-            .trim()
-            .toLowerCase() !== targetLower
-        )
-          continue;
+        if (String(r[2] || '').trim().toLowerCase() !== targetLower) continue;
         const st = String(r[4] || '').trim();
         const stLow = st.toLowerCase();
         if (stLow === 'reverted / present') continue;
@@ -671,21 +701,16 @@ function getTechProfileMetrics(techName) {
       for (let i = rData.length - 1; i >= 1; i--) {
         const r = rData[i];
         if (!r[0]) continue;
-        if (
-          String(r[1] || '')
-            .trim()
-            .toLowerCase() !== targetLower
-        )
-          continue;
+        if (String(r[1] || '').trim().toLowerCase() !== targetLower) continue;
         const status = String(r[2] || 'Active').trim();
         if (status.toLowerCase() === 'active') activeRestrictionsCount += 1;
         restrictions.push({
           id: String(r[0] || '').trim(),
           status: status,
-          dateRestricted: r[3] instanceof Date ? Utilities.formatDate(r[3], tz, 'yyyy-MM-dd') : String(r[3] || ''),
+          dateRestricted: (r[3] instanceof Date) ? Utilities.formatDate(r[3], tz, 'yyyy-MM-dd') : String(r[3] || ''),
           reason: String(r[4] || '').trim(),
           restrictedBy: String(r[5] || '').trim(),
-          dateLifted: r[6] instanceof Date ? Utilities.formatDate(r[6], tz, 'yyyy-MM-dd') : String(r[6] || ''),
+          dateLifted: (r[6] instanceof Date) ? Utilities.formatDate(r[6], tz, 'yyyy-MM-dd') : String(r[6] || ''),
           liftNote: String(r[7] || '').trim()
         });
       }

@@ -113,6 +113,15 @@ Click **📊 Reports** in the topbar (or **📊 Fleet Reports** inside Fleet Com
 
 ---
 
+
+### Utilization Formulas, Custom Ranges & Post-Change Baselines
+* **Custom Date Range:** Select **Custom Range...** in either **🚐 Fleet Command View** or **📊 Reports** to analyze any exact start/end date window.
+* **Live Formula Switcher:** Switch between **Daily (`≥1 Shift/Day = 100%`)** (ideal for 1–2 shift markets), **Shift Capacity (`Shifts ÷ Target Shifts/Day`)** (ideal for 24/7 3-shift markets), and **Run-Time Hours (`Hours ÷ Target Hours/Day`)**.
+* **Post-Change Baselines:** To prevent prior downtime from dragging down utilization after a major repair or fleet adjustment:
+  * **Per Vehicle:** Click **🔄 Util Baseline** on Vehicle 360 → Specs, edit **Util Baseline Date** in Edit Specs, or check **🔄 Reset Utilization Baseline to Today** when closing an OOS service ticket.
+  * **Market-Wide:** Set **Market Baseline Date** in **⚙️ Enterprise Settings → 🏢 Market & Shifts**.
+  * **Raw History:** Uncheck **Baselines** in Fleet View or Reports anytime to view unfiltered history.
+
 ## 10. Retiring & Reactivating Vehicles
 
 ### Retiring (Decommissioning) a Vehicle

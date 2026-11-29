@@ -8,17 +8,13 @@ describe('SchemaManager.gs Integration Tests', () => {
     jest.clearAllMocks();
   });
 
-  test('ensureSchemaUpToDate_ migrates a fresh v0 sheet to v6 idempotently without overwriting existing values', () => {
+  test('ensureSchemaUpToDate_ migrates a fresh v0 sheet to v7 idempotently without overwriting existing values', () => {
     const { sheets, propsStore } = setupGasMocks({
-      _Config: new MockSheet(
-        '_Config',
-        [
-          ['Key', 'Value'],
-          ['Market_ID', 'CUSTOM-99'],
-          ['', '']
-        ],
-        { maxCols: 10 }
-      ),
+      _Config: new MockSheet('_Config', [
+        ['Key', 'Value'],
+        ['Market_ID', 'CUSTOM-99'],
+        ['', '']
+      ], { maxCols: 10 }),
       Vehicles: new MockSheet('Vehicles', [['Name']], { maxCols: 20 }),
       Tech_Profiles: new MockSheet('Tech_Profiles', [['Name']], { maxCols: 19 }),
       Deployments: new MockSheet('Deployments', [['ID']], { maxCols: 25 }),
@@ -37,7 +33,7 @@ describe('SchemaManager.gs Integration Tests', () => {
 
     // v4 checks (Employment Type + Shift Target Positions)
     expect(sheets.Tech_Profiles.data[0][19]).toBe('Employment Type');
-    const cfgKeys = sheets._Config.data.map((r) => r[0]);
+    const cfgKeys = sheets._Config.data.map(r => r[0]);
     expect(cfgKeys).toContain('Shift_1_Positions');
     expect(cfgKeys).toContain('Shift_2_Positions');
     expect(cfgKeys).toContain('Shift_3_Positions');
@@ -49,7 +45,13 @@ describe('SchemaManager.gs Integration Tests', () => {
     expect(sheets.Audit_Log.data[0][7]).toBe('Actor');
     expect(sheets.Audit_Log.data[0][8]).toBe('Target Name');
     expect(sheets.Audit_Log.data[0][9]).toBe('Changes JSON');
-    expect(propsStore.SCHEMA_VERSION).toBe('6');
+    expect(sheets.Vehicles.data[0][32]).toBe('Util Baseline Date');
+    expect(cfgKeys).toContain('Util_Mode');
+    expect(cfgKeys).toContain('Util_Target_Shifts_Per_Day');
+    expect(cfgKeys).toContain('Util_Target_Hours_Per_Day');
+    expect(cfgKeys).toContain('Util_Idle_Threshold_Pct');
+    expect(cfgKeys).toContain('Util_Baseline_Date');
+    expect(propsStore.SCHEMA_VERSION).toBe('7');
 
     // Fast-exit on second run
     LockService.getScriptLock.mockClear();
@@ -58,7 +60,7 @@ describe('SchemaManager.gs Integration Tests', () => {
 
     // resetSchemaVersion re-runs idempotently
     schema.resetSchemaVersion();
-    expect(propsStore.SCHEMA_VERSION).toBe('6');
+    expect(propsStore.SCHEMA_VERSION).toBe('7');
   });
 
   test('helpers handle missing sheets, empty defaults, double-checked lock, and error paths', () => {
@@ -72,10 +74,7 @@ describe('SchemaManager.gs Integration Tests', () => {
     setupGasMocks({});
     let calls = 0;
     PropertiesService.getScriptProperties.mockReturnValue({
-      getProperty: () => {
-        calls += 1;
-        return calls === 1 ? '5' : '6';
-      },
+      getProperty: () => { calls += 1; return calls === 1 ? '6' : '7'; },
       setProperty: jest.fn(),
       deleteProperty: jest.fn()
     });
@@ -90,9 +89,7 @@ describe('SchemaManager.gs Integration Tests', () => {
     // Error caught cleanly
     setupGasMocks({});
     const spyErr = jest.spyOn(console, 'error').mockImplementation(() => {});
-    SpreadsheetApp.getActiveSpreadsheet.mockImplementationOnce(() => {
-      throw new Error('Migration boom');
-    });
+    SpreadsheetApp.getActiveSpreadsheet.mockImplementationOnce(() => { throw new Error('Migration boom'); });
     schema.ensureSchemaUpToDate_();
     expect(spyErr).toHaveBeenCalledWith(expect.stringContaining('Schema migration failed'));
     spyErr.mockRestore();

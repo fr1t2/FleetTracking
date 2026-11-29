@@ -31,451 +31,77 @@ describe('WebApp.gs Integration Tests', () => {
     const todayDate = new Date(Date.UTC(yr, mo - 1, dy, 12, 0, 0));
     const shiftDate = new Date(Date.UTC(1899, 11, 30, 13, 30, 0));
 
-    const vSheet = new MockSheet(
-      'Vehicles',
-      [
-        [
-          'Name',
-          'Rental ID',
-          'Agency',
-          'Model',
-          'VIN',
-          'Plate',
-          'Exp',
-          'Sam',
-          'Link',
-          'Status',
-          'Pickup',
-          'Svc#',
-          'Zone',
-          'Driver',
-          'LastSvc',
-          'Notes',
-          'By',
-          'Upd',
-          'Addons',
-          'Coast',
-          'Type',
-          'Oil',
-          'OilMi',
-          'Tires',
-          'RetNotes'
-        ],
-        [
-          'Van 1',
-          'EP001',
-          'Enterprise',
-          'Transit',
-          'V1',
-          'PLT1',
-          todayDate,
-          'SAM1',
-          'cloud.samsara.com/v1',
-          'Dispatched',
-          todayDate,
-          'S1',
-          'Zone 1A',
-          'Alex',
-          todayDate,
-          'Racks',
-          '',
-          '',
-          '',
-          'Yes',
-          'Van',
-          todayDate,
-          '45000',
-          todayDate,
-          ''
-        ],
-        [
-          'Van 2',
-          'EP002',
-          'Penske',
-          'Equinox',
-          'V2',
-          'PLT2',
-          '2027-01-01',
-          '',
-          '',
-          'Out of Service',
-          '2026-01-01',
-          '',
-          '',
-          '',
-          '',
-          '',
-          '',
-          '',
-          '',
-          'No',
-          'SUV',
-          'N/A',
-          'N/A',
-          'N/A',
-          ''
-        ],
-        [
-          'Van 3',
-          'EP003',
-          'Penske',
-          'Brightdrop',
-          'V3',
-          'PLT3',
-          '',
-          'SAM3',
-          'https://cloud.samsara.com/v3',
-          'Warehouse (Ready)',
-          '',
-          '',
-          '',
-          '',
-          '',
-          '',
-          '',
-          '',
-          '',
-          'Yes',
-          'EV',
-          '',
-          '',
-          '',
-          '',
-          'EV',
-          'Leased',
-          '2028-06-30',
-          '14200',
-          '2026-10-15',
-          '2026-11-20',
-          'Taylor Brooks (OS)'
-        ],
-        ['', '']
-      ],
-      {
-        richTextMap: {
-          '2:9': { getLinkUrl: () => 'https://cloud.samsara.com/rich1', getRuns: () => [] },
-          '3:9': { getLinkUrl: () => '', getRuns: () => [{ getLinkUrl: () => 'https://cloud.samsara.com/run2' }] }
-        },
-        formulaMap: {
-          '4:9': '=HYPERLINK("https://cloud.samsara.com/formula3", "Samsara")'
-        }
-      }
-    );
-
-    setupGasMocks(
-      {
-        _Config: [
-          [
-            'Key',
-            'Value',
-            '',
-            'Shift Options',
-            'Zones',
-            'Issue Categories',
-            'Vehicle Status',
-            'Dispatch Focus',
-            'Rental Agencies',
-            '',
-            'Vehicle Types',
-            'Dispatchers',
-            'Roles'
-          ],
-          [
-            'Market_ID',
-            'DEN-01',
-            '',
-            'First Shift',
-            'Zone 10',
-            'Mechanical',
-            'Dispatched',
-            'Battery Swap',
-            'Enterprise',
-            '',
-            'Van',
-            'Taylor Brooks | OS',
-            'Technician'
-          ],
-          [
-            'Market_Name',
-            'Denver Ops',
-            '',
-            'Second Shift',
-            'Zone 2',
-            'Tires',
-            'Warehouse (Ready)',
-            'Rebalance',
-            'Penske',
-            '',
-            'SUV',
-            'Avery Morales',
-            'Rover'
-          ],
-          ['Timezone', 'America/Denver', '', '', 'Denver OZ', '', '', '', '', '', '', '', ''],
-          ['Require_Battery_Match', 'TRUE', '', '', 'All Zones', '', '', '', '', '', '', '', ''],
-          ['Shift_1_End', shiftDate],
-          ['Health_Default_Weight', '15'],
-          ['Health_Green_Min', '85'],
-          ['Health_Yellow_Min', '65'],
-          ['Settings_Admin_PIN', '1234']
-        ],
-        Vehicles: vSheet,
-        Attendance_Log: [
-          ['Date', 'Time', 'Tech Name', 'Shift', 'Status', 'Notes', 'Logged By'],
-          [todayDate, '06:00:00', 'Alex', 'First Shift', 'Sick', 'Flu', 'owner@example.com'],
-          [todayDate, '06:05:00', 'Jordan', 'First Shift', 'NCNS', 'No show', 'owner@example.com'],
-          [todayDate, '06:15:00', 'Jordan', 'First Shift', 'Reverted / Present', 'Arrived late', 'owner@example.com'],
-          ['2020-01-01', '06:00:00', 'OldTech', 'First Shift', 'Sick', 'Old', 'owner@example.com'],
-          ['', '', '']
-        ],
-        Tech_Profiles: [
-          [
-            'Name',
-            'Phone',
-            'Shift',
-            'Start',
-            'End',
-            'Days',
-            'Test',
-            'GF',
-            'Restr',
-            'Status',
-            'Notes',
-            'HR',
-            'Coast',
-            'EVGo',
-            'Trn',
-            'SamVio',
-            'Flag',
-            'NeedTrn',
-            'Staged',
-            'Employment Type'
-          ],
-          [
-            'Alex',
-            '555-0100',
-            'First Shift',
-            shiftDate,
-            shiftDate,
-            'Mon-Fri',
-            'Yes',
-            'Yes',
-            'No',
-            'Available',
-            'Solid',
-            'Active',
-            'Yes',
-            'Yes',
-            'Yes',
-            'No',
-            '',
-            'Yes',
-            '{"shift":"First Shift","status":"Active","zone":"Zone 2"}',
-            'Part-Time'
-          ],
-          [
-            'Jordan',
-            '555-0101',
-            'First Shift',
-            '06:00',
-            '14:30',
-            'Mon-Fri',
-            'No',
-            'No',
-            'Yes',
-            'Available',
-            '',
-            'Active',
-            'No',
-            'No',
-            'No',
-            'Yes',
-            'Speeding',
-            'Yes',
-            '{bad-json'
-          ],
-          [
-            'Casey',
-            '555-0102',
-            'Second Shift',
-            '',
-            '',
-            '',
-            'Yes',
-            'No',
-            'No',
-            'Available',
-            '',
-            'Active',
-            'Yes',
-            'No',
-            'No',
-            'No',
-            '',
-            'No',
-            'Staged'
-          ],
-          ['']
-        ],
-        Deployments: [
-          [
-            'ID',
-            'Date',
-            'Shift',
-            'Van',
-            'Rental ID',
-            'Tech',
-            'Zone',
-            'Goals',
-            'Batt',
-            'Status',
-            'Out',
-            'In',
-            'By',
-            'TS',
-            'Co',
-            'Trn',
-            'EKey',
-            '',
-            '',
-            'Notes',
-            '',
-            'DM',
-            'ER',
-            'IB',
-            'ID',
-            'LB',
-            'OF',
-            'RT',
-            'TK',
-            'Role',
-            'DispBy',
-            'Log',
-            'Chk'
-          ],
-          [
-            'DEP-1',
-            todayDate,
-            'First Shift',
-            'Van 1',
-            'EP001',
-            'Alex',
-            'Zone 1A',
-            'Battery Swap',
-            12,
-            'Dispatched',
-            todayDate,
-            '',
-            'owner@example.com',
-            todayDate,
-            '',
-            'Yes',
-            '101',
-            '',
-            '',
-            'Note',
-            '',
-            1,
-            2,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            'Rover',
-            'Taylor Brooks (OS)',
-            '[08:00] Start',
-            ''
-          ],
-          ['']
-        ],
-        Incidents_Service: [
-          [
-            'ID',
-            'Date',
-            'Van',
-            'Rental ID',
-            'Cat',
-            'Desc',
-            'OOS',
-            'Impact',
-            'Res',
-            'DateRes',
-            'ResBy',
-            'By',
-            'TS',
-            'Sev',
-            'Weight',
-            'Notes'
-          ],
-          [
-            'INC-1',
-            todayDate,
-            'Van 3',
-            'EP003',
-            'Mechanical',
-            'Mirror cracked',
-            'NO',
-            'Mirror',
-            '',
-            '',
-            '',
-            'owner@example.com',
-            todayDate,
-            'Minor',
-            10,
-            'Ordered'
-          ],
-          [
-            'INC-2',
-            '2026-11-20',
-            'Van 2',
-            'EP002',
-            'Engine',
-            'Dead',
-            'YES',
-            'Engine',
-            '',
-            '',
-            '',
-            'owner@example.com',
-            todayDate,
-            'OOS',
-            'bad',
-            ''
-          ],
-          ['']
-        ],
-        Restriction_Log: [
-          ['ID', 'Tech', 'Status', 'DateR', 'Reason', 'By', 'DateL', 'Note', 'LiftedBy'],
-          ['RST-1', 'Jordan', 'Active', todayDate, 'Speeding', 'owner@example.com', '', '', ''],
-          ['']
-        ],
-        Accidents_Log: [
-          ['ID', 'Date', 'Van', 'Rental ID', 'Driver', 'Filed', 'Num', 'Loc', 'Desc', 'SvcID', 'By', 'TS'],
-          [
-            'ACC-1',
-            todayDate,
-            'Van 2',
-            'EP002',
-            'Alex',
-            'Yes',
-            'PD-99',
-            'Bumper',
-            'Backed into pole',
-            'INC-2',
-            'Taylor Brooks (OS)',
-            todayDate
-          ],
-          ['']
-        ]
+    const vSheet = new MockSheet('Vehicles', [
+      ['Name', 'Rental ID', 'Agency', 'Model', 'VIN', 'Plate', 'Exp', 'Sam', 'Link', 'Status', 'Pickup', 'Svc#', 'Zone', 'Driver', 'LastSvc', 'Notes', 'By', 'Upd', 'Addons', 'Coast', 'Type', 'Oil', 'OilMi', 'Tires', 'RetNotes'],
+      ['Van 1', 'EP001', 'Enterprise', 'Transit', 'V1', 'PLT1', todayDate, 'SAM1', 'cloud.samsara.com/v1', 'Dispatched', todayDate, 'S1', 'Zone 1A', 'Alex', todayDate, 'Racks', '', '', '', 'Yes', 'Van', todayDate, '45000', todayDate, ''],
+      ['Van 2', 'EP002', 'Penske', 'Equinox', 'V2', 'PLT2', '2027-01-01', '', '', 'Out of Service', '2026-01-01', '', '', '', '', '', '', '', '', 'No', 'SUV', 'N/A', 'N/A', 'N/A', ''],
+      ['Van 3', 'EP003', 'Penske', 'Brightdrop', 'V3', 'PLT3', '', 'SAM3', 'https://cloud.samsara.com/v3', 'Warehouse (Ready)', '', '', '', '', '', '', '', '', '', 'Yes', 'EV', '', '', '', '', 'EV', 'Leased', '2028-06-30', '14200', '2026-10-15', '2026-11-20', 'Taylor Brooks (OS)'],
+      ['', '']
+    ], {
+      richTextMap: {
+        '2:9': { getLinkUrl: () => 'https://cloud.samsara.com/rich1', getRuns: () => [] },
+        '3:9': { getLinkUrl: () => '', getRuns: () => [{ getLinkUrl: () => 'https://cloud.samsara.com/run2' }] }
       },
-      {
-        activeUserEmail: 'owner@example.com',
-        ownerEmail: 'owner@example.com',
-        properties: { SCHEMA_VERSION: '6', DIGEST_TRIGGER_INSTALLED: 'true' }
+      formulaMap: {
+        '4:9': '=HYPERLINK("https://cloud.samsara.com/formula3", "Samsara")'
       }
-    );
+    });
+
+    setupGasMocks({
+      _Config: [
+        ['Key', 'Value', '', 'Shift Options', 'Zones', 'Issue Categories', 'Vehicle Status', 'Dispatch Focus', 'Rental Agencies', '', 'Vehicle Types', 'Dispatchers', 'Roles'],
+        ['Market_ID', 'DEN-01', '', 'First Shift', 'Zone 10', 'Mechanical', 'Dispatched', 'Battery Swap', 'Enterprise', '', 'Van', 'Taylor Brooks | OS', 'Technician'],
+        ['Market_Name', 'Denver Ops', '', 'Second Shift', 'Zone 2', 'Tires', 'Warehouse (Ready)', 'Rebalance', 'Penske', '', 'SUV', 'Avery Morales', 'Rover'],
+        ['Timezone', 'America/Denver', '', '', 'Denver OZ', '', '', '', '', '', '', '', ''],
+        ['Require_Battery_Match', 'TRUE', '', '', 'All Zones', '', '', '', '', '', '', '', ''],
+        ['Shift_1_End', shiftDate],
+        ['Health_Default_Weight', '15'],
+        ['Health_Green_Min', '85'],
+        ['Health_Yellow_Min', '65'],
+        ['Settings_Admin_PIN', '1234']
+      ],
+      Vehicles: vSheet,
+      Attendance_Log: [
+        ['Date', 'Time', 'Tech Name', 'Shift', 'Status', 'Notes', 'Logged By'],
+        [todayDate, '06:00:00', 'Alex', 'First Shift', 'Sick', 'Flu', 'owner@example.com'],
+        [todayDate, '06:05:00', 'Jordan', 'First Shift', 'NCNS', 'No show', 'owner@example.com'],
+        [todayDate, '06:15:00', 'Jordan', 'First Shift', 'Reverted / Present', 'Arrived late', 'owner@example.com'],
+        ['2020-01-01', '06:00:00', 'OldTech', 'First Shift', 'Sick', 'Old', 'owner@example.com'],
+        ['', '', '']
+      ],
+      Tech_Profiles: [
+        ['Name', 'Phone', 'Shift', 'Start', 'End', 'Days', 'Test', 'GF', 'Restr', 'Status', 'Notes', 'HR', 'Coast', 'EVGo', 'Trn', 'SamVio', 'Flag', 'NeedTrn', 'Staged', 'Employment Type'],
+        ['Alex', '555-0100', 'First Shift', shiftDate, shiftDate, 'Mon-Fri', 'Yes', 'Yes', 'No', 'Available', 'Solid', 'Active', 'Yes', 'Yes', 'Yes', 'No', '', 'Yes', '{"shift":"First Shift","status":"Active","zone":"Zone 2"}', 'Part-Time'],
+        ['Jordan', '555-0101', 'First Shift', '06:00', '14:30', 'Mon-Fri', 'No', 'No', 'Yes', 'Available', '', 'Active', 'No', 'No', 'No', 'Yes', 'Speeding', 'Yes', '{bad-json'],
+        ['Casey', '555-0102', 'Second Shift', '', '', '', 'Yes', 'No', 'No', 'Available', '', 'Active', 'Yes', 'No', 'No', 'No', '', 'No', 'Staged'],
+        ['']
+      ],
+      Deployments: [
+        ['ID', 'Date', 'Shift', 'Van', 'Rental ID', 'Tech', 'Zone', 'Goals', 'Batt', 'Status', 'Out', 'In', 'By', 'TS', 'Co', 'Trn', 'EKey', '', '', 'Notes', '', 'DM', 'ER', 'IB', 'ID', 'LB', 'OF', 'RT', 'TK', 'Role', 'DispBy', 'Log', 'Chk'],
+        ['DEP-1', todayDate, 'First Shift', 'Van 1', 'EP001', 'Alex', 'Zone 1A', 'Battery Swap', 12, 'Dispatched', todayDate, '', 'owner@example.com', todayDate, '', 'Yes', '101', '', '', 'Note', '', 1, 2, 3, 4, 5, 6, 7, 8, 'Rover', 'Taylor Brooks (OS)', '[08:00] Start', ''],
+        ['']
+      ],
+      Incidents_Service: [
+        ['ID', 'Date', 'Van', 'Rental ID', 'Cat', 'Desc', 'OOS', 'Impact', 'Res', 'DateRes', 'ResBy', 'By', 'TS', 'Sev', 'Weight', 'Notes'],
+        ['INC-1', todayDate, 'Van 3', 'EP003', 'Mechanical', 'Mirror cracked', 'NO', 'Mirror', '', '', '', 'owner@example.com', todayDate, 'Minor', 10, 'Ordered'],
+        ['INC-2', '2026-11-20', 'Van 2', 'EP002', 'Engine', 'Dead', 'YES', 'Engine', '', '', '', 'owner@example.com', todayDate, 'OOS', 'bad', ''],
+        ['']
+      ],
+      Restriction_Log: [
+        ['ID', 'Tech', 'Status', 'DateR', 'Reason', 'By', 'DateL', 'Note', 'LiftedBy'],
+        ['RST-1', 'Jordan', 'Active', todayDate, 'Speeding', 'owner@example.com', '', '', ''],
+        ['']
+      ],
+      Accidents_Log: [
+        ['ID', 'Date', 'Van', 'Rental ID', 'Driver', 'Filed', 'Num', 'Loc', 'Desc', 'SvcID', 'By', 'TS'],
+        ['ACC-1', todayDate, 'Van 2', 'EP002', 'Alex', 'Yes', 'PD-99', 'Bumper', 'Backed into pole', 'INC-2', 'Taylor Brooks (OS)', todayDate],
+        ['']
+      ]
+    }, {
+      activeUserEmail: 'owner@example.com',
+      ownerEmail: 'owner@example.com',
+      properties: { SCHEMA_VERSION: '7', DIGEST_TRIGGER_INSTALLED: 'true' }
+    });
 
     const state = JSON.parse(webApp.getDashboardState());
 
@@ -486,6 +112,9 @@ describe('WebApp.gs Integration Tests', () => {
     expect(state.config.shifts[0].positions).toBe(20);
     expect(state.config.shifts[0].enabled).toBe(true);
     expect(state.config.shifts[0].presets).toContain('05:00-13:00');
+    expect(state.config.utilization.mode).toBe('daily');
+    expect(state.config.utilization.targetShiftsPerDay).toBe('auto');
+    expect(state.config.utilization.idleThresholdPct).toBe(30);
     expect(state.techs[0].needsTraining).toBe(true);
     expect(state.techs[0].employmentType).toBe('Part-Time');
     expect(state.zones).toEqual(['All Zones', 'Zone 2', 'Zone 10', 'Denver OZ']);
@@ -504,30 +133,23 @@ describe('WebApp.gs Integration Tests', () => {
   });
 
   test('getDashboardState handles missing email, getOwner error, raw URLs, and Backend Crash', () => {
-    const { mockSpreadsheet } = setupGasMocks(
-      {
-        Vehicles: [
-          ['Name', 'Rental ID', 'Agency', 'Model', 'VIN', 'Plate', 'Exp', 'Sam', 'Link', 'Status'],
-          ['Van Raw', 'EP010', '', '', '', '', '', '', 'samsara.example.com/10', 'Warehouse (Ready)'],
-          ['Van Empty', 'EP011', '', '', '', '', '', '', '', 'Warehouse (Ready)']
-        ]
-      },
-      { activeUserEmail: 'guest@example.com', properties: { SCHEMA_VERSION: '6', DIGEST_TRIGGER_INSTALLED: 'true' } }
-    );
+    const { mockSpreadsheet } = setupGasMocks({
+      Vehicles: [
+        ['Name', 'Rental ID', 'Agency', 'Model', 'VIN', 'Plate', 'Exp', 'Sam', 'Link', 'Status'],
+        ['Van Raw', 'EP010', '', '', '', '', '', '', 'samsara.example.com/10', 'Warehouse (Ready)'],
+        ['Van Empty', 'EP011', '', '', '', '', '', '', '', 'Warehouse (Ready)']
+      ]
+    }, { activeUserEmail: 'guest@example.com', properties: { SCHEMA_VERSION: '7', DIGEST_TRIGGER_INSTALLED: 'true' } });
 
     // Force getOwner() error -> caught gracefully (canEditSettings = false)
-    mockSpreadsheet.getOwner.mockImplementationOnce(() => {
-      throw new Error('Perm denied');
-    });
+    mockSpreadsheet.getOwner.mockImplementationOnce(() => { throw new Error('Perm denied'); });
     const state = JSON.parse(webApp.getDashboardState());
     expect(state.vehicles[0].samsaraLink).toBe('https://samsara.example.com/10');
     expect(state.vehicles[1].samsaraLink).toBe('https://cloud.samsara.com/');
     expect(state.config.canEditSettings).toBe(false);
 
     // Force crash
-    SpreadsheetApp.getActiveSpreadsheet.mockImplementationOnce(() => {
-      throw new Error('Sheet unavailable');
-    });
+    SpreadsheetApp.getActiveSpreadsheet.mockImplementationOnce(() => { throw new Error('Sheet unavailable'); });
     expect(() => webApp.getDashboardState()).toThrow(/Backend Crash: Sheet unavailable/);
   });
 
@@ -545,9 +167,7 @@ describe('WebApp.gs Integration Tests', () => {
     expect(sheets.Audit_Log.data).toHaveLength(2);
     expect(sheets.Audit_Log.data[1][5]).toBe('N/A');
 
-    SpreadsheetApp.getActiveSpreadsheet.mockImplementationOnce(() => {
-      throw new Error('Audit fail');
-    });
+    SpreadsheetApp.getActiveSpreadsheet.mockImplementationOnce(() => { throw new Error('Audit fail'); });
     webApp.logAudit('ERR', 'System', '1', 'msg');
     expect(Logger.log).toHaveBeenCalledWith(expect.stringContaining('Audit logger failure'));
   });
@@ -556,17 +176,11 @@ describe('WebApp.gs Integration Tests', () => {
     const { sheets } = setupGasMocks({});
 
     // Structured 5-arg call
-    webApp.logAudit(
-      'EDIT_TECH',
-      'Tech Profile',
-      'Morgan Reed',
-      "Morgan Reed — Shift: 'First Shift' -> 'Second Shift'",
-      {
-        actor: 'Taylor Brooks (OS)',
-        targetName: 'Morgan Reed',
-        changes: [{ field: 'Shift', old: 'First Shift', new: 'Second Shift' }]
-      }
-    );
+    webApp.logAudit('EDIT_TECH', 'Tech Profile', 'Morgan Reed', "Morgan Reed — Shift: 'First Shift' -> 'Second Shift'", {
+      actor: 'Taylor Brooks (OS)',
+      targetName: 'Morgan Reed',
+      changes: [{ field: 'Shift', old: 'First Shift', new: 'Second Shift' }]
+    });
 
     // Legacy 4-arg call with embedded By: and old -> new delta
     webApp.logAudit('EDIT_VEHICLE', 'Vehicle', 'EP001', "By: Riley Chen (OS) | Plate: 'OLD1' -> 'NEW2'");
@@ -577,11 +191,7 @@ describe('WebApp.gs Integration Tests', () => {
     expect(sheets.Audit_Log.data).toHaveLength(4);
     expect(sheets.Audit_Log.data[1][7]).toBe('Taylor Brooks (OS)');
     expect(sheets.Audit_Log.data[1][8]).toBe('Morgan Reed');
-    expect(JSON.parse(sheets.Audit_Log.data[1][9])[0]).toEqual({
-      field: 'Shift',
-      old: 'First Shift',
-      new: 'Second Shift'
-    });
+    expect(JSON.parse(sheets.Audit_Log.data[1][9])[0]).toEqual({ field: 'Shift', old: 'First Shift', new: 'Second Shift' });
     expect(sheets.Audit_Log.data[2][7]).toBe('Riley Chen (OS)');
 
     // Simulate legacy 7-col rows, malformed JSON, blank row, and expired row
@@ -589,15 +199,7 @@ describe('WebApp.gs Integration Tests', () => {
     sheets.Audit_Log.data.push(
       ['', '', '', '', '', '', ''],
       ['LOG-OLD1', oldDate, 'old@example.com', 'EDIT_TECH', 'Tech Profile', 'OldTech', 'Expired row'],
-      [
-        'LOG-LEG1',
-        new Date(),
-        'legacy@example.com',
-        'EDIT_VEHICLE',
-        'Vehicle',
-        'EP009',
-        "By: Legacy Lead | Zone: '1A' -> '2B'"
-      ],
+      ['LOG-LEG1', new Date(), 'legacy@example.com', 'EDIT_VEHICLE', 'Vehicle', 'EP009', "By: Legacy Lead | Zone: '1A' -> '2B'"],
       ['LOG-LEG2', new Date(), '', 'SYSTEM_NOTE', 'System', '', 'No actor or email', '', '', '[malformed-json']
     );
 
@@ -618,9 +220,7 @@ describe('WebApp.gs Integration Tests', () => {
     expect(webApp.queryAuditLog().entries).toHaveLength(0);
 
     // Error handling
-    SpreadsheetApp.getActiveSpreadsheet.mockImplementationOnce(() => {
-      throw new Error('Audit sheet down');
-    });
+    SpreadsheetApp.getActiveSpreadsheet.mockImplementationOnce(() => { throw new Error('Audit sheet down'); });
     expect(() => webApp.queryAuditLog()).toThrow(/Failed to query audit log/);
   });
 });

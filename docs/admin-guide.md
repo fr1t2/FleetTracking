@@ -26,6 +26,13 @@ The **⚙️ Enterprise Settings** modal is protected by a two-tier authorizatio
   * Set each shift's **Name**, 24-hour **Window Start/End**, and **Target Positions** (drives Roster Open Positions math).
   * Set comma-separated **Shift Time Presets** using either 24h (`06:00-14:00`) or 12h (`6am-2pm, 6:30am-2:30pm`) notation—these populate the quick-pick dropdown in Add/Edit Tech Profile.
 
+* **Fleet Utilization Calculation & Market Baseline:**
+  * **Default Formula (`Util_Mode`):** `daily` (`≥1 shift/day = 100%`), `shift_slots` (`shifts ÷ target shifts/day`), or `hours` (`hours ÷ target hours/day`).
+  * **Target Shifts / Day (`Util_Target_Shifts_Per_Day`):** Set to `auto` to automatically match the number of enabled shifts (`1–3`), or enter a manual number.
+  * **Target Hours / Day (`Util_Target_Hours_Per_Day`):** Default `16` (used in `hours` mode).
+  * **Idle Rental Threshold (`Util_Idle_Threshold_Pct`):** Default `30%` (flags rental units below this threshold).
+  * **Market Baseline Date (`Util_Baseline_Date`):** Optional `YYYY-MM-DD` floor date so standard `30/60/90d` windows ignore downtime prior to a market-wide adjustment.
+
 ### Tab 2: 📧 Health & Alerts (Event-Driven + Daily Operations Digest)
 * **Fleet Health Scoring:** Configure **Default Ticket Weight** (`10`), **Green Threshold** (`≥ 80%`), and **Yellow Threshold** (`≥ 60%`).
 * **Event Notification Modes:** Independently set **Service Alerts**, **Fleet Add/Retire**, and **Accident Alerts** to `Off`, `Immediate`, `Digest`, or `Both`, with comma-separated recipient lists per department.
