@@ -597,6 +597,13 @@ function getStateVersion() {
  * Extracts structured [{ field, old, new }] diffs from legacy pipe-delimited detail strings
  * (e.g. "Shift: 'First Shift' -> 'Second Shift' | Status: 'Available' -> 'PTO'").
  */
+function resolveAuditActor_(rawActor, detailString, fallback) {
+  const clean = String(rawActor || '').trim();
+  if (clean) return clean;
+  const byMatch = /(?:^|\|\s*)By:\s*([^|]+)/i.exec(String(detailString || ''));
+  return byMatch ? byMatch[1].trim() : fallback || 'System';
+}
+
 function parseLegacyAuditChanges_(detailString) {
   const changes = [];
   const raw = String(detailString || '');
@@ -619,7 +626,7 @@ function parseLegacyAuditChanges_(detailString) {
 /**
  * Writes a structured, human-readable audit log entry to Audit_Log.
  * Backward-compatible with 4-argument calls; accepts optional 5th `meta` object:
- *   { actor: 'Jane Doe (OS)', targetName: 'Alex Vigil', changes: [{ field, old, new }] }
+ *   { actor: 'Riley Chen (OS)', targetName: 'Morgan Reed', changes: [{ field, old, new }] }
  */
 function logAudit(actionType, entity, recordId, details, meta) {
   try {
@@ -647,11 +654,7 @@ function logAudit(actionType, entity, recordId, details, meta) {
     const detailString = typeof details === 'object' ? JSON.stringify(details) : String(details || '');
     const m = meta || {};
 
-    let actor = String(m.actor || '').trim();
-    if (!actor) {
-      const byMatch = /(?:^|\|\s*)By:\s*([^|]+)/i.exec(detailString);
-      actor = byMatch ? byMatch[1].trim() : userEmail;
-    }
+    const actor = resolveAuditActor_(m.actor, detailString, userEmail);
 
     const cleanRecordId = String(recordId || '').trim() || 'N/A';
     const targetName = String(m.targetName || '').trim() || cleanRecordId;
@@ -730,11 +733,7 @@ function queryAuditLog(filters) {
       const details = String(r[6] || '').trim();
       const userEmail = String(r[2] || '').trim();
 
-      let actor = String(r[7] || '').trim();
-      if (!actor) {
-        const byMatch = /(?:^|\|\s*)By:\s*([^|]+)/i.exec(details);
-        actor = byMatch ? byMatch[1].trim() : userEmail || 'System';
-      }
+      const actor = resolveAuditActor_(r[7], details, userEmail);
 
       const targetName = String(r[8] || '').trim() || recordId || '—';
 

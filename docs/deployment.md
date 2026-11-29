@@ -1,6 +1,6 @@
 # Initial & Multi-Market Deployment Guide
 
-This guide covers the complete lifecycle of **VEO Dispatch** using our multi-market **GitHub Actions + `clasp`** pipeline (`fr1t2/FleetTracking`), including automated quality gates, Schema `v3` migrations, spinning up a new market in 10 minutes, and embedding without the Google Apps Script banner.
+This guide covers the complete lifecycle of **VEO Dispatch** using our multi-market **GitHub Actions + `clasp`** pipeline (`fr1t2/FleetTracking`), including automated quality gates, Schema `v6` migrations, spinning up a new market in 10 minutes, and embedding without the Google Apps Script banner.
 
 ---
 
@@ -80,7 +80,7 @@ Each market's live `/exec` Web App URL remains **unchanged**—dispatchers pick 
 
 ### Adding Future Schema Migrations (`SchemaManager.gs`)
 Whenever a new feature requires a new tab, column, or `_Config` key:
-1. Increment `CURRENT_SCHEMA_VERSION` in `src/SchemaManager.gs` (currently `3`).
+1. Increment `CURRENT_SCHEMA_VERSION` in `src/SchemaManager.gs` (currently `6`).
 2. Append a new idempotent `if (lockedCurrent < N)` stanza inside `ensureSchemaUpToDate_()`.
 3. Never edit or delete earlier stanzas.
 4. Update `tests/integration/schema.test.js` and `tests/integration/webapp.test.js` to match the new version.
@@ -103,7 +103,7 @@ Whenever a new feature requires a new tab, column, or `_Config` key:
    * Add the new market object to `markets.json` on `main` (and merge `main` back into `dev`), run `npm run format`, commit, and push.
    * Run **Actions → Quality Gate & Deploy VEO Dispatch to Markets → Run workflow** targeting `production`.
 5. **Open the New Web App URL Once:**
-   * First load automatically runs `SchemaManager.gs` (`v0 → v3`) and `ensureDailyDigestTrigger_()` (self-installing the daily email + `_HQ_Snapshot` trigger).
+   * First load automatically runs `SchemaManager.gs` (`v0 → v6`) and `ensureDailyDigestTrigger_()` (self-installing the daily email + `_HQ_Snapshot` trigger).
 6. **Configure Local Market Settings:**
    * Open **⚙️ Enterprise Settings** to configure `Market_ID`, `Market_Name`, `Timezone`, Shift Windows, Health thresholds, PM intervals, Scheduled Email Rules, and local Dropdown Lists.
    * Import or add the market's vehicles (**🚐 Fleet**) and technicians (**👥 Roster**).

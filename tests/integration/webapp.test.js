@@ -147,7 +147,7 @@ describe('WebApp.gs Integration Tests', () => {
           '14200',
           '2026-10-15',
           '2026-11-20',
-          'James Gordon (OS)'
+          'Taylor Brooks (OS)'
         ],
         ['', '']
       ],
@@ -192,7 +192,7 @@ describe('WebApp.gs Integration Tests', () => {
             'Enterprise',
             '',
             'Van',
-            'James Gordon | OS',
+            'Taylor Brooks | OS',
             'Technician'
           ],
           [
@@ -207,7 +207,7 @@ describe('WebApp.gs Integration Tests', () => {
             'Penske',
             '',
             'SUV',
-            'Barbara Gordon',
+            'Avery Morales',
             'Rover'
           ],
           ['Timezone', 'America/Denver', '', '', 'Denver OZ', '', '', '', '', '', '', '', ''],
@@ -383,7 +383,7 @@ describe('WebApp.gs Integration Tests', () => {
             7,
             8,
             'Rover',
-            'James Gordon (OS)',
+            'Taylor Brooks (OS)',
             '[08:00] Start',
             ''
           ],
@@ -464,7 +464,7 @@ describe('WebApp.gs Integration Tests', () => {
             'Bumper',
             'Backed into pole',
             'INC-2',
-            'James Gordon (OS)',
+            'Taylor Brooks (OS)',
             todayDate
           ],
           ['']
@@ -556,38 +556,62 @@ describe('WebApp.gs Integration Tests', () => {
     const { sheets } = setupGasMocks({});
 
     // Structured 5-arg call
-    webApp.logAudit('EDIT_TECH', 'Tech Profile', 'Alex Vigil', "Alex Vigil — Shift: 'First Shift' -> 'Second Shift'", {
-      actor: 'James Gordon (OS)',
-      targetName: 'Alex Vigil',
-      changes: [{ field: 'Shift', old: 'First Shift', new: 'Second Shift' }]
-    });
+    webApp.logAudit(
+      'EDIT_TECH',
+      'Tech Profile',
+      'Morgan Reed',
+      "Morgan Reed — Shift: 'First Shift' -> 'Second Shift'",
+      {
+        actor: 'Taylor Brooks (OS)',
+        targetName: 'Morgan Reed',
+        changes: [{ field: 'Shift', old: 'First Shift', new: 'Second Shift' }]
+      }
+    );
 
     // Legacy 4-arg call with embedded By: and old -> new delta
-    webApp.logAudit('EDIT_VEHICLE', 'Vehicle', 'EP001', "By: Jane Doe (OS) | Plate: 'OLD1' -> 'NEW2'");
+    webApp.logAudit('EDIT_VEHICLE', 'Vehicle', 'EP001', "By: Riley Chen (OS) | Plate: 'OLD1' -> 'NEW2'");
 
     // Plain 4-arg call without diffs
     webApp.logAudit('SYSTEM_NOTE', 'System', '', { note: 'ok' });
 
     expect(sheets.Audit_Log.data).toHaveLength(4);
-    expect(sheets.Audit_Log.data[1][7]).toBe('James Gordon (OS)');
-    expect(sheets.Audit_Log.data[1][8]).toBe('Alex Vigil');
+    expect(sheets.Audit_Log.data[1][7]).toBe('Taylor Brooks (OS)');
+    expect(sheets.Audit_Log.data[1][8]).toBe('Morgan Reed');
     expect(JSON.parse(sheets.Audit_Log.data[1][9])[0]).toEqual({
       field: 'Shift',
       old: 'First Shift',
       new: 'Second Shift'
     });
-    expect(sheets.Audit_Log.data[2][7]).toBe('Jane Doe (OS)');
+    expect(sheets.Audit_Log.data[2][7]).toBe('Riley Chen (OS)');
+
+    // Simulate legacy 7-col rows, malformed JSON, blank row, and expired row
+    const oldDate = new Date(Date.now() - 45 * 86400000);
+    sheets.Audit_Log.data.push(
+      ['', '', '', '', '', '', ''],
+      ['LOG-OLD1', oldDate, 'old@example.com', 'EDIT_TECH', 'Tech Profile', 'OldTech', 'Expired row'],
+      [
+        'LOG-LEG1',
+        new Date(),
+        'legacy@example.com',
+        'EDIT_VEHICLE',
+        'Vehicle',
+        'EP009',
+        "By: Legacy Lead | Zone: '1A' -> '2B'"
+      ],
+      ['LOG-LEG2', new Date(), '', 'SYSTEM_NOTE', 'System', '', 'No actor or email', '', '', '[malformed-json']
+    );
 
     // Query all entries (newest first)
     const allRes = webApp.queryAuditLog({ daysBack: 30, entity: 'All', search: '' });
-    expect(allRes.totalMatched).toBe(3);
-    expect(allRes.entries[2].targetName).toBe('Alex Vigil');
-    expect(allRes.entries[2].changes[0].old).toBe('First Shift');
+    expect(allRes.totalMatched).toBe(5);
+    expect(allRes.entries[4].targetName).toBe('Morgan Reed');
+    expect(allRes.entries[4].changes[0].old).toBe('First Shift');
+    expect(webApp.queryAuditLog({ daysBack: 30, entity: 'All', search: 'zzzz-no-match' }).entries).toHaveLength(0);
 
     // Filter by entity + search
     const techRes = webApp.queryAuditLog({ daysBack: 30, entity: 'Tech Profile', search: 'second shift' });
     expect(techRes.entries).toHaveLength(1);
-    expect(techRes.entries[0].actor).toBe('James Gordon (OS)');
+    expect(techRes.entries[0].actor).toBe('Taylor Brooks (OS)');
 
     // Empty / missing sheet
     setupGasMocks({});

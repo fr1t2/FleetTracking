@@ -55,7 +55,7 @@ Defines the end-to-end daily shift workflow: setting the active desk dispatcher,
 1. Click any Dispatched van card to view **Active Shift Details** (Drivers, Zone, Shift, Out Since, Focus, Battery Out, E-Key, Dispatched By, Shift Baseline, and Shift Progression).
 2. Click **✏️ Edit Shift** to update **Zone(s)**, **Shift Focus**, **Co-Driver**, **Role**, **Battery Out**, **Shift Baseline**, or **Notes**.
 3. **Primary Driver Lock:** Primary Driver is read-only mid-shift. If a different primary driver takes the van, end the current shift first and open a new dispatch.
-4. Every change to Zone, Focus, Co-Driver, Role, or Battery Out is timestamped with your name and appended to the **Shift Progression** timeline (`[14:10 - Jane Doe (OS)] Zone: 1A → 1C`).
+4. Every change to Zone, Focus, Co-Driver, Role, or Battery Out is timestamped with your name and appended to the **Shift Progression** timeline (`[14:10 - Riley Chen (OS)] Zone: 1A → 1C`).
 
 ---
 
@@ -87,7 +87,8 @@ Click the **📍 Zones: X/Y** KPI pill at any time to open **Active Zone Coverag
 Click **📊 Reports** in the topbar to access all operational exports and historical reports in one modal:
 
 * **📋 Active Dispatch** *(Tooltip: Export Active Dispatch For Oppenheimer)*: Preview and copy live dispatched drivers (including `VAN_ID`, `DISPATCHED_BY`, `SHIFT_PROGRESSION`, and today's Sick/NCNS call-offs) as **CSV** or **JSON**.
-* **📅 Day / Shift:** View all 3 shifts side-by-side for any date, or filter to a single shift.
+* **📅 Day / Shift:** View all active shifts for your market (1, 2, or 3) side-by-side for any date, or filter to a single shift.
 * **👤 Driver History:** Audit any individual tech (active or inactive) over 30 days, 90 days, or All Time.
 * **📈 Utilization / 🔧 Downtime & MTTR / 🗓️ PM & Cleaning / 📋 Assets & Leases:** Fleet-level analytics reports (see [Fleet View, PM & Lifecycle](user-fleet.md)).
+* **📜 Audit Log:** Also accessible in 1 click from the topbar **📜 Log** button to inspect before → after change diffs.
 * Click **📥 CSV** to download a spreadsheet or **🖨️ PDF** to print a formatted report.

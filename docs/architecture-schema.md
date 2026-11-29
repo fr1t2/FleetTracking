@@ -1,6 +1,6 @@
-# Architecture, Low-Level Process Flows & Schema v3
+# Architecture, Low-Level Process Flows & Schema v6
 
-This document provides the technical blueprint for **VEO Dispatch**—including low-level runtime process flows, concurrency & sync design, the complete Google Sheets Schema `v3` dictionary, and the standardized `_HQ_Snapshot` rollup contract (`v1.0`).
+This document provides the technical blueprint for **VEO Dispatch**—including low-level runtime process flows, concurrency & sync design, the complete Google Sheets Schema `v6` dictionary, and the standardized `_HQ_Snapshot` rollup contract (`v1.0`).
 
 ---
 
@@ -37,8 +37,8 @@ sequenceDiagram
   WA-->>UI: Rendered HTML + CSS + JS partials
   UI->>WA: getDashboardState()
   WA->>SM: ensureSchemaUpToDate_()
-  alt SCHEMA_VERSION < 3
-    SM->>GS: Acquire ScriptLock -> run v1/v2/v3 stanzas -> set SCHEMA_VERSION=3
+  alt SCHEMA_VERSION < 6
+    SM->>GS: Acquire ScriptLock -> run v1..v6 stanzas -> set SCHEMA_VERSION=6
   end
   WA->>GS: Read _Config, Vehicles (32 cols), Tech_Profiles, Deployments, Incidents, Accidents, Restrictions
   WA->>NM: ensureDailyDigestTrigger_()
@@ -134,12 +134,12 @@ All new columns and tabs are provisioned automatically and idempotently by `src/
 * `N`–`P` (14–16, `v1`): `Severity` (`Minor` | `OOS`), `Impact Weight` (`0–100`), `Progress Notes` (timestamped updates).
 
 ### Supporting Operational Tabs
-* **`Tech_Profiles` (`A`–`S`):** Core profile, schedule, certifications, restriction/Samsara flags, and Column `S` (`19`) JSON Bullpen staging payload.
+* **`Tech_Profiles` (`A`–`T`):** Core profile, schedule, certifications, `Needs Training` (Col `R`), JSON Bullpen staging payload (Col `S`), and **`Employment Type`** (`Full-Time` | `Part-Time`, Col `T` / `v4`).
 * **`Attendance_Log` (`A`–`G`, `v1`):** Daily Sick / NCNS / Reverted attendance log.
 * **`Restriction_Log` (`A`–`I`, `v1`):** Permanent ledger of Driving Restrictions and Lifts.
 * **`Accidents_Log` (`A`–`L`, `v1`):** Dedicated accident reports with driver, report #, damage location, and optional linked Service Ticket ID.
-* **`Audit_Log` (`A`–`G`):** Immutable change audit trail for every mutation.
-* **`_Config` (`A`–`B` + Dropdown Columns `D`–`M`):** Market settings, Shift Windows, Health thresholds, PM intervals (`v2`), Scheduled Alert rules (`v3`), `HQ_Auto_Snapshot` (`v3`), and dropdown lists.
+* **`Audit_Log` (`A`–`J`, `v6`):** Immutable structured audit trail — `Log ID`, `Timestamp`, `User Email`, `Action Type`, `Target Entity`, `Record ID`, `Details / Change Delta`, **`Actor`** (Col `H`), **`Target Name`** (Col `I`), and **`Changes JSON`** (`[{ field, old, new }]`, Col `J`). Queried by `queryAuditLog()` for the dashboard viewer.
+* **`_Config` (`A`–`B` + Dropdown Columns `D`–`M`):** Market settings, Shift Windows, Health thresholds, PM intervals (`v2`), Scheduled Alert rules & `HQ_Auto_Snapshot` (`v3`), Shift Target Positions (`Shift_1..3_Positions`, `v4`), Configurable Active Shifts & Time Presets (`Shift_1..3_Enabled`, `Shift_1..3_Presets`, `v5`), and dropdown lists.
 
 ---
 

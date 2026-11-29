@@ -1,67 +1,76 @@
-# Employee Tracking, Compliance & Roster Administration
+# Employee Roster, Weekly Schedule & Compliance Administration
 
 **Document ID:** `SOP-HR-003`  
 **Audience:** Operations Managers (OM), Operations Supervisors (OS), Trainers, HR Partners  
-**Primary Tabs:** `Tech_Profiles`, `Restriction_Log`, `Attendance_Log`, `Audit_Log`
+**Primary Tabs:** `Tech_Profiles`, `Restriction_Log`, `Attendance_Log`, `Accidents_Log`, `Deployments`, `Audit_Log`
 
 ---
 
 ## 1. Purpose & Scope
 
-Governs technician onboarding, certification and system-access tracking, daily attendance logging, Driving Restrictions, Samsara safety coaching, and employee offboarding.
+Governs the full-screen **👥 Employee Roster & Weekly Schedule** workspace, open position headcount tracking, shift time presets, technician onboarding, `⚠️ Needs Training` and certification badges, daily attendance logging, Driving Restrictions, Samsara safety coaching, **Employee 360** performance metrics, and offboarding.
 
 ---
 
-## 2. Adding & Maintaining Technician Profiles
+## 2. Full-Screen Weekly Schedule & Open Positions
 
-1. Click **👥 Roster** in the topbar.
-2. Click **➕ Add New Tech** (or click an existing tech card to edit).
-3. Maintain core profile fields: **Name**, **Phone**, **HR Status**, **Current Status** (`Available`, `Off-Duty`, `PTO`, etc.), **Shift**, **Start/End Time**, and **Work Days**.
-4. Keep **Certifications & System Access** checkboxes current—these drive live badges in Staging and Driver Search:
+Click **👥 Roster** in the topbar to open the full-screen master schedule (click **✖ Exit Roster** to return):
+
+* **Weekly Sun–Sat Schedule Matrix:** Displays every active technician's scheduled days (`ON` in green) and days off (`X` in red), with a bottom **Scheduled Headcount by Day** summary row.
+* **Live Headcount & Open Positions KPI Strip:** Tracks active headcount (`Full-Time` vs. `Part-Time`), total open slots, and per-shift filled vs. target pills (e.g., `🌅 First: 18/20 (2 Open)`), automatically reflecting whichever shifts (1, 2, or 3) are enabled for your market in **⚙️ Enterprise Settings**.
+* **Show Open Positions Toggle:** Displays unfilled `⬜ OPEN POSITION #1` placeholder rows for each active shift. Click **➕ Fill** on any open row to open **Add New Tech** pre-filled with that shift.
+* **Search, Filter & Sort:** Filter by **Employee Name**, **Shift**, **Working Day** (*On Sunday* … *On Saturday*), **Employment Type** (`Full-Time` / `Part-Time`), **Flags** (`⚠️ Needs Training`, `🛑 Restricted`, `🚨 Samsara Violation`), and **Show Inactive**; sort by **Shift & Start Time**, **Name (A–Z)**, or **FT / PT First**.
+* **Exports:** Click **📥 Export CSV** (respecting the **Show Open Positions** toggle) or **🖨️ Print** for a clean schedule handout.
+
+---
+
+## 3. Adding & Editing Technician Profiles (Shift Presets & Day Toggles)
+
+1. Click **➕ Add New Tech** (or click **✏️ Edit** on any employee row).
+2. Set **Name**, **Phone**, **HR Status**, **Current Status**, **Shift** (lists only your market's active shifts), and **Employment Type** (`Full-Time` or `Part-Time`).
+3. Choose a **Shift Time Preset** from your market's configured list (e.g., `5:00am–1:00pm`, `6:00am–2:00pm`, `2:00pm–10:00pm`) or type custom Start/End times.
+4. Click the interactive **Sun–Sat** day pills to toggle working days (Green = Working, Red `✕` = Off).
+5. Keep **Certifications & Flags** current—these drive badges across Roster, Employee 360, Staging, Driver Search, and Van 360:
    * **✅ Passed Drive Test** (required before solo dispatch)
    * **💳 Coast Fuel Card** (fuel card enrolled)
    * **🔋 EVGo Enabled** (EV charging access)
    * **⚡ Go-Fast Tech** (specialized certification)
-   * **🎓 Trainer** (authorized to run Training Shifts with new hires)
-5. Click **Save Profile**. All field-level changes are diffed and recorded in `Audit_Log`.
+   * **🎓 Trainer** (authorized to run Training Shifts)
+   * **⚠️ Needs Training** (displays a yellow warning badge across all cards until cleared)
+6. Click **Save Profile**. New hires log `CREATE_TECH` and edits log `EDIT_TECH` with structured Before → After diffs and your On-Desk actor name in **📜 Audit Log**.
 
 ---
 
-## 3. Managing Driving Restrictions (Co-Driver Only Holds)
+## 4. Employee 360 Profile & Performance Metrics
+
+Click any employee's name in the Roster to open their 3-tab **Employee 360** modal:
+
+* **Overview & Schedule:** Shift, Shift Times, FT/PT type, Sun–Sat schedule bar, all certifications/flags, Admin Notes, and quick **✏️ Edit Profile**.
+* **Metrics & Compliance:** Server-computed totals (`getTechProfileMetrics`) for **Total Shifts** (All-Time & 30d), **Total Hours Worked**, **Batteries Moved**, **Accidents Reported** (`Accidents_Log`), **Sick / NCNS Call-Offs** (`Attendance_Log`), and **Past & Present Driving Restrictions** (`Restriction_Log`).
+* **Past Shifts:** Scrollable table of their most recent 50 shifts (Date, Shift, Primary vs. Co-Driver role, Partner, Van, Zone, Focus, and Out/In times).
+
+---
+
+## 5. Managing Driving Restrictions (Co-Driver Only Holds)
 
 Driving Restrictions prevent a technician from being dispatched as a **Primary Driver** while still allowing them to ride as a **Co-Driver / Trainee**.
 
-1. Open the tech's profile in **👥 Roster** → click **🛑 Manage Driving Restriction**.
-2. **Placing a Restriction:** Enter the required **Reason for Restriction** (e.g., *Pending license renewal*, *Post-incident review*, *Drive test retraining*) and click **🛑 Place on Driving Restriction**.
-3. **Lifting a Restriction:** Open the Restriction Manager (or lift inline during dispatch if authorized), enter a mandatory **Resolution / Lift Note** (e.g., *Cleared by HR; retest passed*), and click **✅ Lift Restriction**.
-4. **Audit Ledger:** Every restriction and lift is permanently stored in `Restriction_Log` with timestamps, reasons, and actors, and displayed chronologically inside the Restriction Manager.
+1. Open the tech's profile → click **🛑 Manage Driving Restriction**.
+2. **Placing a Restriction:** Enter the required **Reason for Restriction** and click **🛑 Place on Driving Restriction**.
+3. **Lifting a Restriction:** Enter a mandatory **Resolution / Lift Note** and click **✅ Lift Restriction**.
+4. **Audit Ledger:** Every restriction and lift is permanently stored in `Restriction_Log` and mirrored to **📜 Audit Log**.
 
 ---
 
-## 4. Tracking & Coaching Samsara Violations
+## 6. Tracking & Coaching Samsara Violations
 
 1. Open the tech's profile → click **🚨 Manage Samsara Violations**.
-2. To record an active violation, select **Yes, Active Violation**, enter a concise **Flagged Issue Summary** (e.g., *Harsh braking 11/18*), and save. A red `SAMSARA VIO` badge displays in Roster, Staging, and Driver Search.
-3. Once a supervisor coaches the driver, reopen **Manage Samsara Violations** and click **✅ Coached (Clear)**. The system clears the active violation flag and appends `Samsara Coached on [Date]` to **Admin Notes**.
+2. Select **Yes, Active Violation** and enter a concise **Flagged Issue Summary**. A red `SAMSARA VIO` badge displays in Roster, Staging, and Driver Search.
+3. Once coached, reopen and click **✅ Coached (Clear)** to clear the active flag and append `Samsara Coached on [Date]` to Admin Notes.
 
 ---
 
-## 5. Daily Attendance & Call-Offs (Sick / NCNS)
+## 7. Daily Attendance & Offboarding
 
-* Call-offs can be recorded from either the **Bullpen** (click tech → **🤢 Mark Sick** / **🚨 Mark NCNS**) or the **Tech Profile** (**Today's Attendance** bar at the top).
-* Call-offs write to `Attendance_Log` for **today only**—they do **not** overwrite the tech's permanent `Available` status, so the roster automatically resets the following day.
-* All call-offs appear automatically in **📊 Reports → Active Dispatch (Oppenheimer Export)** and **Day / Shift / Driver History**.
-
----
-
-## 6. Employee Deactivation & Offboarding
-
-When a technician resigns, is terminated, or transfers out of the market:
-
-1. Ensure your name is selected in **👤 On Desk**.
-2. Open **👥 Roster** → select the technician → click **🚫 Deactivate / Terminate**.
-3. Enter the **Reason** (e.g., *Terminated*, *Resigned*, *Transferred to Austin*) and click **Save**.
-4. **System Behavior:**
-   * Sets `Status = Inactive` and `HR Status = Terminated`, clears any Bullpen staging, and appends a timestamped `[DEACTIVATED ...]` note to Admin Notes.
-   * Immediately hides the tech from the active Roster, Staging, and all driver search dropdowns.
-   * Preserves 100% of past shift, attendance, and restriction records. Check **Show Inactive** in Roster—or look up their name in **📊 Reports → Driver History**—to audit historical records at any time.
+* **Call-Offs (Sick / NCNS):** Record from the Bullpen or Tech Profile for **today only** (`Attendance_Log`); permanent `Available` status resets automatically the next day.
+* **Deactivation / Offboarding:** Open the tech's profile → **🚫 Deactivate / Terminate** → enter Reason. Sets `Status = Inactive` and `HR Status = Terminated`, hides them from active views, logs Before → After changes to **📜 Audit Log**, and preserves 100% of past shift and compliance history (viewable via **Show Inactive** or **📊 Reports → Driver History**).

@@ -678,7 +678,7 @@
     <div id="set-pane-lists" style="display: none">
       <p style="margin-top: 0; font-size: 12px; color: var(--text-muted)">
         Enter <strong>one item per line</strong>. For Dispatchers, use the format <code>Full Name | Title</code> (e.g.
-        <code>Jane Doe | OS</code>).
+        <code>Riley Chen | OS</code>).
       </p>
       <div class="form-grid-2">
         <div class="form-group">
@@ -766,50 +766,48 @@
   </div>
 </dialog>
 
-<!-- CONTEXTUAL HELP & MAIN SOP MODAL -->
-<dialog id="help-modal" style="max-width: 720px; z-index: 2050">
+<!-- CONTEXTUAL HELP & FULL IN-APP HELP CENTER -->
+<dialog id="help-modal" style="max-width: 920px; z-index: 2050">
   <div class="modal-head">
-    <span id="help-title">❓ System Help</span>
-    <button
-      type="button"
-      onclick="closeCurrentModal()"
-      style="border: none; background: none; font-size: 24px; color: var(--text-muted); cursor: pointer"
-    >
-      &times;
-    </button>
-  </div>
-
-  <div
-    id="help-dashboard-controls"
-    style="
-      display: none;
-      padding: 12px 20px;
-      background: var(--bg-modal-head);
-      border-bottom: 1px solid var(--border-color);
-    "
-  >
-    <input
-      type="text"
-      id="help-search"
-      class="form-control"
-      placeholder="🔍 Search instructions, workflows, or terms..."
-      style="margin-bottom: 10px"
-      onkeyup="renderDashboardHelp()"
-    />
-    <div class="sh-mode-tabs">
-      <button type="button" id="help-tab-dispatcher" class="sh-mode-btn active" onclick="setHelpRole('dispatcher')">
-        🚀 Dispatcher
-      </button>
-      <button type="button" id="help-tab-fleet" class="sh-mode-btn" onclick="setHelpRole('fleet')">
-        🔧 Fleet Manager
-      </button>
-      <button type="button" id="help-tab-admin" class="sh-mode-btn" onclick="setHelpRole('admin')">
-        🛡️ Ops Manager / Admin
+    <span id="help-title">📘 VEO Dispatch — Help Center</span>
+    <div class="modal-head-right">
+      <a
+        id="help-portal-link"
+        href="https://fr1t2.github.io/FleetTracking/"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn btn-outline"
+        style="padding: 5px 10px; font-size: 11.5px; text-decoration: none"
+        >📖 Full Docs Portal ↗</a
+      >
+      <button
+        type="button"
+        onclick="closeCurrentModal()"
+        style="border: none; background: none; font-size: 24px; color: var(--text-muted); cursor: pointer"
+      >
+        &times;
       </button>
     </div>
   </div>
 
-  <div id="help-body" style="padding: 18px 22px; max-height: 60vh; overflow-y: auto"></div>
+  <div id="help-dashboard-controls" class="hc-search-bar">
+    <input
+      type="text"
+      id="help-search"
+      class="form-control"
+      placeholder="🔍 Search all guides, reports, settings, badges, or errors..."
+      onkeyup="renderHelpCenter()"
+    />
+    <span
+      id="help-match-count"
+      style="font-size: 11.5px; font-weight: 700; color: var(--text-muted); white-space: nowrap"
+    ></span>
+  </div>
+
+  <div id="help-center-shell" class="hc-shell">
+    <div id="help-sidebar" class="hc-sidebar"></div>
+    <div id="help-body" class="hc-content"></div>
+  </div>
 
   <div class="dlg-footer">
     <button
@@ -819,7 +817,7 @@
       style="display: none; margin-right: auto"
       onclick="openHelpModal('dashboard')"
     >
-      📘 Open Full System Guide
+      📘 Browse Full Help Center
     </button>
     <button class="btn btn-primary" type="button" onclick="closeCurrentModal()">Got It</button>
   </div>

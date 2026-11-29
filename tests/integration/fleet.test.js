@@ -258,7 +258,7 @@ describe('FleetManager.gs Integration Tests', () => {
       description: 'Needs pads',
       isOos: true,
       impactWeight: 50,
-      loggedBy: 'James Gordon (OS)'
+      loggedBy: 'Taylor Brooks (OS)'
     });
     expect(svc.success).toBe(true);
     expect(sheets.Vehicles.data[2][9]).toBe('Out of Service');
@@ -279,12 +279,12 @@ describe('FleetManager.gs Integration Tests', () => {
     fleet.appendServiceProgressNote({
       incidentId: svc.incidentId,
       note: 'Ordered parts',
-      loggedBy: 'James Gordon (OS)'
+      loggedBy: 'Taylor Brooks (OS)'
     });
     fleet.appendServiceProgressNote({
       incidentId: svc.incidentId,
       note: 'Parts arrived',
-      loggedBy: 'James Gordon (OS)'
+      loggedBy: 'Taylor Brooks (OS)'
     });
     expect(sheets.Incidents_Service.data[3][15]).toContain('Ordered parts');
 
@@ -313,7 +313,7 @@ describe('FleetManager.gs Integration Tests', () => {
       ownershipType: 'Leased',
       contractEndDate: '2028-12-31',
       odometer: '5000',
-      loggedBy: 'James Gordon (OS)'
+      loggedBy: 'Taylor Brooks (OS)'
     });
     expect(sheets.Vehicles.data).toHaveLength(4);
 
@@ -378,7 +378,7 @@ describe('FleetManager.gs Integration Tests', () => {
       assetsRemoved: true,
       opsNotified: true,
       clean: true,
-      loggedBy: 'James Gordon (OS)'
+      loggedBy: 'Taylor Brooks (OS)'
     });
     expect(sheets.Vehicles.data[3][9]).toBe('Decommissioned');
     expect(() => fleet.decommissionVehicle({ rentalId: 'NOPE', reason: 'x' })).toThrow(/not found/);
@@ -409,7 +409,7 @@ describe('FleetManager.gs Integration Tests', () => {
       assetsReady: true,
       safetyPassed: true,
       clean: true,
-      loggedBy: 'James Gordon (OS)'
+      loggedBy: 'Taylor Brooks (OS)'
     });
     expect(sheets.Vehicles.data[3][9]).toBe('Warehouse (Ready)');
     expect(() => fleet.unretireVehicle({ rentalId: 'NOPE', reason: 'x' })).toThrow(/not found/);
@@ -433,7 +433,7 @@ describe('FleetManager.gs Integration Tests', () => {
       createServiceTicket: true,
       isOos: true,
       impactWeight: 20,
-      loggedBy: 'James Gordon (OS)'
+      loggedBy: 'Taylor Brooks (OS)'
     });
     expect(res.success).toBe(true);
     expect(res.serviceTicketId).toBeTruthy();
@@ -527,7 +527,7 @@ describe('FleetManager.gs Integration Tests', () => {
       techName: 'Alex',
       hrStatus: 'Terminated',
       reason: 'Resigned',
-      loggedBy: 'James Gordon (OS)'
+      loggedBy: 'Taylor Brooks (OS)'
     });
     fleet.deactivateTech({ techName: 'NewTech' });
     expect(sheets.Tech_Profiles.data[1][9]).toBe('Inactive');

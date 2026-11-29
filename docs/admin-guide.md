@@ -21,7 +21,10 @@ The **⚙️ Enterprise Settings** modal is protected by a two-tier authorizatio
 ### Tab 1: 🏢 Market & Shifts
 * **Market ID** (e.g., `DEN-01`), **Market Name** (e.g., `Denver Central`), and **Timezone (IANA)** (e.g., `America/Denver`, `America/Chicago`, `America/New_York`).
 * **Require Battery Match on Check-In:** When checked, dispatchers must enter a Check-In Note explaining any discrepancy between Batteries Out and Batteries In.
-* **Shift Windows (24-Hour `HH:mm`):** Defines Shift 1, Shift 2, and Shift 3 names and start/end windows (supports overnight wraparound such as `22:00` → `05:00`). Drives the live shift pill in the topbar and default shift selector.
+* **Active Shifts (1–3), Windows, Target Positions & Time Presets:**
+  * Check or uncheck **Active in this Market** on Shift 1, Shift 2, or Shift 3 (e.g., uncheck Shift 3 for a 2-shift market running `6–2` and `2–10`). Inactive shifts are automatically removed from the topbar clock, Roster headcount pills, Open Positions, Dispatch selectors, and side-by-side Shift History columns.
+  * Set each shift's **Name**, 24-hour **Window Start/End**, and **Target Positions** (drives Roster Open Positions math).
+  * Set comma-separated **Shift Time Presets** using either 24h (`06:00-14:00`) or 12h (`6am-2pm, 6:30am-2:30pm`) notation—these populate the quick-pick dropdown in Add/Edit Tech Profile.
 
 ### Tab 2: 📧 Health & Alerts (Event-Driven + Daily Operations Digest)
 * **Fleet Health Scoring:** Configure **Default Ticket Weight** (`10`), **Green Threshold** (`≥ 80%`), and **Yellow Threshold** (`≥ 60%`).
@@ -35,22 +38,22 @@ The **⚙️ Enterprise Settings** modal is protected by a two-tier authorizatio
   * `Cleaning / Detail (Days)` (default `14`)
   * `Warning Lead (Days)` (default `7` — controls when items switch from `OK` to `Due Soon`)
 * **Scheduled Fleet Email Rules:** Runs during the Daily Digest hour and consolidates all due topics into **1 email per recipient** (skipping completely if there are 0 actionable items):
-  * **🔧 PM Due / Overdue:** Oil (ICE) and Tire Rotation items due soon or overdue.
-  * **🧼 Cleaning Schedule:** Vehicles overdue, due soon, or never logged for cleaning.
-  * **⏰ Expiring Plates / Leases:** Plates or lease/rental contracts expiring within 30 days.
-  * **💸 Idle Rentals & Repeat Issues:** Rentals `< 30%` utilized (30d) and vehicles with `≥ 3` tickets in 90 days.
-* **📨 Send / Test Enabled Now:** Runs all saved & enabled scheduled rules immediately (`forceSend: true`) and refreshes `_HQ_Snapshot` so admins can verify delivery on demand.
+  * **🔧 PM Due / Overdue**, **🧼 Cleaning Schedule**, **⏰ Expiring Plates / Leases**, and **💸 Idle Rentals & Repeat Issues**.
+* **📨 Send / Test Enabled Now:** Runs all saved & enabled scheduled rules immediately (`forceSend: true`) and refreshes `_HQ_Snapshot` on demand.
 * **Multi-Market HQ Rollup:** Toggle **Auto-update `_HQ_Snapshot` tab daily** so the market's standardized 30-day KPIs stay current for company-wide HQ rollups.
 
 ### Tab 4: 📋 Dropdown Lists
 Enter **one item per line** (duplicates are automatically stripped on save):
-* **👤 Dispatchers:** Use `Full Name | Title` format (e.g., `Jane Doe | OS`).
-* **📍 Zones:** Standard zones and OZ groups (`All Zones` is always prepended automatically).
-* **🎯 Shift Focus Options**, **🔧 Service Issue Categories**, **🏢 Rental Agencies / Owners**, **🚐 Vehicle Types**, and **🪪 Dispatch Roles**.
+* **👤 Dispatchers:** Use `Full Name | Title` format (e.g., `Riley Chen | OS`).
+* **📍 Zones**, **🎯 Shift Focus Options**, **🔧 Service Issue Categories**, **🏢 Rental Agencies / Owners**, **🚐 Vehicle Types**, and **🪪 Dispatch Roles**.
 
 ---
 
-## 3. Auditing & Change History
+## 3. Dashboard Audit Log Viewer (`📜 Log`)
 
-Every write operation across Dispatch, Fleet, Roster, and Settings appends an immutable row to **`Audit_Log`** containing:
-`Log ID | Timestamp | User Email | Action Type | Target Entity | Record ID | Details / Change Delta`.
+Every write operation appends an immutable, structured row to **`Audit_Log`** (Schema `v6`) and is immediately reviewable inside the dashboard:
+
+1. Click **📜 Log** in the topbar (or **📊 Reports → 📜 Audit Log**).
+2. Filter by **Search** (driver name, van, actor, field name, or old/new value), **Entity** (`Tech Profile`, `Vehicle`, `Deployment`, `Incident`, `Accident`, `Settings`, `System`), and **Time Window** (`7 / 30 / 90` days or `All Time`).
+3. Review each row's **Time**, **Changed By (Actor)** (hover for Google account email), color-coded **Action**, **Target Name**, and visual **Before → After** diff chips (e.g., `Shift: First Shift → Second Shift`).
+4. Export the filtered log anytime via **📥 CSV** or **🖨️ PDF**.
