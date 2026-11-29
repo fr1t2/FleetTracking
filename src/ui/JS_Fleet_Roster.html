@@ -1,97 +1,118 @@
 <script>
-    /* --- TECH ROSTER HUB --- */
-    function openTechRoster() {
-      document.getElementById('tr-search').value = '';
-      renderTechRoster();
-      openStackModal('tech-roster-modal');
+  /* --- TECH ROSTER HUB --- */
+  function openTechRoster() {
+    document.getElementById('tr-search').value = '';
+    renderTechRoster();
+    openStackModal('tech-roster-modal');
+  }
+
+  function getTechBadgesHTML(t) {
+    const safeFlag = (t.flagged || '').replace(/"/g, '&quot;');
+
+    let desktop = '<div class="tech-badges-desktop">';
+    desktop +=
+      '<div style="display:grid; grid-template-columns: 1fr 1fr; gap:4px; font-size:11px; margin-top:8px; color:var(--text-muted);">';
+    desktop += `<div title="Drive Test: ${t.passedTest ? 'Pass' : 'Fail'}">${t.passedTest ? '✅' : '❌'} Drive test</div>`;
+    desktop += `<div title="Coast Fuel Card: ${t.coastEnrolled ? 'Pass (Enrolled)' : 'Fail (Not Enrolled)'}">${t.coastEnrolled ? '💳' : '❌'} Coast</div>`;
+    desktop += `<div title="EVGo Access: ${t.evgo ? 'Pass (Enabled)' : 'Fail (Not Enabled)'}">${t.evgo ? '🔋' : '❌'} EvGo</div>`;
+    if (t.goFast) desktop += `<div title="Go-Fast Certified: Pass">⚡ Go-Fast</div>`;
+    if (t.trainer) desktop += `<div title="Certified Trainer: Pass">🎓 Trainer</div>`;
+    if (t.needsTraining)
+      desktop += `<div title="Training Status: Needs Training" style="color:var(--warning); font-weight:700;">⚠️ Need Training</div>`;
+    desktop += '</div>';
+
+    if (t.todayAttendance) {
+      desktop += `<div title="Today's Attendance: ${t.todayAttendance.status}" style="background:var(--oos); color:#fff; font-weight:800; font-size:10px; padding:2px 6px; border-radius:4px; margin-top:6px; display:inline-block;">${t.todayAttendance.status === 'Sick' ? '🤢 SICK TODAY' : '🚨 ' + t.todayAttendance.status.toUpperCase() + ' TODAY'}</div>`;
     }
-
-    function getTechBadgesHTML(t) {
-        const safeFlag = (t.flagged || '').replace(/"/g, '&quot;');
-
-        let desktop = '<div class="tech-badges-desktop">';
-        desktop += '<div style="display:grid; grid-template-columns: 1fr 1fr; gap:4px; font-size:11px; margin-top:8px; color:var(--text-muted);">';
-        desktop += `<div title="Drive Test: ${t.passedTest ? 'Pass' : 'Fail'}">${t.passedTest ? '✅' : '❌'} Drive test</div>`;
-        desktop += `<div title="Coast Fuel Card: ${t.coastEnrolled ? 'Pass (Enrolled)' : 'Fail (Not Enrolled)'}">${t.coastEnrolled ? '💳' : '❌'} Coast</div>`;
-        desktop += `<div title="EVGo Access: ${t.evgo ? 'Pass (Enabled)' : 'Fail (Not Enabled)'}">${t.evgo ? '🔋' : '❌'} EvGo</div>`;
-        if (t.goFast) desktop += `<div title="Go-Fast Certified: Pass">⚡ Go-Fast</div>`;
-        if (t.trainer) desktop += `<div title="Certified Trainer: Pass">🎓 Trainer</div>`;
-        if (t.needsTraining) desktop += `<div title="Training Status: Needs Training" style="color:var(--warning); font-weight:700;">⚠️ Need Training</div>`;
-        desktop += '</div>';
-
-        if (t.todayAttendance) {
-            desktop += `<div title="Today's Attendance: ${t.todayAttendance.status}" style="background:var(--oos); color:#fff; font-weight:800; font-size:10px; padding:2px 6px; border-radius:4px; margin-top:6px; display:inline-block;">${t.todayAttendance.status === 'Sick' ? '🤢 SICK TODAY' : '🚨 ' + t.todayAttendance.status.toUpperCase() + ' TODAY'}</div>`;
-        }
-        if (t.restricted || t.samsaraViolation || t.flagged) {
-            desktop += `<div style="margin-top:6px; display:flex; flex-direction:column; gap:2px; font-size:11px;">`;
-            if (t.restricted) desktop += `<div title="Driving Restriction: Active (Co-Driver Only)" style="color:var(--oos); font-weight:700;">🛑 RESTRICTED (Co-Driver Only)</div>`;
-            if (t.samsaraViolation) desktop += `<div title="Samsara Violation: Active on Record" style="color:var(--oos); font-weight:700;">🚨 Samsara Violation on Record</div>`;
-            if (t.flagged) desktop += `<div title="Flagged Issue: ${safeFlag}" style="color:var(--warning); font-weight:700;">⚠️ ${t.flagged}</div>`;
-            desktop += `</div>`;
-        }
-        desktop += '</div>';
-
-        let mobile = '<div class="tech-badges-mobile">';
-        mobile += `<span class="mb-pill ${t.passedTest ? 'mb-pill-ok' : 'mb-pill-bad'}" title="Drive Test: ${t.passedTest ? 'Pass' : 'Fail'}">🚗${t.passedTest ? '✅' : '❌'}</span>`;
-        if (t.coastEnrolled) mobile += `<span class="mb-pill mb-pill-ok" title="Coast Fuel Card: Pass (Enrolled)">💳</span>`;
-        if (t.evgo) mobile += `<span class="mb-pill mb-pill-ok" title="EVGo Access: Pass (Enabled)">🔋</span>`;
-        if (t.goFast) mobile += `<span class="mb-pill" title="Go-Fast Certified: Pass">⚡</span>`;
-        if (t.trainer) mobile += `<span class="mb-pill" title="Certified Trainer: Pass">🎓</span>`;
-        if (t.needsTraining) mobile += `<span class="mb-pill mb-pill-warn" title="Training Status: Needs Training">⚠️ TRN</span>`;
-        if (t.restricted) mobile += `<span class="mb-pill mb-pill-solid" title="Driving Restriction: Active (Co-Driver Only)">🛑 RST</span>`;
-        if (t.samsaraViolation) mobile += `<span class="mb-pill mb-pill-solid" title="Samsara Violation: Active on Record">🚨 SAM</span>`;
-        if (t.flagged) mobile += `<span class="mb-pill mb-pill-warn" title="Flagged Issue: ${safeFlag}">🚩</span>`;
-        if (t.todayAttendance) {
-            mobile += `<span class="mb-pill mb-pill-solid" title="Today's Attendance: ${t.todayAttendance.status}">${t.todayAttendance.status === 'Sick' ? '🤢 SICK' : '🚨 ' + t.todayAttendance.status.toUpperCase()}</span>`;
-        }
-        mobile += '</div>';
-
-        return desktop + mobile;
+    if (t.restricted || t.samsaraViolation || t.flagged) {
+      desktop += `<div style="margin-top:6px; display:flex; flex-direction:column; gap:2px; font-size:11px;">`;
+      if (t.restricted)
+        desktop += `<div title="Driving Restriction: Active (Co-Driver Only)" style="color:var(--oos); font-weight:700;">🛑 RESTRICTED (Co-Driver Only)</div>`;
+      if (t.samsaraViolation)
+        desktop += `<div title="Samsara Violation: Active on Record" style="color:var(--oos); font-weight:700;">🚨 Samsara Violation on Record</div>`;
+      if (t.flagged)
+        desktop += `<div title="Flagged Issue: ${safeFlag}" style="color:var(--warning); font-weight:700;">⚠️ ${t.flagged}</div>`;
+      desktop += `</div>`;
     }
+    desktop += '</div>';
 
-    function formatTechTime(timeStr) {
-      if (!timeStr || timeStr === '?' || timeStr === '—') return '?';
-      const match = timeStr.match(/(\d{2}):(\d{2}):\d{2}/);
-      if (match) {
-          let hours = parseInt(match[1], 10);
-          const minutes = match[2];
-          const ampm = hours >= 12 ? 'pm' : 'am';
-          hours = hours % 12;
-          hours = hours ? hours : 12;
-          return `${hours}:${minutes}${ampm}`;
-      }
-      return timeStr;
+    let mobile = '<div class="tech-badges-mobile">';
+    mobile += `<span class="mb-pill ${t.passedTest ? 'mb-pill-ok' : 'mb-pill-bad'}" title="Drive Test: ${t.passedTest ? 'Pass' : 'Fail'}">🚗${t.passedTest ? '✅' : '❌'}</span>`;
+    if (t.coastEnrolled)
+      mobile += `<span class="mb-pill mb-pill-ok" title="Coast Fuel Card: Pass (Enrolled)">💳</span>`;
+    if (t.evgo) mobile += `<span class="mb-pill mb-pill-ok" title="EVGo Access: Pass (Enabled)">🔋</span>`;
+    if (t.goFast) mobile += `<span class="mb-pill" title="Go-Fast Certified: Pass">⚡</span>`;
+    if (t.trainer) mobile += `<span class="mb-pill" title="Certified Trainer: Pass">🎓</span>`;
+    if (t.needsTraining)
+      mobile += `<span class="mb-pill mb-pill-warn" title="Training Status: Needs Training">⚠️ TRN</span>`;
+    if (t.restricted)
+      mobile += `<span class="mb-pill mb-pill-solid" title="Driving Restriction: Active (Co-Driver Only)">🛑 RST</span>`;
+    if (t.samsaraViolation)
+      mobile += `<span class="mb-pill mb-pill-solid" title="Samsara Violation: Active on Record">🚨 SAM</span>`;
+    if (t.flagged) mobile += `<span class="mb-pill mb-pill-warn" title="Flagged Issue: ${safeFlag}">🚩</span>`;
+    if (t.todayAttendance) {
+      mobile += `<span class="mb-pill mb-pill-solid" title="Today's Attendance: ${t.todayAttendance.status}">${t.todayAttendance.status === 'Sick' ? '🤢 SICK' : '🚨 ' + t.todayAttendance.status.toUpperCase()}</span>`;
     }
+    mobile += '</div>';
 
-    function formatTimeForInput(timeStr) {
-      if (!timeStr || timeStr === '?' || timeStr === '—') return '';
-      const match = timeStr.match(/(\d{2}):(\d{2}):\d{2}/);
-      if (match) return `${match[1]}:${match[2]}`;
-      return '';
+    return desktop + mobile;
+  }
+
+  function formatTechTime(timeStr) {
+    if (!timeStr || timeStr === '?' || timeStr === '—') return '?';
+    const match = timeStr.match(/(\d{2}):(\d{2}):\d{2}/);
+    if (match) {
+      let hours = parseInt(match[1], 10);
+      const minutes = match[2];
+      const ampm = hours >= 12 ? 'pm' : 'am';
+      hours = hours % 12;
+      hours = hours ? hours : 12;
+      return `${hours}:${minutes}${ampm}`;
     }
+    return timeStr;
+  }
 
-    function isTechInactive(t) {
-      if (!t) return false;
-      const st = String(t.status || '').trim().toLowerCase();
-      const hr = String(t.hrStatus || '').trim().toLowerCase();
-      return st === 'inactive' || st === 'terminated' || hr === 'inactive' || hr === 'terminated' || hr === 'fired';
-    }
+  function formatTimeForInput(timeStr) {
+    if (!timeStr || timeStr === '?' || timeStr === '—') return '';
+    const match = timeStr.match(/(\d{2}):(\d{2}):\d{2}/);
+    if (match) return `${match[1]}:${match[2]}`;
+    return '';
+  }
 
-    function renderTechRoster() {
-      const q = document.getElementById('tr-search').value.toLowerCase();
-      const showInactive = !!(document.getElementById('tr-show-inactive')?.checked);
-      let ts = [...(globalState.techs || [])].filter(t => showInactive || !isTechInactive(t));
-      ts.sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
+  function isTechInactive(t) {
+    if (!t) return false;
+    const st = String(t.status || '')
+      .trim()
+      .toLowerCase();
+    const hr = String(t.hrStatus || '')
+      .trim()
+      .toLowerCase();
+    return st === 'inactive' || st === 'terminated' || hr === 'inactive' || hr === 'terminated' || hr === 'fired';
+  }
 
-      let html = '';
-      ts.forEach(t => {
-         if (q && !t.name.toLowerCase().includes(q)) return;
-         const isMuted = (t.status !== 'Available') ? 'b-mute' : '';
-         const passFlag = t.passedTest ? `<span class="d-badge b-pass" title="Drive Test: Pass">PASS</span>` : `<span class="d-badge b-fail" title="Drive Test: Fail">FAIL</span>`;
-         const restrFlag = t.restricted ? `<span class="d-badge b-fail" title="Driving Restricted (Co-Driver Only)">RESTRICTED</span>` : '';
-         const samFlag = t.samsaraViolation ? `<span class="d-badge b-fail" title="Active Samsara Violation on Record">SAMSARA VIO</span>` : '';
-         const trnFlag = t.needsTraining ? `<span class="d-badge" style="background:rgba(255,204,0,0.25); color:var(--text-main);" title="Flagged: Needs Training">⚠️ NEEDS TRAINING</span>` : '';
-         html += `
+  function renderTechRoster() {
+    const q = document.getElementById('tr-search').value.toLowerCase();
+    const showInactive = !!document.getElementById('tr-show-inactive')?.checked;
+    let ts = [...(globalState.techs || [])].filter((t) => showInactive || !isTechInactive(t));
+    ts.sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
+
+    let html = '';
+    ts.forEach((t) => {
+      if (q && !t.name.toLowerCase().includes(q)) return;
+      const isMuted = t.status !== 'Available' ? 'b-mute' : '';
+      const passFlag = t.passedTest
+        ? `<span class="d-badge b-pass" title="Drive Test: Pass">PASS</span>`
+        : `<span class="d-badge b-fail" title="Drive Test: Fail">FAIL</span>`;
+      const restrFlag = t.restricted
+        ? `<span class="d-badge b-fail" title="Driving Restricted (Co-Driver Only)">RESTRICTED</span>`
+        : '';
+      const samFlag = t.samsaraViolation
+        ? `<span class="d-badge b-fail" title="Active Samsara Violation on Record">SAMSARA VIO</span>`
+        : '';
+      const trnFlag = t.needsTraining
+        ? `<span class="d-badge" style="background:rgba(255,204,0,0.25); color:var(--text-main);" title="Flagged: Needs Training">⚠️ NEEDS TRAINING</span>`
+        : '';
+      html += `
             <div class="driver-card ${isMuted}" onclick="openEditTechModal('${t.name.replace(/'/g, "\\'")}')">
                <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
                  <strong style="font-size:16px; color:var(--text-main);">${t.name}</strong>
@@ -103,72 +124,85 @@
                <div>${passFlag} ${trnFlag} ${restrFlag} ${samFlag}</div>
             </div>
          `;
-      });
-      const grid = document.getElementById('tr-grid');
-      if (grid) grid.innerHTML = html || `<p>No techs found.</p>`;
+    });
+    const grid = document.getElementById('tr-grid');
+    if (grid) grid.innerHTML = html || `<p>No techs found.</p>`;
+  }
+
+  function getActiveRestriction(techName) {
+    if (!techName || !globalState || !globalState.restrictions) return null;
+    const target = techName.trim().toLowerCase();
+    for (let i = globalState.restrictions.length - 1; i >= 0; i--) {
+      const r = globalState.restrictions[i];
+      if (r.techName.toLowerCase() === target && r.status === 'Active') return r;
+    }
+    return null;
+  }
+
+  function updateManagerDisplays() {
+    const tName = document.getElementById('et_orig_name').value || document.getElementById('et_name').value;
+    const isRestr = document.getElementById('et_restricted').value === 'true';
+    const isSam = document.getElementById('et_samsara').value === 'true';
+    const flag = document.getElementById('et_flag').value;
+    const activeR = getActiveRestriction(tName);
+
+    const rDisp = document.getElementById('et_restricted_display');
+    if (isRestr) {
+      const summary = activeR && activeR.reason ? activeR.reason : 'Active Hold';
+      rDisp.innerText = `🛑 RESTRICTED (${summary.length > 35 ? summary.substring(0, 35) + '...' : summary})`;
+      rDisp.style.color = 'var(--oos)';
+    } else {
+      rDisp.innerText = '🟢 Unrestricted';
+      rDisp.style.color = 'var(--ready)';
     }
 
-    function getActiveRestriction(techName) {
-      if (!techName || !globalState || !globalState.restrictions) return null;
-      const target = techName.trim().toLowerCase();
-      for (let i = globalState.restrictions.length - 1; i >= 0; i--) {
-        const r = globalState.restrictions[i];
-        if (r.techName.toLowerCase() === target && r.status === 'Active') return r;
-      }
-      return null;
+    const sDisp = document.getElementById('et_samsara_display');
+    if (isSam) {
+      sDisp.innerText = `🚨 SAMSARA VIOLATION (${flag || 'No Details'})`;
+      sDisp.style.color = 'var(--warning)';
+    } else {
+      sDisp.innerText = '🟢 No Samsara Violations';
+      sDisp.style.color = 'var(--ready)';
+    }
+  }
+
+  function openRestrictionManager() {
+    const techName = document.getElementById('et_orig_name').value;
+    if (!techName) {
+      showAppAlert('Please save this new tech profile first before adding a driving restriction.');
+      return;
+    }
+    document.getElementById('rm_tech_name').value = techName;
+    document.getElementById('rm_new_reason').value = '';
+    document.getElementById('rm_lift_note').value = '';
+
+    const isRestr = document.getElementById('et_restricted').value === 'true';
+    const activeR = getActiveRestriction(techName);
+    if (isRestr) {
+      document.getElementById('rm_active_section').style.display = 'block';
+      document.getElementById('rm_new_section').style.display = 'none';
+      document.getElementById('rm_active_reason').innerText = activeR
+        ? activeR.reason
+        : 'Active restriction (no log detail)';
+      document.getElementById('rm_active_meta').innerText = activeR
+        ? `Restricted on ${activeR.dateRestricted} by ${activeR.restrictedBy || 'Admin'}`
+        : 'Logged prior to Restriction_Log';
+    } else {
+      document.getElementById('rm_active_section').style.display = 'none';
+      document.getElementById('rm_new_section').style.display = 'block';
     }
 
-    function updateManagerDisplays() {
-      const tName = document.getElementById('et_orig_name').value || document.getElementById('et_name').value;
-      const isRestr = document.getElementById('et_restricted').value === 'true';
-      const isSam = document.getElementById('et_samsara').value === 'true';
-      const flag = document.getElementById('et_flag').value;
-      const activeR = getActiveRestriction(tName);
-
-      const rDisp = document.getElementById('et_restricted_display');
-      if (isRestr) {
-        const summary = activeR && activeR.reason ? activeR.reason : 'Active Hold';
-        rDisp.innerText = `🛑 RESTRICTED (${summary.length > 35 ? summary.substring(0, 35) + '...' : summary})`;
-        rDisp.style.color = 'var(--oos)';
-      } else {
-        rDisp.innerText = '🟢 Unrestricted';
-        rDisp.style.color = 'var(--ready)';
-      }
-
-      const sDisp = document.getElementById('et_samsara_display');
-      if (isSam) {
-        sDisp.innerText = `🚨 SAMSARA VIOLATION (${flag || 'No Details'})`;
-        sDisp.style.color = 'var(--warning)';
-      } else {
-        sDisp.innerText = '🟢 No Samsara Violations';
-        sDisp.style.color = 'var(--ready)';
-      }
-    }
-
-    function openRestrictionManager() {
-      const techName = document.getElementById('et_orig_name').value;
-      if (!techName) { showAppAlert('Please save this new tech profile first before adding a driving restriction.'); return; }
-      document.getElementById('rm_tech_name').value = techName;
-      document.getElementById('rm_new_reason').value = '';
-      document.getElementById('rm_lift_note').value = '';
-
-      const isRestr = document.getElementById('et_restricted').value === 'true';
-      const activeR = getActiveRestriction(techName);
-      if (isRestr) {
-        document.getElementById('rm_active_section').style.display = 'block';
-        document.getElementById('rm_new_section').style.display = 'none';
-        document.getElementById('rm_active_reason').innerText = activeR ? activeR.reason : 'Active restriction (no log detail)';
-        document.getElementById('rm_active_meta').innerText = activeR ? `Restricted on ${activeR.dateRestricted} by ${activeR.restrictedBy || 'Admin'}` : 'Logged prior to Restriction_Log';
-      } else {
-        document.getElementById('rm_active_section').style.display = 'none';
-        document.getElementById('rm_new_section').style.display = 'block';
-      }
-
-      const history = (globalState.restrictions || []).filter(r => r.techName.toLowerCase() === techName.toLowerCase()).slice().reverse();
-      const histEl = document.getElementById('rm_history_list');
-      histEl.innerHTML = history.length === 0
+    const history = (globalState.restrictions || [])
+      .filter((r) => r.techName.toLowerCase() === techName.toLowerCase())
+      .slice()
+      .reverse();
+    const histEl = document.getElementById('rm_history_list');
+    histEl.innerHTML =
+      history.length === 0
         ? '<div style="color:var(--text-muted); font-style:italic;">No prior restriction records.</div>'
-        : history.map(r => `
+        : history
+            .map(
+              (r) => `
           <div style="border-bottom:1px solid var(--border-color); padding:8px 0;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <strong style="color:${r.status === 'Active' ? 'var(--oos)' : 'var(--text-main)'};">${r.status === 'Active' ? '🛑 ACTIVE' : '✅ LIFTED'}</strong>
@@ -177,142 +211,201 @@
             <div style="margin-top:4px;"><strong>Reason:</strong> ${r.reason || '—'}</div>
             ${r.status === 'Lifted' ? `<div style="margin-top:3px; color:var(--ready);"><strong>Lifted (${r.dateLifted || '—'}):</strong> ${r.liftNote || '—'}</div>` : ''}
           </div>
-        `).join('');
+        `
+            )
+            .join('');
 
-      const rm = document.getElementById('restriction-manager-modal');
-      rm.dataset.dirty = 'false';
-      openStackModal('restriction-manager-modal');
+    const rm = document.getElementById('restriction-manager-modal');
+    rm.dataset.dirty = 'false';
+    openStackModal('restriction-manager-modal');
+  }
+
+  function submitPlaceRestriction() {
+    const techName = document.getElementById('rm_tech_name').value;
+    const reason = document.getElementById('rm_new_reason').value.trim();
+    if (!reason) {
+      showAppAlert('You must provide a reason when placing a driver on restriction.');
+      return;
     }
 
-    function submitPlaceRestriction() {
-      const techName = document.getElementById('rm_tech_name').value;
-      const reason = document.getElementById('rm_new_reason').value.trim();
-      if (!reason) { showAppAlert('You must provide a reason when placing a driver on restriction.'); return; }
+    document.getElementById('et_restricted').value = 'true';
+    const t = (globalState.techs || []).find((x) => x.name === techName);
+    if (t) t.restricted = true;
+    globalState.restrictions = globalState.restrictions || [];
+    globalState.restrictions.push({
+      id: 'temp-' + Date.now(),
+      techName,
+      status: 'Active',
+      dateRestricted: new Date().toLocaleString(),
+      reason,
+      restrictedBy: 'You',
+      dateLifted: '',
+      liftNote: '',
+      liftedBy: ''
+    });
 
-      document.getElementById('et_restricted').value = 'true';
-      const t = (globalState.techs || []).find(x => x.name === techName);
-      if (t) t.restricted = true;
-      globalState.restrictions = globalState.restrictions || [];
-      globalState.restrictions.push({ id: 'temp-' + Date.now(), techName, status: 'Active', dateRestricted: new Date().toLocaleString(), reason, restrictedBy: 'You', dateLifted: '', liftNote: '', liftedBy: '' });
+    updateManagerDisplays();
+    closeCurrentModal();
+    renderTechRoster();
+    if (isCommandCenter) renderBullpen();
 
-      updateManagerDisplays(); closeCurrentModal(); renderTechRoster();
-      if (isCommandCenter) renderBullpen();
+    setWorking(true, 'Saving restriction...');
+    google.script.run
+      .withSuccessHandler(loadData)
+      .withFailureHandler((err) => {
+        setWorking(false);
+        showAppAlert('Error saving restriction: ' + err.message);
+        loadData();
+      })
+      .processRestrictionAction({ techName, action: 'restrict', reason, loggedBy: getActiveDispatcherLabel() });
+  }
 
-      setWorking(true, 'Saving restriction...');
-      google.script.run.withSuccessHandler(loadData)
-        .withFailureHandler(err => { setWorking(false); showAppAlert('Error saving restriction: ' + err.message); loadData(); })
-        .processRestrictionAction({ techName, action: 'restrict', reason, loggedBy: getActiveDispatcherLabel() });
+  function submitLiftRestrictionFromManager() {
+    const techName = document.getElementById('rm_tech_name').value;
+    const liftNote = document.getElementById('rm_lift_note').value.trim();
+    if (!liftNote) {
+      showAppAlert('A resolution note is required to lift a restriction.');
+      return;
     }
 
-    function submitLiftRestrictionFromManager() {
-      const techName = document.getElementById('rm_tech_name').value;
-      const liftNote = document.getElementById('rm_lift_note').value.trim();
-      if (!liftNote) { showAppAlert('A resolution note is required to lift a restriction.'); return; }
-
-      document.getElementById('et_restricted').value = 'false';
-      const t = (globalState.techs || []).find(x => x.name === techName);
-      if (t) t.restricted = false;
-      const activeR = getActiveRestriction(techName);
-      if (activeR) { activeR.status = 'Lifted'; activeR.dateLifted = new Date().toLocaleString(); activeR.liftNote = liftNote; }
-
-      updateManagerDisplays(); closeCurrentModal(); renderTechRoster();
-      if (isCommandCenter) renderBullpen();
-
-      setWorking(true, 'Lifting restriction...');
-      google.script.run.withSuccessHandler(loadData)
-        .withFailureHandler(err => { setWorking(false); showAppAlert('Error lifting restriction: ' + err.message); loadData(); })
-        .processRestrictionAction({ techName, action: 'lift', liftNote, loggedBy: getActiveDispatcherLabel() });
+    document.getElementById('et_restricted').value = 'false';
+    const t = (globalState.techs || []).find((x) => x.name === techName);
+    if (t) t.restricted = false;
+    const activeR = getActiveRestriction(techName);
+    if (activeR) {
+      activeR.status = 'Lifted';
+      activeR.dateLifted = new Date().toLocaleString();
+      activeR.liftNote = liftNote;
     }
 
-    function submitLiftRestriction(e) {
-      e.preventDefault();
-      const techName = document.getElementById('rd-tech-name').value;
-      const liftNote = document.getElementById('rd-lift-note').value.trim();
-      const t = (globalState.techs || []).find(x => x.name === techName);
-      if (!t || !liftNote) return;
+    updateManagerDisplays();
+    closeCurrentModal();
+    renderTechRoster();
+    if (isCommandCenter) renderBullpen();
 
-      closeCurrentModal();
-      t.restricted = false;
-      const activeR = getActiveRestriction(techName);
-      if (activeR) { activeR.status = 'Lifted'; activeR.dateLifted = new Date().toLocaleString(); activeR.liftNote = liftNote; }
+    setWorking(true, 'Lifting restriction...');
+    google.script.run
+      .withSuccessHandler(loadData)
+      .withFailureHandler((err) => {
+        setWorking(false);
+        showAppAlert('Error lifting restriction: ' + err.message);
+        loadData();
+      })
+      .processRestrictionAction({ techName, action: 'lift', liftNote, loggedBy: getActiveDispatcherLabel() });
+  }
 
-      document.getElementById('vm-selected-tech').value = techName;
-      document.getElementById('live-driver-search').value = techName;
-      document.getElementById('van-modal').dataset.dirty = 'true';
-      if (t.shift) {
-          const shiftEl = document.getElementById('sel-shift');
-          if (shiftEl && Array.from(shiftEl.options).some(opt => opt.value === t.shift)) shiftEl.value = t.shift;
-      }
+  function submitLiftRestriction(e) {
+    e.preventDefault();
+    const techName = document.getElementById('rd-tech-name').value;
+    const liftNote = document.getElementById('rd-lift-note').value.trim();
+    const t = (globalState.techs || []).find((x) => x.name === techName);
+    if (!t || !liftNote) return;
 
-      google.script.run.withSuccessHandler(loadData)
-        .withFailureHandler(err => showAppAlert("Error saving restriction lift: " + err.message))
-        .processRestrictionAction({ techName, action: 'lift', liftNote, loggedBy: getActiveDispatcherLabel() });
+    closeCurrentModal();
+    t.restricted = false;
+    const activeR = getActiveRestriction(techName);
+    if (activeR) {
+      activeR.status = 'Lifted';
+      activeR.dateLifted = new Date().toLocaleString();
+      activeR.liftNote = liftNote;
     }
 
-    function openSamsaraManager() {
-      const isSam = document.getElementById('et_samsara').value === 'true';
-      document.getElementById('sm_status_yes').checked = isSam;
-      document.getElementById('sm_status_no').checked = !isSam;
-      document.getElementById('sm_flag').value = document.getElementById('et_flag').value;
-      toggleSmFlag();
-      document.getElementById('sm_coached_btn').style.display = isSam ? 'block' : 'none';
-      document.getElementById('sm_prompt_text').innerHTML = isSam
-        ? '⚠️ <strong>Tech currently has an active Samsara Violation.</strong>'
-        : 'Does this tech have a new Samsara violation?';
-      const sm = document.getElementById('samsara-manager-modal');
-      sm.dataset.dirty = 'false';
-      openStackModal('samsara-manager-modal');
+    document.getElementById('vm-selected-tech').value = techName;
+    document.getElementById('live-driver-search').value = techName;
+    document.getElementById('van-modal').dataset.dirty = 'true';
+    if (t.shift) {
+      const shiftEl = document.getElementById('sel-shift');
+      if (shiftEl && Array.from(shiftEl.options).some((opt) => opt.value === t.shift)) shiftEl.value = t.shift;
     }
 
-    function toggleSmFlag() {
-      const isSam = document.getElementById('sm_status_yes').checked;
-      document.getElementById('sm_flag').disabled = !isSam;
-      if (!isSam) document.getElementById('sm_flag').value = '';
-    }
+    google.script.run
+      .withSuccessHandler(loadData)
+      .withFailureHandler((err) => showAppAlert('Error saving restriction lift: ' + err.message))
+      .processRestrictionAction({ techName, action: 'lift', liftNote, loggedBy: getActiveDispatcherLabel() });
+  }
 
-    function coachSamsaraViolation() {
-      showAppConfirm('Are you sure you want to clear this violation? This indicates the driver has been coached.', () => {
+  function openSamsaraManager() {
+    const isSam = document.getElementById('et_samsara').value === 'true';
+    document.getElementById('sm_status_yes').checked = isSam;
+    document.getElementById('sm_status_no').checked = !isSam;
+    document.getElementById('sm_flag').value = document.getElementById('et_flag').value;
+    toggleSmFlag();
+    document.getElementById('sm_coached_btn').style.display = isSam ? 'block' : 'none';
+    document.getElementById('sm_prompt_text').innerHTML = isSam
+      ? '⚠️ <strong>Tech currently has an active Samsara Violation.</strong>'
+      : 'Does this tech have a new Samsara violation?';
+    const sm = document.getElementById('samsara-manager-modal');
+    sm.dataset.dirty = 'false';
+    openStackModal('samsara-manager-modal');
+  }
+
+  function toggleSmFlag() {
+    const isSam = document.getElementById('sm_status_yes').checked;
+    document.getElementById('sm_flag').disabled = !isSam;
+    if (!isSam) document.getElementById('sm_flag').value = '';
+  }
+
+  function coachSamsaraViolation() {
+    showAppConfirm(
+      'Are you sure you want to clear this violation? This indicates the driver has been coached.',
+      () => {
         const oldNotes = document.getElementById('et_notes').value;
         const d = new Date().toLocaleDateString();
-        document.getElementById('et_notes').value = oldNotes ? oldNotes + ` | Samsara Coached on ${d}` : `Samsara Coached on ${d}`;
+        document.getElementById('et_notes').value = oldNotes
+          ? oldNotes + ` | Samsara Coached on ${d}`
+          : `Samsara Coached on ${d}`;
         document.getElementById('et_samsara').value = 'false';
         document.getElementById('et_flag').value = '';
         updateManagerDisplays();
         closeCurrentModal();
-      }, '✅ Clear Samsara Violation', 'Yes, Clear');
+      },
+      '✅ Clear Samsara Violation',
+      'Yes, Clear'
+    );
+  }
+
+  function saveSamsaraManager() {
+    const isSam = document.getElementById('sm_status_yes').checked;
+    const flag = document.getElementById('sm_flag').value;
+    if (isSam && !flag.trim()) {
+      showAppAlert('Please provide a Flagged Issue summary for the violation.');
+      return;
     }
+    document.getElementById('et_samsara').value = isSam ? 'true' : 'false';
+    document.getElementById('et_flag').value = isSam ? flag : '';
+    updateManagerDisplays();
+    closeCurrentModal();
+  }
 
-    function saveSamsaraManager() {
-      const isSam = document.getElementById('sm_status_yes').checked;
-      const flag = document.getElementById('sm_flag').value;
-      if (isSam && !flag.trim()) { showAppAlert('Please provide a Flagged Issue summary for the violation.'); return; }
-      document.getElementById('et_samsara').value = isSam ? 'true' : 'false';
-      document.getElementById('et_flag').value = isSam ? flag : '';
-      updateManagerDisplays();
-      closeCurrentModal();
-    }
+  const WEEK_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-    const WEEK_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function parseSingleTimeToken(token) {
+    const clean = String(token || '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, '');
+    const m = clean.match(/^(\d{1,2})(?::(\d{2}))?(am|pm)?$/);
+    if (!m) return '';
+    let h = parseInt(m[1], 10);
+    const mins = m[2] || '00';
+    const ap = m[3] || '';
+    if (ap === 'pm' && h < 12) h += 12;
+    else if (ap === 'am' && h === 12) h = 0;
+    if (h < 0 || h > 23) return '';
+    return String(h).padStart(2, '0') + ':' + mins;
+  }
 
-    function parseSingleTimeToken(token) {
-      const clean = String(token || '').trim().toLowerCase().replace(/\s+/g, '');
-      const m = clean.match(/^(\d{1,2})(?::(\d{2}))?(am|pm)?$/);
-      if (!m) return '';
-      let h = parseInt(m[1], 10);
-      const mins = m[2] || '00';
-      const ap = m[3] || '';
-      if (ap === 'pm' && h < 12) h += 12;
-      else if (ap === 'am' && h === 12) h = 0;
-      if (h < 0 || h > 23) return '';
-      return String(h).padStart(2, '0') + ':' + mins;
-    }
-
-    function parseShiftPresets(presetsStr, fallbackStart = '', fallbackEnd = '') {
-      const out = [];
-      String(presetsStr || '').split(',').forEach(part => {
+  function parseShiftPresets(presetsStr, fallbackStart = '', fallbackEnd = '') {
+    const out = [];
+    String(presetsStr || '')
+      .split(',')
+      .forEach((part) => {
         const clean = part.trim();
         if (!clean) return;
-        const pieces = clean.split(/[-–]/).map(p => p.trim()).filter(Boolean);
+        const pieces = clean
+          .split(/[-–]/)
+          .map((p) => p.trim())
+          .filter(Boolean);
         if (pieces.length !== 2) return;
         const s24 = parseSingleTimeToken(pieces[0]);
         const e24 = parseSingleTimeToken(pieces[1]);
@@ -320,319 +413,369 @@
           out.push({ label: formatShiftRangeLabel(s24, e24), start: s24, end: e24 });
         }
       });
-      if (out.length === 0 && fallbackStart && fallbackEnd) {
-        out.push({ label: formatShiftRangeLabel(fallbackStart, fallbackEnd), start: fallbackStart, end: fallbackEnd });
-      }
-      return out;
+    if (out.length === 0 && fallbackStart && fallbackEnd) {
+      out.push({ label: formatShiftRangeLabel(fallbackStart, fallbackEnd), start: fallbackStart, end: fallbackEnd });
     }
+    return out;
+  }
 
-    function normalizeShiftName(raw) {
-      const activeShifts = getActiveConfiguredShifts();
-      const allShifts = (globalState && globalState.config && globalState.config.shifts) ? globalState.config.shifts : activeShifts;
-      const defaultName = activeShifts[0]?.name || 'First Shift';
-      const clean = String(raw || '').trim();
-      if (!clean) return defaultName;
-      const s = clean.toLowerCase();
+  function normalizeShiftName(raw) {
+    const activeShifts = getActiveConfiguredShifts();
+    const allShifts =
+      globalState && globalState.config && globalState.config.shifts ? globalState.config.shifts : activeShifts;
+    const defaultName = activeShifts[0]?.name || 'First Shift';
+    const clean = String(raw || '').trim();
+    if (!clean) return defaultName;
+    const s = clean.toLowerCase();
 
-      const exact = allShifts.find(sh => sh && sh.name && sh.name.toLowerCase() === s);
-      if (exact) return exact.name;
+    const exact = allShifts.find((sh) => sh && sh.name && sh.name.toLowerCase() === s);
+    if (exact) return exact.name;
 
-      if (s.includes('first') || s === '1st' || s === '1' || s === 'shift 1') return allShifts[0]?.name || 'First Shift';
-      if (s.includes('second') || s === '2nd' || s === '2' || s === 'shift 2') return allShifts[1]?.name || 'Second Shift';
-      if (s.includes('third') || s === '3rd' || s === '3' || s === 'shift 3') return allShifts[2]?.name || 'Third Shift';
-      return clean;
-    }
+    if (s.includes('first') || s === '1st' || s === '1' || s === 'shift 1') return allShifts[0]?.name || 'First Shift';
+    if (s.includes('second') || s === '2nd' || s === '2' || s === 'shift 2')
+      return allShifts[1]?.name || 'Second Shift';
+    if (s.includes('third') || s === '3rd' || s === '3' || s === 'shift 3') return allShifts[2]?.name || 'Third Shift';
+    return clean;
+  }
 
-    function parseWorkDays(workDaysStr) {
-      const active = new Set();
-      const raw = String(workDaysStr || '').trim();
-      if (!raw) return active;
+  function parseWorkDays(workDaysStr) {
+    const active = new Set();
+    const raw = String(workDaysStr || '').trim();
+    if (!raw) return active;
 
-      const dayIdx = (tok) => {
-        const t = tok.trim().toLowerCase().slice(0, 3);
-        const map = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
-        return map[t] !== undefined ? map[t] : -1;
-      };
+    const dayIdx = (tok) => {
+      const t = tok.trim().toLowerCase().slice(0, 3);
+      const map = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+      return map[t] !== undefined ? map[t] : -1;
+    };
 
-      raw.split(/[,/\s]+/).forEach(part => {
-        if (!part) return;
-        if (part.includes('-')) {
-          const [a, b] = part.split('-');
-          const startIdx = dayIdx(a || '');
-          const endIdx = dayIdx(b || '');
-          if (startIdx > -1 && endIdx > -1) {
-            let cur = startIdx;
-            for (let step = 0; step < 7; step++) {
-              active.add(WEEK_DAYS[cur]);
-              if (cur === endIdx) break;
-              cur = (cur + 1) % 7;
-            }
+    raw.split(/[,/\s]+/).forEach((part) => {
+      if (!part) return;
+      if (part.includes('-')) {
+        const [a, b] = part.split('-');
+        const startIdx = dayIdx(a || '');
+        const endIdx = dayIdx(b || '');
+        if (startIdx > -1 && endIdx > -1) {
+          let cur = startIdx;
+          for (let step = 0; step < 7; step++) {
+            active.add(WEEK_DAYS[cur]);
+            if (cur === endIdx) break;
+            cur = (cur + 1) % 7;
           }
-        } else {
-          const idx = dayIdx(part);
-          if (idx > -1) active.add(WEEK_DAYS[idx]);
         }
-      });
-      return active;
-    }
-
-    function onEditTechShiftChange(currentStart = '', currentEnd = '') {
-      const shiftVal = document.getElementById('et_shift').value || getActiveConfiguredShifts()[0]?.name || 'First Shift';
-      const allShifts = (globalState && globalState.config && globalState.config.shifts) ? globalState.config.shifts : getActiveConfiguredShifts();
-      const shiftObj = allShifts.find(s => s && s.name === shiftVal) || getActiveConfiguredShifts()[0] || {};
-      const presets = parseShiftPresets(shiftObj.presets, shiftObj.start, shiftObj.end);
-      const sel = document.getElementById('et_time_preset');
-      if (!sel) return;
-      sel.innerHTML = '<option value="custom">-- Custom / Pick Preset --</option>' +
-        presets.map(p => `<option value="${p.start}|${p.end}">${p.label}</option>`).join('');
-      const matchKey = `${currentStart}|${currentEnd}`;
-      if (presets.some(p => `${p.start}|${p.end}` === matchKey)) {
-        sel.value = matchKey;
       } else {
-        sel.value = 'custom';
+        const idx = dayIdx(part);
+        if (idx > -1) active.add(WEEK_DAYS[idx]);
       }
-    }
+    });
+    return active;
+  }
 
-    function applyShiftTimePreset(val) {
-      if (!val || val === 'custom') return;
-      const [s, e] = val.split('|');
-      if (s) document.getElementById('et_start').value = s;
-      if (e) document.getElementById('et_end').value = e;
+  function onEditTechShiftChange(currentStart = '', currentEnd = '') {
+    const shiftVal = document.getElementById('et_shift').value || getActiveConfiguredShifts()[0]?.name || 'First Shift';
+    const allShifts =
+      globalState && globalState.config && globalState.config.shifts
+        ? globalState.config.shifts
+        : getActiveConfiguredShifts();
+    const shiftObj = allShifts.find((s) => s && s.name === shiftVal) || getActiveConfiguredShifts()[0] || {};
+    const presets = parseShiftPresets(shiftObj.presets, shiftObj.start, shiftObj.end);
+    const sel = document.getElementById('et_time_preset');
+    if (!sel) return;
+    sel.innerHTML =
+      '<option value="custom">-- Custom / Pick Preset --</option>' +
+      presets.map((p) => `<option value="${p.start}|${p.end}">${p.label}</option>`).join('');
+    const matchKey = `${currentStart}|${currentEnd}`;
+    if (presets.some((p) => `${p.start}|${p.end}` === matchKey)) {
+      sel.value = matchKey;
+    } else {
+      sel.value = 'custom';
     }
+  }
 
-    function syncDayPillsFromInput() {
-      const active = parseWorkDays(document.getElementById('et_days').value);
-      document.querySelectorAll('#et-day-toggles .rv-day-toggle').forEach(btn => {
-        const d = btn.dataset.day;
-        const isOn = active.has(d);
-        btn.classList.toggle('working', isOn);
-        btn.innerText = isOn ? d : `${d} ✕`;
-      });
-    }
+  function applyShiftTimePreset(val) {
+    if (!val || val === 'custom') return;
+    const [s, e] = val.split('|');
+    if (s) document.getElementById('et_start').value = s;
+    if (e) document.getElementById('et_end').value = e;
+  }
 
-    function toggleEditTechWorkDay(btn) {
-      btn.classList.toggle('working');
+  function syncDayPillsFromInput() {
+    const active = parseWorkDays(document.getElementById('et_days').value);
+    document.querySelectorAll('#et-day-toggles .rv-day-toggle').forEach((btn) => {
       const d = btn.dataset.day;
-      btn.innerText = btn.classList.contains('working') ? d : `${d} ✕`;
-      const selected = [];
-      document.querySelectorAll('#et-day-toggles .rv-day-toggle').forEach(b => {
-        if (b.classList.contains('working')) selected.push(b.dataset.day);
-      });
-      document.getElementById('et_days').value = selected.join(',');
+      const isOn = active.has(d);
+      btn.classList.toggle('working', isOn);
+      btn.innerText = isOn ? d : `${d} ✕`;
+    });
+  }
+
+  function toggleEditTechWorkDay(btn) {
+    btn.classList.toggle('working');
+    const d = btn.dataset.day;
+    btn.innerText = btn.classList.contains('working') ? d : `${d} ✕`;
+    const selected = [];
+    document.querySelectorAll('#et-day-toggles .rv-day-toggle').forEach((b) => {
+      if (b.classList.contains('working')) selected.push(b.dataset.day);
+    });
+    document.getElementById('et_days').value = selected.join(',');
+  }
+
+  function formatShortTime24To12(tStr) {
+    if (!tStr || tStr === '?' || tStr === '—') return '';
+    const clean = String(tStr).replace(/'/g, '').trim();
+    const m = clean.match(/^(\d{1,2}):(\d{2})/);
+    if (!m) return clean;
+    let h = parseInt(m[1], 10);
+    const mins = m[2];
+    const ap = h >= 12 ? 'pm' : 'am';
+    h = h % 12;
+    if (h === 0) h = 12;
+    return mins === '00' ? `${h}${ap}` : `${h}:${mins}${ap}`;
+  }
+
+  function formatShiftRangeLabel(start, end) {
+    const s = formatShortTime24To12(start);
+    const e = formatShortTime24To12(end);
+    if (s && e) return `${s}–${e}`;
+    return s || e || '—';
+  }
+
+  function openEditTechModal(techName, presetShift = '') {
+    const t = (globalState.techs || []).find((x) => x.name === techName);
+    document.getElementById('et_orig_name').value = techName || '';
+    document.getElementById('et_name').value = t ? t.name : '';
+    document.getElementById('et_phone').value = t ? t.phone : '';
+    document.getElementById('et_hr').value = t ? t.hrStatus : 'Active';
+
+    const activeShiftNames = getActiveConfiguredShifts().map((s) => s.name);
+    const shiftVal = t ? normalizeShiftName(t.shift) : presetShift || activeShiftNames[0] || 'First Shift';
+    const etShiftEl = document.getElementById('et_shift');
+    if (etShiftEl) {
+      const opts = [...activeShiftNames];
+      if (shiftVal && !opts.includes(shiftVal)) opts.push(shiftVal);
+      etShiftEl.innerHTML = opts.map((s) => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join('');
+      etShiftEl.value = shiftVal;
+    }
+    document.getElementById('et_emp_type').value = t && t.employmentType ? t.employmentType : 'Full-Time';
+
+    const normInputTime = (v) => {
+      if (!v) return '';
+      const clean = String(v).replace(/'/g, '').trim();
+      const m = clean.match(/^(\d{2}):(\d{2})/);
+      return m ? `${m[1]}:${m[2]}` : formatTimeForInput(clean);
+    };
+    const startVal = t ? normInputTime(t.start) : '';
+    const endVal = t ? normInputTime(t.end) : '';
+    document.getElementById('et_start').value = startVal;
+    document.getElementById('et_end').value = endVal;
+    onEditTechShiftChange(startVal, endVal);
+
+    document.getElementById('et_days').value = t ? t.workDays : 'Sun,Mon,Tue,Wed,Thu';
+    syncDayPillsFromInput();
+
+    document.getElementById('et_status').value = t ? t.status : 'Available';
+    document.getElementById('et_test').checked = t ? t.passedTest : false;
+    document.getElementById('et_gofast').checked = t ? t.goFast : false;
+    document.getElementById('et_coast').checked = t ? t.coastEnrolled : false;
+    document.getElementById('et_evgo').checked = t ? t.evgo : false;
+    document.getElementById('et_trainer').checked = t ? t.trainer : false;
+    document.getElementById('et_needs_training').checked = t ? !!t.needsTraining : false;
+    document.getElementById('et_restricted').value = t && t.restricted ? 'true' : 'false';
+    document.getElementById('et_samsara').value = t && t.samsaraViolation ? 'true' : 'false';
+    document.getElementById('et_notes').value = t ? t.notes : '';
+    document.getElementById('et_flag').value = t ? t.flagged : '';
+
+    updateManagerDisplays();
+    const etm = document.getElementById('edit-tech-modal');
+    etm.dataset.dirty = 'false';
+
+    const attBar = document.getElementById('et-daily-attendance-bar');
+    if (t) {
+      attBar.style.display = 'flex';
+      const att = t.todayAttendance;
+      document.getElementById('et-attendance-label').innerHTML = att
+        ? `<span style="color:var(--oos);">Today: ${att.status}</span>`
+        : `Today's Attendance: <span style="color:var(--ready);">Present / Active</span>`;
+      document.getElementById('et-btn-sick').style.display = att ? 'none' : 'inline-block';
+      document.getElementById('et-btn-ncns').style.display = att ? 'none' : 'inline-block';
+      document.getElementById('et-btn-revert').style.display = att ? 'inline-block' : 'none';
+    } else {
+      attBar.style.display = 'none';
     }
 
-    function formatShortTime24To12(tStr) {
-      if (!tStr || tStr === '?' || tStr === '—') return '';
-      const clean = String(tStr).replace(/'/g, '').trim();
-      const m = clean.match(/^(\d{1,2}):(\d{2})/);
-      if (!m) return clean;
-      let h = parseInt(m[1], 10);
-      const mins = m[2];
-      const ap = h >= 12 ? 'pm' : 'am';
-      h = h % 12;
-      if (h === 0) h = 12;
-      return mins === '00' ? `${h}${ap}` : `${h}:${mins}${ap}`;
-    }
+    const deactBtn = document.getElementById('et-btn-deactivate');
+    if (deactBtn) deactBtn.style.display = t && !isTechInactive(t) ? 'inline-block' : 'none';
+    openStackModal('edit-tech-modal');
+  }
 
-    function formatShiftRangeLabel(start, end) {
-      const s = formatShortTime24To12(start);
-      const e = formatShortTime24To12(end);
-      if (s && e) return `${s}–${e}`;
-      return s || e || '—';
-    }
-
-    function openEditTechModal(techName, presetShift = '') {
-      const t = (globalState.techs || []).find(x => x.name === techName);
-      document.getElementById('et_orig_name').value = techName || '';
-      document.getElementById('et_name').value = t ? t.name : '';
-      document.getElementById('et_phone').value = t ? t.phone : '';
-      document.getElementById('et_hr').value = t ? t.hrStatus : 'Active';
-
-      const activeShiftNames = getActiveConfiguredShifts().map(s => s.name);
-      const shiftVal = t ? normalizeShiftName(t.shift) : (presetShift || activeShiftNames[0] || 'First Shift');
-      const etShiftEl = document.getElementById('et_shift');
-      if (etShiftEl) {
-        const opts = [...activeShiftNames];
-        if (shiftVal && !opts.includes(shiftVal)) opts.push(shiftVal);
-        etShiftEl.innerHTML = opts.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join('');
-        etShiftEl.value = shiftVal;
-      }
-      document.getElementById('et_emp_type').value = (t && t.employmentType) ? t.employmentType : 'Full-Time';
-
-      const normInputTime = (v) => {
-        if (!v) return '';
-        const clean = String(v).replace(/'/g, '').trim();
-        const m = clean.match(/^(\d{2}):(\d{2})/);
-        return m ? `${m[1]}:${m[2]}` : formatTimeForInput(clean);
-      };
-      const startVal = t ? normInputTime(t.start) : '';
-      const endVal = t ? normInputTime(t.end) : '';
-      document.getElementById('et_start').value = startVal;
-      document.getElementById('et_end').value = endVal;
-      onEditTechShiftChange(startVal, endVal);
-
-      document.getElementById('et_days').value = t ? t.workDays : 'Sun,Mon,Tue,Wed,Thu';
-      syncDayPillsFromInput();
-
-      document.getElementById('et_status').value = t ? t.status : 'Available';
-      document.getElementById('et_test').checked = t ? t.passedTest : false;
-      document.getElementById('et_gofast').checked = t ? t.goFast : false;
-      document.getElementById('et_coast').checked = t ? t.coastEnrolled : false;
-      document.getElementById('et_evgo').checked = t ? t.evgo : false;
-      document.getElementById('et_trainer').checked = t ? t.trainer : false;
-      document.getElementById('et_needs_training').checked = t ? !!t.needsTraining : false;
-      document.getElementById('et_restricted').value = (t && t.restricted) ? 'true' : 'false';
-      document.getElementById('et_samsara').value = (t && t.samsaraViolation) ? 'true' : 'false';
-      document.getElementById('et_notes').value = t ? t.notes : '';
-      document.getElementById('et_flag').value = t ? t.flagged : '';
-
-      updateManagerDisplays();
-      const etm = document.getElementById('edit-tech-modal');
-      etm.dataset.dirty = 'false';
-
-      const attBar = document.getElementById('et-daily-attendance-bar');
-      if (t) {
-        attBar.style.display = 'flex';
-        const att = t.todayAttendance;
-        document.getElementById('et-attendance-label').innerHTML = att
-          ? `<span style="color:var(--oos);">Today: ${att.status}</span>`
-          : `Today's Attendance: <span style="color:var(--ready);">Present / Active</span>`;
-        document.getElementById('et-btn-sick').style.display = att ? 'none' : 'inline-block';
-        document.getElementById('et-btn-ncns').style.display = att ? 'none' : 'inline-block';
-        document.getElementById('et-btn-revert').style.display = att ? 'inline-block' : 'none';
-      } else {
-        attBar.style.display = 'none';
-      }
-
-      const deactBtn = document.getElementById('et-btn-deactivate');
-      if (deactBtn) deactBtn.style.display = (t && !isTechInactive(t)) ? 'inline-block' : 'none';
-      openStackModal('edit-tech-modal');
-    }
-
-    function markTechAbsentFromProfile(status) {
-      const tName = document.getElementById('et_orig_name').value;
-      if (!tName) return;
-      showAppPrompt(`Enter notes for marking ${tName} as ${status} for today:`, (note) => {
-        const t = (globalState.techs || []).find(x => x.name === tName);
-        if (t) { t.todayAttendance = { status, shift: t.shift || '', notes: note }; if (t.stagedInfo) t.stagedInfo.status = status; }
-        google.script.run.withFailureHandler(err => showAppAlert(err.message)).updateTechStageAction({ techName: tName, action: 'absent', status, notes: note });
-        closeCurrentModal(); renderTechRoster();
+  function markTechAbsentFromProfile(status) {
+    const tName = document.getElementById('et_orig_name').value;
+    if (!tName) return;
+    showAppPrompt(
+      `Enter notes for marking ${tName} as ${status} for today:`,
+      (note) => {
+        const t = (globalState.techs || []).find((x) => x.name === tName);
+        if (t) {
+          t.todayAttendance = { status, shift: t.shift || '', notes: note };
+          if (t.stagedInfo) t.stagedInfo.status = status;
+        }
+        google.script.run
+          .withFailureHandler((err) => showAppAlert(err.message))
+          .updateTechStageAction({ techName: tName, action: 'absent', status, notes: note });
+        closeCurrentModal();
+        renderTechRoster();
         if (isCommandCenter) renderBullpen();
-      }, `${status === 'Sick' ? '🤢' : '🚨'} Mark ${status} Today`, 'e.g. Called in before shift...');
+      },
+      `${status === 'Sick' ? '🤢' : '🚨'} Mark ${status} Today`,
+      'e.g. Called in before shift...'
+    );
+  }
+
+  function revertTechAbsentFromProfile() {
+    const tName = document.getElementById('et_orig_name').value;
+    if (!tName) return;
+    const t = (globalState.techs || []).find((x) => x.name === tName);
+    if (t) {
+      t.todayAttendance = null;
+      if (t.stagedInfo) t.stagedInfo.status = 'Active';
+    }
+    google.script.run
+      .withFailureHandler((err) => showAppAlert(err.message))
+      .updateTechStageAction({ techName: tName, action: 'revert' });
+    closeCurrentModal();
+    renderTechRoster();
+    if (isCommandCenter) renderBullpen();
+  }
+
+  function submitEditTech(e) {
+    e.preventDefault();
+    const payload = {
+      origName: document.getElementById('et_orig_name').value,
+      name: document.getElementById('et_name').value,
+      phone: document.getElementById('et_phone').value,
+      shift: document.getElementById('et_shift').value,
+      start: document.getElementById('et_start').value,
+      end: document.getElementById('et_end').value,
+      workDays: document.getElementById('et_days').value,
+      status: document.getElementById('et_status').value,
+      hrStatus: document.getElementById('et_hr').value,
+      passedTest: document.getElementById('et_test').checked,
+      goFast: document.getElementById('et_gofast').checked,
+      coast: document.getElementById('et_coast').checked,
+      evgo: document.getElementById('et_evgo').checked,
+      trainer: document.getElementById('et_trainer').checked,
+      needsTraining: document.getElementById('et_needs_training').checked,
+      employmentType: document.getElementById('et_emp_type').value || 'Full-Time',
+      restricted: document.getElementById('et_restricted').value === 'true',
+      samsaraViolation: document.getElementById('et_samsara').value === 'true',
+      notes: document.getElementById('et_notes').value,
+      flagged: document.getElementById('et_flag').value,
+      loggedBy: getActiveDispatcherLabel()
+    };
+
+    closeCurrentModal();
+    let tIdx = globalState.techs.findIndex((t) => t.name === payload.origName);
+    if (tIdx > -1) globalState.techs[tIdx] = { ...globalState.techs[tIdx], ...payload };
+    else globalState.techs.push(payload);
+    if (document.getElementById('tech-roster-modal')?.open) renderTechRoster();
+    if (isRosterView) renderRosterView();
+
+    setWorking(true, 'Saving tech profile...');
+    google.script.run
+      .withSuccessHandler(loadData)
+      .withFailureHandler((err) => {
+        setWorking(false);
+        showAppAlert('Error: ' + err.message);
+        loadData();
+      })
+      .processEditTech(payload);
+  }
+
+  function promptDeactivateTech() {
+    if (!requireActiveDispatcher()) return;
+    const tName = document.getElementById('et_orig_name').value;
+    if (!tName) return;
+    showAppPrompt(
+      `Mark ${tName} as Inactive / Terminated? They will be removed from the active roster, Staging, and driver search while keeping all past shift history.\n\nEnter reason (e.g. Resigned, Terminated, Transferred):`,
+      (reason) => {
+        const t = (globalState.techs || []).find((x) => x.name === tName);
+        if (t) {
+          t.status = 'Inactive';
+          t.hrStatus = 'Terminated';
+          t.stagedInfo = null;
+        }
+        stagedTechs = stagedTechs.filter((n) => n !== tName);
+        closeCurrentModal();
+        renderTechRoster();
+        if (isCommandCenter) renderBullpen();
+
+        setWorking(true, 'Deactivating tech...');
+        google.script.run
+          .withSuccessHandler(loadData)
+          .withFailureHandler((err) => {
+            setWorking(false);
+            showAppAlert('Error deactivating tech: ' + err.message);
+            loadData();
+          })
+          .deactivateTech({
+            techName: tName,
+            hrStatus: 'Terminated',
+            reason: (reason || '').trim(),
+            loggedBy: getActiveDispatcherLabel()
+          });
+      },
+      `🚫 Deactivate ${tName}`,
+      'Reason for deactivation / termination...'
+    );
+  }
+
+  /* --- FLEET MANAGEMENT --- */
+  function openFleetHub() {
+    const searchInput = document.getElementById('mf-search');
+    if (searchInput) searchInput.value = '';
+    renderFleetHub();
+    openStackModal('manage-fleet-modal');
+  }
+
+  function renderFleetHub() {
+    const tbody = document.getElementById('mf-table-body');
+    if (!tbody || !globalState) return;
+
+    const fh = computeFleetHealth();
+    const healthEl = document.getElementById('mf-health-pill');
+    if (healthEl) {
+      healthEl.className = `kpi-pill ${fh.pillClass}`;
+      healthEl.innerText = `❤️ Health: ${fh.score}%`;
+      healthEl.title = `${fh.activeCount} active vans | ${fh.oosCount} OOS | ${fh.minorTicketCount} open minor tickets`;
     }
 
-    function revertTechAbsentFromProfile() {
-      const tName = document.getElementById('et_orig_name').value;
-      if (!tName) return;
-      const t = (globalState.techs || []).find(x => x.name === tName);
-      if (t) { t.todayAttendance = null; if (t.stagedInfo) t.stagedInfo.status = 'Active'; }
-      google.script.run.withFailureHandler(err => showAppAlert(err.message)).updateTechStageAction({ techName: tName, action: 'revert' });
-      closeCurrentModal(); renderTechRoster();
-      if (isCommandCenter) renderBullpen();
-    }
-
-    function submitEditTech(e) {
-      e.preventDefault();
-      const payload = {
-        origName: document.getElementById('et_orig_name').value,
-        name: document.getElementById('et_name').value,
-        phone: document.getElementById('et_phone').value,
-        shift: document.getElementById('et_shift').value,
-        start: document.getElementById('et_start').value,
-        end: document.getElementById('et_end').value,
-        workDays: document.getElementById('et_days').value,
-        status: document.getElementById('et_status').value,
-        hrStatus: document.getElementById('et_hr').value,
-        passedTest: document.getElementById('et_test').checked,
-        goFast: document.getElementById('et_gofast').checked,
-        coast: document.getElementById('et_coast').checked,
-        evgo: document.getElementById('et_evgo').checked,
-        trainer: document.getElementById('et_trainer').checked,
-        needsTraining: document.getElementById('et_needs_training').checked,
-        employmentType: document.getElementById('et_emp_type').value || 'Full-Time',
-        restricted: document.getElementById('et_restricted').value === 'true',
-        samsaraViolation: document.getElementById('et_samsara').value === 'true',
-        notes: document.getElementById('et_notes').value,
-        flagged: document.getElementById('et_flag').value,
-        loggedBy: getActiveDispatcherLabel()
-      };
-
-      closeCurrentModal();
-      let tIdx = globalState.techs.findIndex(t => t.name === payload.origName);
-      if (tIdx > -1) globalState.techs[tIdx] = { ...globalState.techs[tIdx], ...payload };
-      else globalState.techs.push(payload);
-      if (document.getElementById('tech-roster-modal')?.open) renderTechRoster();
-      if (isRosterView) renderRosterView();
-
-      setWorking(true, 'Saving tech profile...');
-      google.script.run.withSuccessHandler(loadData)
-        .withFailureHandler(err => { setWorking(false); showAppAlert("Error: " + err.message); loadData(); })
-        .processEditTech(payload);
-    }
-
-    function promptDeactivateTech() {
-      if (!requireActiveDispatcher()) return;
-      const tName = document.getElementById('et_orig_name').value;
-      if (!tName) return;
-      showAppPrompt(
-        `Mark ${tName} as Inactive / Terminated? They will be removed from the active roster, Staging, and driver search while keeping all past shift history.\n\nEnter reason (e.g. Resigned, Terminated, Transferred):`,
-        (reason) => {
-          const t = (globalState.techs || []).find(x => x.name === tName);
-          if (t) { t.status = 'Inactive'; t.hrStatus = 'Terminated'; t.stagedInfo = null; }
-          stagedTechs = stagedTechs.filter(n => n !== tName);
-          closeCurrentModal(); renderTechRoster();
-          if (isCommandCenter) renderBullpen();
-
-          setWorking(true, 'Deactivating tech...');
-          google.script.run.withSuccessHandler(loadData)
-            .withFailureHandler(err => { setWorking(false); showAppAlert('Error deactivating tech: ' + err.message); loadData(); })
-            .deactivateTech({ techName: tName, hrStatus: 'Terminated', reason: (reason || '').trim(), loggedBy: getActiveDispatcherLabel() });
-        }, `🚫 Deactivate ${tName}`, 'Reason for deactivation / termination...'
-      );
-    }
-
-    /* --- FLEET MANAGEMENT --- */
-    function openFleetHub() {
-      const searchInput = document.getElementById('mf-search');
-      if (searchInput) searchInput.value = '';
-      renderFleetHub();
-      openStackModal('manage-fleet-modal');
-    }
-
-    function renderFleetHub() {
-      const tbody = document.getElementById('mf-table-body');
-      if (!tbody || !globalState) return;
-
-      const fh = computeFleetHealth();
-      const healthEl = document.getElementById('mf-health-pill');
-      if (healthEl) {
-        healthEl.className = `kpi-pill ${fh.pillClass}`;
-        healthEl.innerText = `❤️ Health: ${fh.score}%`;
-        healthEl.title = `${fh.activeCount} active vans | ${fh.oosCount} OOS | ${fh.minorTicketCount} open minor tickets`;
-      }
-
-      const showRetired = !!(document.getElementById('mf-show-retired')?.checked);
-      const q = (document.getElementById('mf-search')?.value || '').toLowerCase();
-      let vans = [...(globalState.vehicles || [])].filter(v =>
+    const showRetired = !!document.getElementById('mf-show-retired')?.checked;
+    const q = (document.getElementById('mf-search')?.value || '').toLowerCase();
+    let vans = [...(globalState.vehicles || [])].filter(
+      (v) =>
         (showRetired || v.status !== 'Decommissioned') &&
         (!q || (v.cleanName || '').toLowerCase().includes(q) || (v.rentalId || '').toLowerCase().includes(q))
-      );
+    );
 
-      vans.sort((a, b) => (a.cleanName || '').localeCompare(b.cleanName || '', undefined, { numeric: true, sensitivity: 'base' }));
+    vans.sort((a, b) =>
+      (a.cleanName || '').localeCompare(b.cleanName || '', undefined, { numeric: true, sensitivity: 'base' })
+    );
 
-      if (vans.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="2" style="padding:16px; text-align:center; color:var(--text-muted);">No vehicles found.</td></tr>`;
-        return;
-      }
+    if (vans.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="2" style="padding:16px; text-align:center; color:var(--text-muted);">No vehicles found.</td></tr>`;
+      return;
+    }
 
-      let html = '';
-      for (let i = 0; i < vans.length; i += 2) {
-        const renderCell = (v) => {
-          if (!v) return `<td style="padding:12px; border:1px solid var(--border-color); background:var(--bg-main);"></td>`;
-          const isRetired = v.status === 'Decommissioned';
-          const statusDot = v.status === 'Dispatched' ? '🔵' : (v.status === 'Out of Service' ? '🔴' : (isRetired ? '⚪' : '🟢'));
-          const safeId = (v.rentalId || '').replace(/'/g, "\\'");
-          return `
+    let html = '';
+    for (let i = 0; i < vans.length; i += 2) {
+      const renderCell = (v) => {
+        if (!v)
+          return `<td style="padding:12px; border:1px solid var(--border-color); background:var(--bg-main);"></td>`;
+        const isRetired = v.status === 'Decommissioned';
+        const statusDot =
+          v.status === 'Dispatched' ? '🔵' : v.status === 'Out of Service' ? '🔴' : isRetired ? '⚪' : '🟢';
+        const safeId = (v.rentalId || '').replace(/'/g, "\\'");
+        return `
             <td onclick="openFleetVanAction('${safeId}')"
                 title="${v.cleanName} (${v.rentalId}) — Status: ${v.status}"
                 style="padding:12px 14px; border:1px solid var(--border-color); cursor:pointer; background:var(--bg-panel); opacity:${isRetired ? '0.6' : '1'}; transition:background 0.15s;"
@@ -645,660 +788,963 @@
               <div style="font-size:11px; color:var(--text-muted); margin-top:3px;">${v.status}${isRetired ? ' (Retired)' : ''}</div>
             </td>
           `;
-        };
-        html += `<tr>${renderCell(vans[i])}${renderCell(vans[i + 1])}</tr>`;
-      }
-      tbody.innerHTML = html;
-    }
-
-    function openFleetVanAction(rentalId) {
-      const v = (globalState.vehicles || []).find(x => x.rentalId === rentalId);
-      if (!v) return;
-      document.getElementById('fva-rental-id').value = v.rentalId;
-      document.getElementById('fva-title').innerText = `🚐 ${v.cleanName}`;
-      document.getElementById('fva-meta').innerText = `ID: ${v.rentalId} | Type: ${v.type || 'Cargo Van'} | Status: ${v.status}`;
-      const isRetired = v.status === 'Decommissioned';
-      document.getElementById('fva-service-btn').style.display = isRetired ? 'none' : 'block';
-      document.getElementById('fva-accident-btn').style.display = isRetired ? 'none' : 'block';
-      document.getElementById('fva-retire-btn').style.display = isRetired ? 'none' : 'block';
-      document.getElementById('fva-unretire-btn').style.display = isRetired ? 'block' : 'none';
-      openStackModal('fleet-van-action-modal');
-    }
-
-    function fleetActionService() {
-      const v = (globalState.vehicles || []).find(x => x.rentalId === document.getElementById('fva-rental-id').value);
-      if (!v) return; closeCurrentModal(); openLogService(v.rentalId, v.cleanName);
-    }
-    function fleetActionAccident() {
-      const v = (globalState.vehicles || []).find(x => x.rentalId === document.getElementById('fva-rental-id').value);
-      if (!v) return; closeCurrentModal(); openLogAccident(v.rentalId, v.cleanName);
-    }
-    function fleetActionEdit() { const id = document.getElementById('fva-rental-id').value; closeCurrentModal(); openEditVehicleModal(id); }
-    function fleetActionRetire() { const id = document.getElementById('fva-rental-id').value; closeCurrentModal(); openDecomModal(id); }
-    function fleetActionUnretire() { const id = document.getElementById('fva-rental-id').value; closeCurrentModal(); openUnretireModal(id); }
-
-    function openAddVanModal() {
-      ['av_name','av_rental','av_model','av_vin','av_plate','av_plate_exp','av_samsara','av_sam_link','av_notes','av_oil_date','av_oil_miles','av_tires_date'].forEach(id => document.getElementById(id).value = '');
-      document.getElementById('av_coast').value = 'No';
-      document.getElementById('av_powertrain').value = 'ICE';
-      document.getElementById('av_ownership').value = 'Rental';
-      document.getElementById('av_contract_end').value = '';
-      document.getElementById('av_odometer').value = '';
-      document.getElementById('av_type').innerHTML = globalState.vehicleTypes ? globalState.vehicleTypes.map(t => `<option value="${t}">${t}</option>`).join('') : `<option value="Cargo Van">Cargo Van</option>`;
-      document.getElementById('av_owner').innerHTML = globalState.rentalAgencies ? globalState.rentalAgencies.map(a => `<option value="${a}">${a}</option>`).join('') : `<option value="Enterprise">Enterprise</option>`;
-      const avm = document.getElementById('add-van-modal');
-      avm.dataset.dirty = 'false';
-      openStackModal('add-van-modal');
-    }
-
-    function submitAddVan(e) {
-      e.preventDefault();
-      if (!requireActiveDispatcher()) return;
-      const p = {
-        vanName: document.getElementById('av_name').value, rentalId: document.getElementById('av_rental').value,
-        owner: document.getElementById('av_owner').value, makeModel: document.getElementById('av_model').value,
-        type: document.getElementById('av_type').value, vin: document.getElementById('av_vin').value,
-        plate: document.getElementById('av_plate').value, plateExp: document.getElementById('av_plate_exp').value,
-        samsaraSerial: document.getElementById('av_samsara').value, samsaraLink: document.getElementById('av_sam_link').value,
-        coast: document.getElementById('av_coast').value, notes: document.getElementById('av_notes').value,
-        lastOil: document.getElementById('av_oil_date').value, lastOilMiles: document.getElementById('av_oil_miles').value,
-        loggedBy: getActiveDispatcherLabel(), lastTires: document.getElementById('av_tires_date').value,
-        powertrain: document.getElementById('av_powertrain').value, ownershipType: document.getElementById('av_ownership').value,
-        contractEndDate: document.getElementById('av_contract_end').value, odometer: document.getElementById('av_odometer').value
       };
-      closeCurrentModal();
-      globalState.vehicles.push({
-        cleanName: p.vanName, rentalId: p.rentalId, agency: p.owner, makeModel: p.makeModel,
-        type: p.type, vin: p.vin, plate: p.plate, plateExpDate: p.plateExp,
-        samsaraSerial: p.samsaraSerial, samsaraLink: p.samsaraLink,
-        status: 'Warehouse (Ready)', pickupDate: new Date().toISOString().split('T')[0],
-        coast: p.coast, notes: p.notes, powertrain: p.powertrain, ownershipType: p.ownershipType, contractEndDate: p.contractEndDate || '—', odometer: p.odometer, lastTireRotation: 'N/A', lastCleanedDate: 'N/A', lastCleanedBy: '', safeToDrive: 'false'
+      html += `<tr>${renderCell(vans[i])}${renderCell(vans[i + 1])}</tr>`;
+    }
+    tbody.innerHTML = html;
+  }
+
+  function openFleetVanAction(rentalId) {
+    const v = (globalState.vehicles || []).find((x) => x.rentalId === rentalId);
+    if (!v) return;
+    document.getElementById('fva-rental-id').value = v.rentalId;
+    document.getElementById('fva-title').innerText = `🚐 ${v.cleanName}`;
+    document.getElementById('fva-meta').innerText =
+      `ID: ${v.rentalId} | Type: ${v.type || 'Cargo Van'} | Status: ${v.status}`;
+    const isRetired = v.status === 'Decommissioned';
+    document.getElementById('fva-service-btn').style.display = isRetired ? 'none' : 'block';
+    document.getElementById('fva-accident-btn').style.display = isRetired ? 'none' : 'block';
+    document.getElementById('fva-retire-btn').style.display = isRetired ? 'none' : 'block';
+    document.getElementById('fva-unretire-btn').style.display = isRetired ? 'block' : 'none';
+    openStackModal('fleet-van-action-modal');
+  }
+
+  function fleetActionService() {
+    const v = (globalState.vehicles || []).find((x) => x.rentalId === document.getElementById('fva-rental-id').value);
+    if (!v) return;
+    closeCurrentModal();
+    openLogService(v.rentalId, v.cleanName);
+  }
+  function fleetActionAccident() {
+    const v = (globalState.vehicles || []).find((x) => x.rentalId === document.getElementById('fva-rental-id').value);
+    if (!v) return;
+    closeCurrentModal();
+    openLogAccident(v.rentalId, v.cleanName);
+  }
+  function fleetActionEdit() {
+    const id = document.getElementById('fva-rental-id').value;
+    closeCurrentModal();
+    openEditVehicleModal(id);
+  }
+  function fleetActionRetire() {
+    const id = document.getElementById('fva-rental-id').value;
+    closeCurrentModal();
+    openDecomModal(id);
+  }
+  function fleetActionUnretire() {
+    const id = document.getElementById('fva-rental-id').value;
+    closeCurrentModal();
+    openUnretireModal(id);
+  }
+
+  function openAddVanModal() {
+    [
+      'av_name',
+      'av_rental',
+      'av_model',
+      'av_vin',
+      'av_plate',
+      'av_plate_exp',
+      'av_samsara',
+      'av_sam_link',
+      'av_notes',
+      'av_oil_date',
+      'av_oil_miles',
+      'av_tires_date'
+    ].forEach((id) => (document.getElementById(id).value = ''));
+    document.getElementById('av_coast').value = 'No';
+    document.getElementById('av_powertrain').value = 'ICE';
+    document.getElementById('av_ownership').value = 'Rental';
+    document.getElementById('av_contract_end').value = '';
+    document.getElementById('av_odometer').value = '';
+    document.getElementById('av_type').innerHTML = globalState.vehicleTypes
+      ? globalState.vehicleTypes.map((t) => `<option value="${t}">${t}</option>`).join('')
+      : `<option value="Cargo Van">Cargo Van</option>`;
+    document.getElementById('av_owner').innerHTML = globalState.rentalAgencies
+      ? globalState.rentalAgencies.map((a) => `<option value="${a}">${a}</option>`).join('')
+      : `<option value="Enterprise">Enterprise</option>`;
+    const avm = document.getElementById('add-van-modal');
+    avm.dataset.dirty = 'false';
+    openStackModal('add-van-modal');
+  }
+
+  function submitAddVan(e) {
+    e.preventDefault();
+    if (!requireActiveDispatcher()) return;
+    const p = {
+      vanName: document.getElementById('av_name').value,
+      rentalId: document.getElementById('av_rental').value,
+      owner: document.getElementById('av_owner').value,
+      makeModel: document.getElementById('av_model').value,
+      type: document.getElementById('av_type').value,
+      vin: document.getElementById('av_vin').value,
+      plate: document.getElementById('av_plate').value,
+      plateExp: document.getElementById('av_plate_exp').value,
+      samsaraSerial: document.getElementById('av_samsara').value,
+      samsaraLink: document.getElementById('av_sam_link').value,
+      coast: document.getElementById('av_coast').value,
+      notes: document.getElementById('av_notes').value,
+      lastOil: document.getElementById('av_oil_date').value,
+      lastOilMiles: document.getElementById('av_oil_miles').value,
+      loggedBy: getActiveDispatcherLabel(),
+      lastTires: document.getElementById('av_tires_date').value,
+      powertrain: document.getElementById('av_powertrain').value,
+      ownershipType: document.getElementById('av_ownership').value,
+      contractEndDate: document.getElementById('av_contract_end').value,
+      odometer: document.getElementById('av_odometer').value
+    };
+    closeCurrentModal();
+    globalState.vehicles.push({
+      cleanName: p.vanName,
+      rentalId: p.rentalId,
+      agency: p.owner,
+      makeModel: p.makeModel,
+      type: p.type,
+      vin: p.vin,
+      plate: p.plate,
+      plateExpDate: p.plateExp,
+      samsaraSerial: p.samsaraSerial,
+      samsaraLink: p.samsaraLink,
+      status: 'Warehouse (Ready)',
+      pickupDate: new Date().toISOString().split('T')[0],
+      coast: p.coast,
+      notes: p.notes,
+      powertrain: p.powertrain,
+      ownershipType: p.ownershipType,
+      contractEndDate: p.contractEndDate || '—',
+      odometer: p.odometer,
+      lastTireRotation: 'N/A',
+      lastCleanedDate: 'N/A',
+      lastCleanedBy: '',
+      safeToDrive: 'false'
+    });
+    renderGrid();
+    setWorking(true, 'Adding vehicle...');
+    google.script.run
+      .withSuccessHandler(loadData)
+      .withFailureHandler((err) => {
+        setWorking(false);
+        showAppAlert('Error: ' + err.message);
+        loadData();
+      })
+      .processAddVehicle(p);
+  }
+
+  function openEditVehicleModal(rentalId) {
+    const v = globalState.vehicles.find((x) => x.rentalId === rentalId);
+    if (!v) return;
+    document.getElementById('ev_type').innerHTML = globalState.vehicleTypes
+      ? globalState.vehicleTypes.map((t) => `<option value="${t}">${t}</option>`).join('')
+      : `<option value="Cargo Van">Cargo Van</option>`;
+    document.getElementById('ev_owner').innerHTML = globalState.rentalAgencies
+      ? globalState.rentalAgencies.map((a) => `<option value="${a}">${a}</option>`).join('')
+      : `<option value="Enterprise">Enterprise</option>`;
+
+    document.getElementById('ev_rental_id').value = v.rentalId;
+    document.getElementById('ev_rental_display').value = v.rentalId;
+    document.getElementById('ev_name').value = v.cleanName || '';
+    if (v.agency) document.getElementById('ev_owner').value = v.agency;
+    if (v.type) document.getElementById('ev_type').value = v.type;
+    document.getElementById('ev_model').value = v.makeModel || '';
+    document.getElementById('ev_vin').value = v.vin || '';
+    document.getElementById('ev_plate').value = v.plate || '';
+    document.getElementById('ev_plate_exp').value = v.plateExpDate && v.plateExpDate !== '—' ? v.plateExpDate : '';
+    document.getElementById('ev_samsara').value = v.samsaraSerial || '';
+    document.getElementById('ev_sam_link').value = v.samsaraLink || '';
+    document.getElementById('ev_coast').value =
+      v.coast && v.coast.toString().trim().toLowerCase() === 'yes' ? 'Yes' : 'No';
+    document.getElementById('ev_notes').value = v.notes || v.addons || '';
+    document.getElementById('ev_powertrain').value = v.powertrain || 'ICE';
+    document.getElementById('ev_ownership').value = v.ownershipType || 'Rental';
+    document.getElementById('ev_contract_end').value =
+      v.contractEndDate && v.contractEndDate !== '—' ? v.contractEndDate : '';
+    document.getElementById('ev_odometer').value = v.odometer || '';
+    document.getElementById('ev_util_baseline').value = v.utilBaselineDate || '';
+
+    const evm = document.getElementById('edit-vehicle-modal');
+    evm.dataset.dirty = 'false';
+    openStackModal('edit-vehicle-modal');
+  }
+
+  function submitEditVehicle(e) {
+    e.preventDefault();
+    const payload = {
+      rentalId: document.getElementById('ev_rental_id').value,
+      vanName: document.getElementById('ev_name').value,
+      owner: document.getElementById('ev_owner').value,
+      makeModel: document.getElementById('ev_model').value,
+      type: document.getElementById('ev_type').value,
+      vin: document.getElementById('ev_vin').value,
+      licensePlate: document.getElementById('ev_plate').value,
+      plateExpDate: document.getElementById('ev_plate_exp').value,
+      samsaraSerial: document.getElementById('ev_samsara').value,
+      samsaraLink: document.getElementById('ev_sam_link').value,
+      coast: document.getElementById('ev_coast').value,
+      addons: document.getElementById('ev_notes').value,
+      powertrain: document.getElementById('ev_powertrain').value,
+      ownershipType: document.getElementById('ev_ownership').value,
+      contractEndDate: document.getElementById('ev_contract_end').value,
+      odometer: document.getElementById('ev_odometer').value,
+      utilBaselineDate: document.getElementById('ev_util_baseline').value,
+      loggedBy: getActiveDispatcherLabel()
+    };
+    closeCurrentModal();
+    const vIdx = globalState.vehicles.findIndex((v) => v.rentalId === payload.rentalId);
+    if (vIdx > -1) {
+      Object.assign(globalState.vehicles[vIdx], {
+        cleanName: payload.vanName,
+        agency: payload.owner,
+        makeModel: payload.makeModel,
+        type: payload.type,
+        vin: payload.vin,
+        plate: payload.licensePlate,
+        plateExpDate: payload.plateExpDate || '—',
+        samsaraSerial: payload.samsaraSerial || '',
+        samsaraLink: payload.samsaraLink || '',
+        coast: payload.coast,
+        notes: payload.addons,
+        powertrain: payload.powertrain,
+        ownershipType: payload.ownershipType,
+        contractEndDate: payload.contractEndDate || '—',
+        odometer: payload.odometer
       });
-      renderGrid();
-      setWorking(true, 'Adding vehicle...');
-      google.script.run.withSuccessHandler(loadData)
-        .withFailureHandler(err => { setWorking(false); showAppAlert("Error: " + err.message); loadData(); })
-        .processAddVehicle(p);
+    }
+    renderGrid();
+    if (document.getElementById('van-modal')?.open) openVanModal(payload.rentalId);
+
+    setWorking(true, 'Updating vehicle...');
+    google.script.run
+      .withSuccessHandler(loadData)
+      .withFailureHandler((err) => {
+        setWorking(false);
+        showAppAlert('Error updating specs: ' + err.message);
+        loadData();
+      })
+      .updateVehicleDetails(payload);
+  }
+
+  function openDecomModal(rentalId) {
+    const select = document.getElementById('dec_van');
+    select.innerHTML =
+      '<option value="">-- Select Active Vehicle --</option>' +
+      globalState.vehicles
+        .filter((v) => v.status !== 'Decommissioned')
+        .map((v) => `<option value="${v.rentalId}">${v.cleanName}</option>`)
+        .join('');
+    if (rentalId) select.value = rentalId;
+    ['dec_chk_sam', 'dec_chk_assets', 'dec_chk_ops', 'dec_chk_clean'].forEach(
+      (id) => (document.getElementById(id).checked = false)
+    );
+    document.getElementById('dec_reason').value = '';
+    const dvm = document.getElementById('decom-van-modal');
+    dvm.dataset.dirty = 'false';
+    openStackModal('decom-van-modal');
+  }
+
+  function submitDecomVan() {
+    if (!requireActiveDispatcher()) return;
+    const rentalId = document.getElementById('dec_van').value;
+    if (!rentalId) {
+      showAppAlert('Please select a van.');
+      return;
+    }
+    const p = {
+      rentalId,
+      samRemoved: document.getElementById('dec_chk_sam').checked,
+      assetsRemoved: document.getElementById('dec_chk_assets').checked,
+      opsNotified: document.getElementById('dec_chk_ops').checked,
+      clean: document.getElementById('dec_chk_clean').checked,
+      loggedBy: getActiveDispatcherLabel(),
+      reason: document.getElementById('dec_reason').value
+    };
+    const missing = [];
+    if (!p.samRemoved) missing.push('Samsara Removed');
+    if (!p.assetsRemoved) missing.push('Assets Removed');
+    if (!p.opsNotified) missing.push('Fleet Ops Notified');
+    if (!p.clean) missing.push('Cleaned');
+    if (missing.length > 0) {
+      showAppAlert(
+        `All retirement checklist items must be completed before retiring this vehicle.\n\nMissing: ${missing.join(', ')}`,
+        '🛑 Checklist Incomplete'
+      );
+      return;
+    }
+    if (!p.reason) {
+      showAppAlert('Please provide a reason for retirement.');
+      return;
     }
 
-    function openEditVehicleModal(rentalId) {
-      const v = globalState.vehicles.find(x => x.rentalId === rentalId);
-      if (!v) return;
-      document.getElementById('ev_type').innerHTML = globalState.vehicleTypes ? globalState.vehicleTypes.map(t => `<option value="${t}">${t}</option>`).join('') : `<option value="Cargo Van">Cargo Van</option>`;
-      document.getElementById('ev_owner').innerHTML = globalState.rentalAgencies ? globalState.rentalAgencies.map(a => `<option value="${a}">${a}</option>`).join('') : `<option value="Enterprise">Enterprise</option>`;
+    closeCurrentModal();
+    const vm = document.getElementById('van-modal');
+    if (vm && vm.open) {
+      vm.dataset.dirty = 'false';
+      vm.close();
+    }
+    const v = globalState.vehicles.find((x) => x.rentalId === rentalId);
+    if (v) {
+      v.status = 'Decommissioned';
+      v.zone = '—';
+      v.driver = '—';
+    }
+    renderGrid();
+    if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
 
-      document.getElementById('ev_rental_id').value = v.rentalId;
-      document.getElementById('ev_rental_display').value = v.rentalId;
-      document.getElementById('ev_name').value = v.cleanName || '';
-      if (v.agency) document.getElementById('ev_owner').value = v.agency;
-      if (v.type) document.getElementById('ev_type').value = v.type;
-      document.getElementById('ev_model').value = v.makeModel || '';
-      document.getElementById('ev_vin').value = v.vin || '';
-      document.getElementById('ev_plate').value = v.plate || '';
-      document.getElementById('ev_plate_exp').value = (v.plateExpDate && v.plateExpDate !== '—') ? v.plateExpDate : '';
-      document.getElementById('ev_samsara').value = v.samsaraSerial || '';
-      document.getElementById('ev_sam_link').value = v.samsaraLink || '';
-      document.getElementById('ev_coast').value = (v.coast && v.coast.toString().trim().toLowerCase() === 'yes') ? 'Yes' : 'No';
-      document.getElementById('ev_notes').value = v.notes || v.addons || '';
-      document.getElementById('ev_powertrain').value = v.powertrain || 'ICE';
-      document.getElementById('ev_ownership').value = v.ownershipType || 'Rental';
-      document.getElementById('ev_contract_end').value = (v.contractEndDate && v.contractEndDate !== '—') ? v.contractEndDate : '';
-      document.getElementById('ev_odometer').value = v.odometer || '';
-      document.getElementById('ev_util_baseline').value = v.utilBaselineDate || '';
+    setWorking(true, 'Retiring vehicle...');
+    google.script.run
+      .withSuccessHandler(loadData)
+      .withFailureHandler((err) => {
+        setWorking(false);
+        showAppAlert('Error: ' + err.message);
+        loadData();
+      })
+      .decommissionVehicle(p);
+  }
 
-      const evm = document.getElementById('edit-vehicle-modal');
-      evm.dataset.dirty = 'false';
-      openStackModal('edit-vehicle-modal');
+  function openUnretireModal(rentalId) {
+    const v = (globalState.vehicles || []).find((x) => x.rentalId === rentalId);
+    if (!v) return;
+    const buildOpts = (list, currentVal, fallback) => {
+      const items = list && list.length > 0 ? [...list] : [fallback];
+      if (currentVal && !items.some((x) => x.toLowerCase() === currentVal.toLowerCase())) items.push(currentVal);
+      return items.map((item) => `<option value="${item.replace(/"/g, '&quot;')}">${item}</option>`).join('');
+    };
+    const typeSelect = document.getElementById('ur_type');
+    typeSelect.innerHTML = buildOpts(globalState.vehicleTypes, v.type, 'Cargo Van');
+    const ownerSelect = document.getElementById('ur_owner');
+    ownerSelect.innerHTML = buildOpts(globalState.rentalAgencies, v.agency, 'Enterprise');
+    const cleanDateVal = (d) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '');
+
+    document.getElementById('ur_rental_id').value = v.rentalId;
+    document.getElementById('ur_rental_display').value = v.rentalId;
+    document.getElementById('ur_name').value = v.cleanName || '';
+    document.getElementById('ur_service_num').value = v.serviceNum || '';
+    if (v.agency) ownerSelect.value = v.agency;
+    if (v.type) typeSelect.value = v.type;
+    document.getElementById('ur_model').value = v.makeModel || '';
+    document.getElementById('ur_vin').value = v.vin || '';
+    document.getElementById('ur_plate').value = v.plate || '';
+    document.getElementById('ur_plate_exp').value = cleanDateVal(v.plateExpDate);
+    document.getElementById('ur_samsara').value = v.samsaraSerial || '';
+    document.getElementById('ur_sam_link').value =
+      v.samsaraLink && v.samsaraLink !== 'https://cloud.samsara.com/' ? v.samsaraLink : '';
+    document.getElementById('ur_coast').value =
+      v.coast && v.coast.toString().trim().toLowerCase() === 'yes' ? 'Yes' : 'No';
+    document.getElementById('ur_oil_date').value = cleanDateVal(v.lastOil);
+    document.getElementById('ur_oil_miles').value = v.lastOilMiles && v.lastOilMiles !== 'N/A' ? v.lastOilMiles : '';
+    document.getElementById('ur_tires_date').value = cleanDateVal(v.lastTires);
+    document.getElementById('ur_notes').value = v.notes || v.addons || '';
+    document.getElementById('ur_powertrain').value = v.powertrain || 'ICE';
+    document.getElementById('ur_ownership').value = v.ownershipType || 'Rental';
+    document.getElementById('ur_contract_end').value = cleanDateVal(v.contractEndDate);
+    document.getElementById('ur_odometer').value = v.odometer || '';
+    ['ur_chk_sam', 'ur_chk_assets', 'ur_chk_insp', 'ur_chk_clean'].forEach(
+      (id) => (document.getElementById(id).checked = false)
+    );
+    document.getElementById('ur_reason').value = '';
+
+    const uvm = document.getElementById('unretire-van-modal');
+    uvm.dataset.dirty = 'false';
+    openStackModal('unretire-van-modal');
+  }
+
+  function submitUnretireVan(e) {
+    e.preventDefault();
+    if (!requireActiveDispatcher()) return;
+    const payload = {
+      rentalId: document.getElementById('ur_rental_id').value,
+      vanName: document.getElementById('ur_name').value,
+      serviceNum: document.getElementById('ur_service_num').value,
+      owner: document.getElementById('ur_owner').value,
+      makeModel: document.getElementById('ur_model').value,
+      type: document.getElementById('ur_type').value,
+      vin: document.getElementById('ur_vin').value,
+      licensePlate: document.getElementById('ur_plate').value,
+      plateExpDate: document.getElementById('ur_plate_exp').value,
+      samsaraSerial: document.getElementById('ur_samsara').value,
+      samsaraLink: document.getElementById('ur_sam_link').value,
+      coast: document.getElementById('ur_coast').value,
+      lastOil: document.getElementById('ur_oil_date').value,
+      lastOilMiles: document.getElementById('ur_oil_miles').value,
+      lastTires: document.getElementById('ur_tires_date').value,
+      addons: document.getElementById('ur_notes').value,
+      samInstalled: document.getElementById('ur_chk_sam').checked,
+      assetsReady: document.getElementById('ur_chk_assets').checked,
+      safetyPassed: document.getElementById('ur_chk_insp').checked,
+      clean: document.getElementById('ur_chk_clean').checked,
+      loggedBy: getActiveDispatcherLabel(),
+      reason: document.getElementById('ur_reason').value,
+      powertrain: document.getElementById('ur_powertrain').value,
+      ownershipType: document.getElementById('ur_ownership').value,
+      contractEndDate: document.getElementById('ur_contract_end').value,
+      odometer: document.getElementById('ur_odometer').value
+    };
+    closeCurrentModal();
+    const vm = document.getElementById('van-modal');
+    if (vm && vm.open) {
+      vm.dataset.dirty = 'false';
+      vm.close();
+    }
+    const vIdx = globalState.vehicles.findIndex((v) => v.rentalId === payload.rentalId);
+    if (vIdx > -1) {
+      Object.assign(globalState.vehicles[vIdx], {
+        status: 'Warehouse (Ready)',
+        cleanName: payload.vanName,
+        serviceNum: payload.serviceNum,
+        agency: payload.owner,
+        makeModel: payload.makeModel,
+        type: payload.type,
+        vin: payload.vin,
+        plate: payload.licensePlate,
+        plateExpDate: payload.plateExpDate || '—',
+        samsaraSerial: payload.samsaraSerial || '',
+        samsaraLink: payload.samsaraLink || 'https://cloud.samsara.com/',
+        coast: payload.coast,
+        lastOil: payload.lastOil || 'N/A',
+        lastOilMiles: payload.lastOilMiles || 'N/A',
+        lastTires: payload.lastTires || 'N/A',
+        notes: payload.addons,
+        powertrain: payload.powertrain,
+        ownershipType: payload.ownershipType,
+        contractEndDate: payload.contractEndDate || '—',
+        odometer: payload.odometer
+      });
+    }
+    renderGrid();
+    if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
+
+    setWorking(true, 'Reactivating vehicle...');
+    google.script.run
+      .withSuccessHandler(loadData)
+      .withFailureHandler((err) => {
+        setWorking(false);
+        showAppAlert('Error: ' + err.message);
+        loadData();
+      })
+      .unretireVehicle(payload);
+  }
+
+  /* --- SERVICE & ACCIDENT ENGINE --- */
+  function openLogService(rentalId, cleanName) {
+    document.getElementById('ls-rental-id').value = rentalId || '';
+    document.getElementById('ls-clean-name').value = cleanName || '';
+    document.getElementById('ls-impact').value = '';
+    document.getElementById('ls-desc').value = '';
+    document.getElementById('ls-weight').value =
+      globalState && globalState.config && globalState.config.health ? globalState.config.health.defaultWeight : 10;
+
+    const vanGroup = document.getElementById('ls-van-select-group');
+    const vanSel = document.getElementById('ls-van-select');
+    if (!rentalId) {
+      const activeVans = (globalState.vehicles || [])
+        .filter((v) => v.status !== 'Decommissioned')
+        .sort((a, b) =>
+          (a.cleanName || '').localeCompare(b.cleanName || '', undefined, { numeric: true, sensitivity: 'base' })
+        );
+      vanSel.innerHTML =
+        '<option value="">-- Select Vehicle --</option>' +
+        activeVans
+          .map((v) => `<option value="${v.rentalId.replace(/"/g, '&quot;')}">${v.cleanName} (${v.rentalId})</option>`)
+          .join('');
+      vanGroup.style.display = 'block';
+    } else {
+      vanGroup.style.display = 'none';
     }
 
-    function submitEditVehicle(e) {
-      e.preventDefault();
-      const payload = {
-        rentalId: document.getElementById('ev_rental_id').value, vanName: document.getElementById('ev_name').value,
-        owner: document.getElementById('ev_owner').value, makeModel: document.getElementById('ev_model').value,
-        type: document.getElementById('ev_type').value, vin: document.getElementById('ev_vin').value,
-        licensePlate: document.getElementById('ev_plate').value, plateExpDate: document.getElementById('ev_plate_exp').value,
-        samsaraSerial: document.getElementById('ev_samsara').value, samsaraLink: document.getElementById('ev_sam_link').value,
-        coast: document.getElementById('ev_coast').value, addons: document.getElementById('ev_notes').value,
-        powertrain: document.getElementById('ev_powertrain').value, ownershipType: document.getElementById('ev_ownership').value,
-        contractEndDate: document.getElementById('ev_contract_end').value, odometer: document.getElementById('ev_odometer').value,
-        utilBaselineDate: document.getElementById('ev_util_baseline').value,
-        loggedBy: getActiveDispatcherLabel()
-      };
-      closeCurrentModal();
-      const vIdx = globalState.vehicles.findIndex(v => v.rentalId === payload.rentalId);
-      if (vIdx > -1) {
-        Object.assign(globalState.vehicles[vIdx], {
-          cleanName: payload.vanName, agency: payload.owner, makeModel: payload.makeModel, type: payload.type,
-          vin: payload.vin, plate: payload.licensePlate, plateExpDate: payload.plateExpDate || '—',
-          samsaraSerial: payload.samsaraSerial || '', samsaraLink: payload.samsaraLink || '',
-          coast: payload.coast, notes: payload.addons, powertrain: payload.powertrain, ownershipType: payload.ownershipType, contractEndDate: payload.contractEndDate || '—', odometer: payload.odometer
-        });
-      }
-      renderGrid();
-      if (document.getElementById('van-modal')?.open) openVanModal(payload.rentalId);
-
-      setWorking(true, 'Updating vehicle...');
-      google.script.run.withSuccessHandler(loadData)
-        .withFailureHandler(err => { setWorking(false); showAppAlert("Error updating specs: " + err.message); loadData(); })
-        .updateVehicleDetails(payload);
-    }
-
-    function openDecomModal(rentalId) {
-      const select = document.getElementById('dec_van');
-      select.innerHTML = '<option value="">-- Select Active Vehicle --</option>' +
-        globalState.vehicles.filter(v => v.status !== 'Decommissioned').map(v => `<option value="${v.rentalId}">${v.cleanName}</option>`).join('');
-      if (rentalId) select.value = rentalId;
-      ['dec_chk_sam','dec_chk_assets','dec_chk_ops','dec_chk_clean'].forEach(id => document.getElementById(id).checked = false);
-      document.getElementById('dec_reason').value = '';
-      const dvm = document.getElementById('decom-van-modal');
-      dvm.dataset.dirty = 'false';
-      openStackModal('decom-van-modal');
-    }
-
-    function submitDecomVan() {
-      if (!requireActiveDispatcher()) return;
-      const rentalId = document.getElementById('dec_van').value;
-      if (!rentalId) { showAppAlert('Please select a van.'); return; }
-      const p = {
-        rentalId, samRemoved: document.getElementById('dec_chk_sam').checked,
-        assetsRemoved: document.getElementById('dec_chk_assets').checked,
-        opsNotified: document.getElementById('dec_chk_ops').checked,
-        clean: document.getElementById('dec_chk_clean').checked,
-        loggedBy: getActiveDispatcherLabel(), reason: document.getElementById('dec_reason').value
-      };
-      const missing = [];
-      if (!p.samRemoved) missing.push('Samsara Removed');
-      if (!p.assetsRemoved) missing.push('Assets Removed');
-      if (!p.opsNotified) missing.push('Fleet Ops Notified');
-      if (!p.clean) missing.push('Cleaned');
-      if (missing.length > 0) { showAppAlert(`All retirement checklist items must be completed before retiring this vehicle.\n\nMissing: ${missing.join(', ')}`, '🛑 Checklist Incomplete'); return; }
-      if (!p.reason) { showAppAlert('Please provide a reason for retirement.'); return; }
-
-      closeCurrentModal();
-      const vm = document.getElementById('van-modal');
-      if (vm && vm.open) { vm.dataset.dirty = 'false'; vm.close(); }
-      const v = globalState.vehicles.find(x => x.rentalId === rentalId);
-      if (v) { v.status = 'Decommissioned'; v.zone = '—'; v.driver = '—'; }
-      renderGrid();
-      if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
-
-      setWorking(true, 'Retiring vehicle...');
-      google.script.run.withSuccessHandler(loadData)
-        .withFailureHandler(err => { setWorking(false); showAppAlert("Error: " + err.message); loadData(); })
-        .decommissionVehicle(p);
-    }
-
-    function openUnretireModal(rentalId) {
-      const v = (globalState.vehicles || []).find(x => x.rentalId === rentalId);
-      if (!v) return;
-      const buildOpts = (list, currentVal, fallback) => {
-        const items = (list && list.length > 0) ? [...list] : [fallback];
-        if (currentVal && !items.some(x => x.toLowerCase() === currentVal.toLowerCase())) items.push(currentVal);
-        return items.map(item => `<option value="${item.replace(/"/g, '&quot;')}">${item}</option>`).join('');
-      };
-      const typeSelect = document.getElementById('ur_type');
-      typeSelect.innerHTML = buildOpts(globalState.vehicleTypes, v.type, 'Cargo Van');
-      const ownerSelect = document.getElementById('ur_owner');
-      ownerSelect.innerHTML = buildOpts(globalState.rentalAgencies, v.agency, 'Enterprise');
-      const cleanDateVal = (d) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) ? d : '';
-
-      document.getElementById('ur_rental_id').value = v.rentalId;
-      document.getElementById('ur_rental_display').value = v.rentalId;
-      document.getElementById('ur_name').value = v.cleanName || '';
-      document.getElementById('ur_service_num').value = v.serviceNum || '';
-      if (v.agency) ownerSelect.value = v.agency;
-      if (v.type) typeSelect.value = v.type;
-      document.getElementById('ur_model').value = v.makeModel || '';
-      document.getElementById('ur_vin').value = v.vin || '';
-      document.getElementById('ur_plate').value = v.plate || '';
-      document.getElementById('ur_plate_exp').value = cleanDateVal(v.plateExpDate);
-      document.getElementById('ur_samsara').value = v.samsaraSerial || '';
-      document.getElementById('ur_sam_link').value = (v.samsaraLink && v.samsaraLink !== 'https://cloud.samsara.com/') ? v.samsaraLink : '';
-      document.getElementById('ur_coast').value = (v.coast && v.coast.toString().trim().toLowerCase() === 'yes') ? 'Yes' : 'No';
-      document.getElementById('ur_oil_date').value = cleanDateVal(v.lastOil);
-      document.getElementById('ur_oil_miles').value = (v.lastOilMiles && v.lastOilMiles !== 'N/A') ? v.lastOilMiles : '';
-      document.getElementById('ur_tires_date').value = cleanDateVal(v.lastTires);
-      document.getElementById('ur_notes').value = v.notes || v.addons || '';
-      document.getElementById('ur_powertrain').value = v.powertrain || 'ICE';
-      document.getElementById('ur_ownership').value = v.ownershipType || 'Rental';
-      document.getElementById('ur_contract_end').value = cleanDateVal(v.contractEndDate);
-      document.getElementById('ur_odometer').value = v.odometer || '';
-      ['ur_chk_sam','ur_chk_assets','ur_chk_insp','ur_chk_clean'].forEach(id => document.getElementById(id).checked = false);
-      document.getElementById('ur_reason').value = '';
-
-      const uvm = document.getElementById('unretire-van-modal');
-      uvm.dataset.dirty = 'false';
-      openStackModal('unretire-van-modal');
-    }
-
-    function submitUnretireVan(e) {
-      e.preventDefault();
-      if (!requireActiveDispatcher()) return;
-      const payload = {
-        rentalId: document.getElementById('ur_rental_id').value, vanName: document.getElementById('ur_name').value,
-        serviceNum: document.getElementById('ur_service_num').value, owner: document.getElementById('ur_owner').value,
-        makeModel: document.getElementById('ur_model').value, type: document.getElementById('ur_type').value,
-        vin: document.getElementById('ur_vin').value, licensePlate: document.getElementById('ur_plate').value,
-        plateExpDate: document.getElementById('ur_plate_exp').value, samsaraSerial: document.getElementById('ur_samsara').value,
-        samsaraLink: document.getElementById('ur_sam_link').value, coast: document.getElementById('ur_coast').value,
-        lastOil: document.getElementById('ur_oil_date').value, lastOilMiles: document.getElementById('ur_oil_miles').value,
-        lastTires: document.getElementById('ur_tires_date').value, addons: document.getElementById('ur_notes').value,
-        samInstalled: document.getElementById('ur_chk_sam').checked, assetsReady: document.getElementById('ur_chk_assets').checked,
-        safetyPassed: document.getElementById('ur_chk_insp').checked, clean: document.getElementById('ur_chk_clean').checked,
-        loggedBy: getActiveDispatcherLabel(), reason: document.getElementById('ur_reason').value,
-        powertrain: document.getElementById('ur_powertrain').value, ownershipType: document.getElementById('ur_ownership').value,
-        contractEndDate: document.getElementById('ur_contract_end').value, odometer: document.getElementById('ur_odometer').value
-      };
-      closeCurrentModal();
-      const vm = document.getElementById('van-modal');
-      if (vm && vm.open) { vm.dataset.dirty = 'false'; vm.close(); }
-      const vIdx = globalState.vehicles.findIndex(v => v.rentalId === payload.rentalId);
-      if (vIdx > -1) {
-        Object.assign(globalState.vehicles[vIdx], {
-          status: 'Warehouse (Ready)', cleanName: payload.vanName, serviceNum: payload.serviceNum,
-          agency: payload.owner, makeModel: payload.makeModel, type: payload.type, vin: payload.vin,
-          plate: payload.licensePlate, plateExpDate: payload.plateExpDate || '—',
-          samsaraSerial: payload.samsaraSerial || '', samsaraLink: payload.samsaraLink || 'https://cloud.samsara.com/',
-          coast: payload.coast, lastOil: payload.lastOil || 'N/A', lastOilMiles: payload.lastOilMiles || 'N/A',
-          lastTires: payload.lastTires || 'N/A', notes: payload.addons, powertrain: payload.powertrain, ownershipType: payload.ownershipType, contractEndDate: payload.contractEndDate || '—', odometer: payload.odometer
-        });
-      }
-      renderGrid();
-      if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
-
-      setWorking(true, 'Reactivating vehicle...');
-      google.script.run.withSuccessHandler(loadData)
-        .withFailureHandler(err => { setWorking(false); showAppAlert('Error: ' + err.message); loadData(); })
-        .unretireVehicle(payload);
-    }
-
-    /* --- SERVICE & ACCIDENT ENGINE --- */
-    function openLogService(rentalId, cleanName) {
-      document.getElementById('ls-rental-id').value = rentalId || '';
-      document.getElementById('ls-clean-name').value = cleanName || '';
-      document.getElementById('ls-impact').value = '';
-      document.getElementById('ls-desc').value = '';
-      document.getElementById('ls-weight').value = (globalState && globalState.config && globalState.config.health) ? globalState.config.health.defaultWeight : 10;
-
-      const vanGroup = document.getElementById('ls-van-select-group');
-      const vanSel = document.getElementById('ls-van-select');
-      if (!rentalId) {
-        const activeVans = (globalState.vehicles || []).filter(v => v.status !== 'Decommissioned')
-          .sort((a, b) => (a.cleanName || '').localeCompare(b.cleanName || '', undefined, { numeric: true, sensitivity: 'base' }));
-        vanSel.innerHTML = '<option value="">-- Select Vehicle --</option>' +
-          activeVans.map(v => `<option value="${v.rentalId.replace(/"/g, '&quot;')}">${v.cleanName} (${v.rentalId})</option>`).join('');
-        vanGroup.style.display = 'block';
-      } else {
-        vanGroup.style.display = 'none';
-      }
-
-      const catSelect = document.getElementById('ls-category');
-      catSelect.innerHTML = (globalState.issueCategories && globalState.issueCategories.length > 0)
-        ? globalState.issueCategories.map(cat => `<option value="${cat}">${cat}</option>`).join('')
+    const catSelect = document.getElementById('ls-category');
+    catSelect.innerHTML =
+      globalState.issueCategories && globalState.issueCategories.length > 0
+        ? globalState.issueCategories.map((cat) => `<option value="${cat}">${cat}</option>`).join('')
         : `<option value="Mechanical">Mechanical</option><option value="Body Damage">Body Damage</option><option value="Other">Other</option>`;
 
-      document.getElementById('ls-oos').checked = false;
-      const lsm = document.getElementById('log-service-modal');
-      lsm.dataset.dirty = 'false';
-      openStackModal('log-service-modal');
+    document.getElementById('ls-oos').checked = false;
+    const lsm = document.getElementById('log-service-modal');
+    lsm.dataset.dirty = 'false';
+    openStackModal('log-service-modal');
+  }
+
+  function onLogServiceVanPick(rentalId) {
+    const v = (globalState.vehicles || []).find((x) => x.rentalId === rentalId);
+    document.getElementById('ls-rental-id').value = v ? v.rentalId : '';
+    document.getElementById('ls-clean-name').value = v ? v.cleanName : '';
+  }
+
+  function submitNewService() {
+    if (!requireActiveDispatcher()) return;
+    const rentalId = document.getElementById('ls-rental-id').value;
+    if (!rentalId) {
+      showAppAlert('Please select a vehicle.');
+      return;
+    }
+    const issueText = document.getElementById('ls-impact').value.trim();
+    if (!issueText) {
+      showAppAlert('Please enter a short Issue summary.');
+      return;
     }
 
-    function onLogServiceVanPick(rentalId) {
-      const v = (globalState.vehicles || []).find(x => x.rentalId === rentalId);
-      document.getElementById('ls-rental-id').value = v ? v.rentalId : '';
-      document.getElementById('ls-clean-name').value = v ? v.cleanName : '';
+    const isOos = document.getElementById('ls-oos').checked;
+    const rawWeight = parseFloat(document.getElementById('ls-weight').value);
+    const impactWeight = isNaN(rawWeight) ? 10 : Math.max(0, Math.min(100, rawWeight));
+    const payload = {
+      rentalId,
+      cleanName: document.getElementById('ls-clean-name').value,
+      category: document.getElementById('ls-category').value,
+      severity: isOos ? 'OOS' : 'Minor',
+      statusImpact: issueText,
+      description: document.getElementById('ls-desc').value,
+      isOos,
+      impactWeight,
+      loggedBy: getActiveDispatcherLabel()
+    };
+
+    closeCurrentModal();
+    const v = globalState.vehicles.find((x) => x.rentalId === rentalId);
+    if (v) {
+      if (payload.isOos) {
+        v.status = 'Out of Service';
+        v.driver = '—';
+        v.zone = '—';
+        v.safeToDrive = 'false';
+        const d = globalState.deployments.find((x) => x.rentalId === rentalId && x.status === 'Dispatched');
+        if (d) d.status = 'Completed';
+      } else {
+        v.safeToDrive = 'true';
+      }
+    }
+    globalState.incidents.push({
+      id: 'temp-' + Date.now(),
+      rentalId,
+      category: payload.category,
+      impact: payload.statusImpact,
+      severity: payload.severity,
+      impactWeight: payload.impactWeight,
+      progressNotes: '',
+      issue: payload.description,
+      desc: payload.description,
+      dateReported: new Date().toLocaleDateString()
+    });
+    renderGrid();
+    ['van-modal', 'manage-fleet-modal'].forEach((id) => {
+      const m = document.getElementById(id);
+      if (m && m.open) {
+        m.dataset.dirty = 'false';
+        m.close();
+      }
+    });
+
+    setWorking(true, 'Submitting ticket...');
+    google.script.run
+      .withSuccessHandler(loadData)
+      .withFailureHandler((err) => {
+        setWorking(false);
+        showAppAlert('Error logging service: ' + err.message);
+        loadData();
+      })
+      .logNewServiceNeed(payload);
+  }
+
+  function addServiceNote(incId, rentalId) {
+    if (!requireActiveDispatcher()) return;
+    const inputEl = document.getElementById('pnote-' + incId);
+    const noteText = inputEl ? inputEl.value.trim() : '';
+    if (!noteText) {
+      showAppAlert('Please enter a progress note before saving.');
+      return;
     }
 
-    function submitNewService() {
-      if (!requireActiveDispatcher()) return;
-      const rentalId = document.getElementById('ls-rental-id').value;
-      if (!rentalId) { showAppAlert('Please select a vehicle.'); return; }
-      const issueText = document.getElementById('ls-impact').value.trim();
-      if (!issueText) { showAppAlert('Please enter a short Issue summary.'); return; }
+    const actor = getActiveDispatcherLabel();
+    const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const inc = (globalState.incidents || []).find((i) => i.id === incId);
+    if (inc) {
+      const entry = `[${stamp} - ${actor}] ${noteText}`;
+      inc.progressNotes = inc.progressNotes ? inc.progressNotes + '\n' + entry : entry;
+    }
+    openVanModal(rentalId);
+    setTimeout(() => {
+      const svcTab = document.querySelectorAll('.tab-btn')[3];
+      if (svcTab) svcTab.click();
+    }, 20);
 
-      const isOos = document.getElementById('ls-oos').checked;
-      const rawWeight = parseFloat(document.getElementById('ls-weight').value);
-      const impactWeight = isNaN(rawWeight) ? 10 : Math.max(0, Math.min(100, rawWeight));
-      const payload = {
-        rentalId, cleanName: document.getElementById('ls-clean-name').value,
-        category: document.getElementById('ls-category').value, severity: isOos ? 'OOS' : 'Minor',
-        statusImpact: issueText, description: document.getElementById('ls-desc').value,
-        isOos, impactWeight, loggedBy: getActiveDispatcherLabel()
-      };
+    setWorking(true, 'Saving note...');
+    google.script.run
+      .withSuccessHandler(loadData)
+      .withFailureHandler((err) => {
+        setWorking(false);
+        showAppAlert('Error adding progress note: ' + err.message);
+        loadData();
+      })
+      .appendServiceProgressNote({ incidentId: incId, note: noteText, loggedBy: actor });
+  }
 
-      closeCurrentModal();
-      const v = globalState.vehicles.find(x => x.rentalId === rentalId);
+  function openLogAccident(rentalId, cleanName) {
+    document.getElementById('acc-rental-id').value = rentalId || '';
+    document.getElementById('acc-clean-name').value = cleanName || '';
+    document.getElementById('acc-driver').value = '';
+    document.getElementById('acc-report-filed').value = 'No';
+    document.getElementById('acc-report-num').value = '';
+    document.getElementById('acc-report-num').disabled = true;
+    document.getElementById('acc-damage-loc').value = '';
+    document.getElementById('acc-desc').value = '';
+    document.getElementById('acc-create-ticket').checked = true;
+    document.getElementById('acc-oos').checked = false;
+    document.getElementById('acc-weight').value = 20;
+    toggleAccidentTicketOpts();
+
+    const dl = document.getElementById('acc-driver-list');
+    if (dl) {
+      const names = (globalState.techs || [])
+        .map((t) => t.name)
+        .filter(Boolean)
+        .sort();
+      dl.innerHTML = names.map((n) => `<option value="${n.replace(/"/g, '&quot;')}">`).join('');
+    }
+    if (rentalId) {
+      const dep = (globalState.deployments || []).find((d) => d.rentalId === rentalId && d.status === 'Dispatched');
+      if (dep && dep.tech) document.getElementById('acc-driver').value = dep.tech;
+    }
+
+    const vanGroup = document.getElementById('acc-van-select-group');
+    const vanSel = document.getElementById('acc-van-select');
+    if (!rentalId) {
+      const activeVans = (globalState.vehicles || [])
+        .filter((v) => v.status !== 'Decommissioned')
+        .sort((a, b) =>
+          (a.cleanName || '').localeCompare(b.cleanName || '', undefined, { numeric: true, sensitivity: 'base' })
+        );
+      vanSel.innerHTML =
+        '<option value="">-- Select Vehicle --</option>' +
+        activeVans
+          .map((v) => `<option value="${v.rentalId.replace(/"/g, '&quot;')}">${v.cleanName} (${v.rentalId})</option>`)
+          .join('');
+      vanGroup.style.display = 'block';
+    } else {
+      vanGroup.style.display = 'none';
+    }
+    const modal = document.getElementById('log-accident-modal');
+    modal.dataset.dirty = 'false';
+    openStackModal('log-accident-modal');
+  }
+
+  function onAccidentVanPick(rentalId) {
+    const v = (globalState.vehicles || []).find((x) => x.rentalId === rentalId);
+    document.getElementById('acc-rental-id').value = v ? v.rentalId : '';
+    document.getElementById('acc-clean-name').value = v ? v.cleanName : '';
+    if (v) {
+      const dep = (globalState.deployments || []).find((d) => d.rentalId === rentalId && d.status === 'Dispatched');
+      if (dep && dep.tech) document.getElementById('acc-driver').value = dep.tech;
+    }
+  }
+
+  function toggleAccidentReportNum() {
+    const filed = document.getElementById('acc-report-filed').value === 'Yes';
+    const numEl = document.getElementById('acc-report-num');
+    numEl.disabled = !filed;
+    if (!filed) numEl.value = '';
+  }
+
+  function toggleAccidentTicketOpts() {
+    document.getElementById('acc-ticket-opts').style.display = document.getElementById('acc-create-ticket').checked
+      ? 'flex'
+      : 'none';
+  }
+
+  function submitAccidentReport(e) {
+    e.preventDefault();
+    if (!requireActiveDispatcher()) return;
+    const rentalId = document.getElementById('acc-rental-id').value;
+    if (!rentalId) {
+      showAppAlert('Please select a vehicle.');
+      return;
+    }
+    const reportFiled = document.getElementById('acc-report-filed').value;
+    const reportNumber = document.getElementById('acc-report-num').value.trim();
+    if (reportFiled === 'Yes' && !reportNumber) {
+      showAppAlert('Please enter the Accident Report Number.');
+      return;
+    }
+
+    const payload = {
+      rentalId,
+      cleanName: document.getElementById('acc-clean-name').value,
+      driver: document.getElementById('acc-driver').value.trim(),
+      reportFiled,
+      reportNumber,
+      damageLocation: document.getElementById('acc-damage-loc').value.trim(),
+      description: document.getElementById('acc-desc').value.trim(),
+      createServiceTicket: document.getElementById('acc-create-ticket').checked,
+      isOos: document.getElementById('acc-oos').checked,
+      impactWeight: parseFloat(document.getElementById('acc-weight').value) || 20,
+      loggedBy: getActiveDispatcherLabel()
+    };
+    closeCurrentModal();
+
+    globalState.accidents = globalState.accidents || [];
+    globalState.accidents.push({
+      id: 'temp-' + Date.now(),
+      dateReported: new Date().toISOString().split('T')[0],
+      vehicle: payload.cleanName,
+      rentalId: payload.rentalId,
+      driver: payload.driver,
+      reportFiled: payload.reportFiled,
+      reportNumber: payload.reportNumber,
+      damageLocation: payload.damageLocation,
+      description: payload.description,
+      loggedBy: payload.loggedBy
+    });
+    if (payload.createServiceTicket) {
+      const v = (globalState.vehicles || []).find((x) => x.rentalId === rentalId);
       if (v) {
         if (payload.isOos) {
-          v.status = 'Out of Service'; v.driver = '—'; v.zone = '—'; v.safeToDrive = 'false';
-          const d = globalState.deployments.find(x => x.rentalId === rentalId && x.status === 'Dispatched');
-          if (d) d.status = 'Completed';
-        } else { v.safeToDrive = 'true'; }
+          v.status = 'Out of Service';
+          v.driver = '—';
+          v.zone = '—';
+          v.safeToDrive = 'false';
+        } else v.safeToDrive = 'true';
       }
       globalState.incidents.push({
-        id: 'temp-' + Date.now(), rentalId, category: payload.category, impact: payload.statusImpact,
-        severity: payload.severity, impactWeight: payload.impactWeight, progressNotes: '',
-        issue: payload.description, desc: payload.description, dateReported: new Date().toLocaleDateString()
+        id: 'temp-svc-' + Date.now(),
+        rentalId,
+        category: 'Accident',
+        impact: payload.damageLocation,
+        severity: payload.isOos ? 'OOS' : 'Minor',
+        impactWeight: payload.impactWeight,
+        progressNotes: '',
+        desc: payload.description || payload.damageLocation,
+        dateReported: new Date().toLocaleDateString()
       });
-      renderGrid();
-      ['van-modal', 'manage-fleet-modal'].forEach(id => {
-        const m = document.getElementById(id);
-        if (m && m.open) { m.dataset.dirty = 'false'; m.close(); }
-      });
-
-      setWorking(true, 'Submitting ticket...');
-      google.script.run.withSuccessHandler(loadData)
-        .withFailureHandler(err => { setWorking(false); showAppAlert('Error logging service: ' + err.message); loadData(); })
-        .logNewServiceNeed(payload);
     }
+    renderGrid();
+    if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
+    if (document.getElementById('van-modal')?.open) openVanModal(rentalId);
 
-    function addServiceNote(incId, rentalId) {
-      if (!requireActiveDispatcher()) return;
-      const inputEl = document.getElementById('pnote-' + incId);
-      const noteText = inputEl ? inputEl.value.trim() : '';
-      if (!noteText) { showAppAlert('Please enter a progress note before saving.'); return; }
+    setWorking(true, 'Logging accident...');
+    google.script.run
+      .withSuccessHandler(loadData)
+      .withFailureHandler((err) => {
+        setWorking(false);
+        showAppAlert('Error logging accident: ' + err.message);
+        loadData();
+      })
+      .logAccidentReport(payload);
+  }
 
-      const actor = getActiveDispatcherLabel();
-      const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      const inc = (globalState.incidents || []).find(i => i.id === incId);
-      if (inc) {
-        const entry = `[${stamp} - ${actor}] ${noteText}`;
-        inc.progressNotes = inc.progressNotes ? inc.progressNotes + '\n' + entry : entry;
-      }
-      openVanModal(rentalId);
-      setTimeout(() => { const svcTab = document.querySelectorAll('.tab-btn')[3]; if (svcTab) svcTab.click(); }, 20);
-
-      setWorking(true, 'Saving note...');
-      google.script.run.withSuccessHandler(loadData)
-        .withFailureHandler(err => { setWorking(false); showAppAlert('Error adding progress note: ' + err.message); loadData(); })
-        .appendServiceProgressNote({ incidentId: incId, note: noteText, loggedBy: actor });
+  function closeService(incId, rentalId) {
+    const notes = document.getElementById('res-' + incId).value;
+    if (!notes) {
+      showAppAlert('Please enter resolution notes to close the issue.');
+      return;
     }
-
-    function openLogAccident(rentalId, cleanName) {
-      document.getElementById('acc-rental-id').value = rentalId || '';
-      document.getElementById('acc-clean-name').value = cleanName || '';
-      document.getElementById('acc-driver').value = '';
-      document.getElementById('acc-report-filed').value = 'No';
-      document.getElementById('acc-report-num').value = '';
-      document.getElementById('acc-report-num').disabled = true;
-      document.getElementById('acc-damage-loc').value = '';
-      document.getElementById('acc-desc').value = '';
-      document.getElementById('acc-create-ticket').checked = true;
-      document.getElementById('acc-oos').checked = false;
-      document.getElementById('acc-weight').value = 20;
-      toggleAccidentTicketOpts();
-
-      const dl = document.getElementById('acc-driver-list');
-      if (dl) {
-        const names = (globalState.techs || []).map(t => t.name).filter(Boolean).sort();
-        dl.innerHTML = names.map(n => `<option value="${n.replace(/"/g, '&quot;')}">`).join('');
-      }
-      if (rentalId) {
-        const dep = (globalState.deployments || []).find(d => d.rentalId === rentalId && d.status === 'Dispatched');
-        if (dep && dep.tech) document.getElementById('acc-driver').value = dep.tech;
-      }
-
-      const vanGroup = document.getElementById('acc-van-select-group');
-      const vanSel = document.getElementById('acc-van-select');
-      if (!rentalId) {
-        const activeVans = (globalState.vehicles || []).filter(v => v.status !== 'Decommissioned')
-          .sort((a, b) => (a.cleanName || '').localeCompare(b.cleanName || '', undefined, { numeric: true, sensitivity: 'base' }));
-        vanSel.innerHTML = '<option value="">-- Select Vehicle --</option>' +
-          activeVans.map(v => `<option value="${v.rentalId.replace(/"/g, '&quot;')}">${v.cleanName} (${v.rentalId})</option>`).join('');
-        vanGroup.style.display = 'block';
-      } else {
-        vanGroup.style.display = 'none';
-      }
-      const modal = document.getElementById('log-accident-modal');
-      modal.dataset.dirty = 'false';
-      openStackModal('log-accident-modal');
+    const vm = document.getElementById('van-modal');
+    if (vm) {
+      vm.dataset.dirty = 'false';
+      modalStack = [];
+      vm.close();
     }
-
-    function onAccidentVanPick(rentalId) {
-      const v = (globalState.vehicles || []).find(x => x.rentalId === rentalId);
-      document.getElementById('acc-rental-id').value = v ? v.rentalId : '';
-      document.getElementById('acc-clean-name').value = v ? v.cleanName : '';
-      if (v) {
-        const dep = (globalState.deployments || []).find(d => d.rentalId === rentalId && d.status === 'Dispatched');
-        if (dep && dep.tech) document.getElementById('acc-driver').value = dep.tech;
-      }
+    const inc = globalState.incidents.find((i) => i.id === incId);
+    if (inc) inc.dateResolved = new Date().toISOString();
+    const hasOtherOpen = globalState.incidents.some(
+      (i) => i.rentalId === rentalId && !i.dateResolved && i.id !== incId
+    );
+    const v = globalState.vehicles.find((x) => x.rentalId === rentalId);
+    if (!hasOtherOpen && v) {
+      if (v.status === 'Out of Service') v.status = 'Warehouse (Ready)';
+      v.safeToDrive = 'false';
     }
-
-    function toggleAccidentReportNum() {
-      const filed = document.getElementById('acc-report-filed').value === 'Yes';
-      const numEl = document.getElementById('acc-report-num');
-      numEl.disabled = !filed;
-      if (!filed) numEl.value = '';
-    }
-
-    function toggleAccidentTicketOpts() {
-      document.getElementById('acc-ticket-opts').style.display = document.getElementById('acc-create-ticket').checked ? 'flex' : 'none';
-    }
-
-    function submitAccidentReport(e) {
-      e.preventDefault();
-      if (!requireActiveDispatcher()) return;
-      const rentalId = document.getElementById('acc-rental-id').value;
-      if (!rentalId) { showAppAlert('Please select a vehicle.'); return; }
-      const reportFiled = document.getElementById('acc-report-filed').value;
-      const reportNumber = document.getElementById('acc-report-num').value.trim();
-      if (reportFiled === 'Yes' && !reportNumber) { showAppAlert('Please enter the Accident Report Number.'); return; }
-
-      const payload = {
-        rentalId, cleanName: document.getElementById('acc-clean-name').value,
-        driver: document.getElementById('acc-driver').value.trim(), reportFiled, reportNumber,
-        damageLocation: document.getElementById('acc-damage-loc').value.trim(),
-        description: document.getElementById('acc-desc').value.trim(),
-        createServiceTicket: document.getElementById('acc-create-ticket').checked,
-        isOos: document.getElementById('acc-oos').checked,
-        impactWeight: parseFloat(document.getElementById('acc-weight').value) || 20,
+    renderGrid();
+    setWorking(true, 'Closing ticket...');
+    google.script.run
+      .withSuccessHandler(loadData)
+      .withFailureHandler((err) => {
+        setWorking(false);
+        showAppAlert('Error closing ticket: ' + err.message);
+        loadData();
+      })
+      .closeServiceIssue({
+        incidentId: incId,
+        rentalId,
+        resolutionNotes: notes,
+        resetUtilBaseline: !!document.getElementById('res-base-' + incId)?.checked,
         loggedBy: getActiveDispatcherLabel()
-      };
-      closeCurrentModal();
-
-      globalState.accidents = globalState.accidents || [];
-      globalState.accidents.push({
-        id: 'temp-' + Date.now(), dateReported: new Date().toISOString().split('T')[0],
-        vehicle: payload.cleanName, rentalId: payload.rentalId, driver: payload.driver,
-        reportFiled: payload.reportFiled, reportNumber: payload.reportNumber,
-        damageLocation: payload.damageLocation, description: payload.description, loggedBy: payload.loggedBy
       });
-      if (payload.createServiceTicket) {
-        const v = (globalState.vehicles || []).find(x => x.rentalId === rentalId);
-        if (v) {
-          if (payload.isOos) { v.status = 'Out of Service'; v.driver = '—'; v.zone = '—'; v.safeToDrive = 'false'; }
-          else v.safeToDrive = 'true';
-        }
-        globalState.incidents.push({
-          id: 'temp-svc-' + Date.now(), rentalId, category: 'Accident', impact: payload.damageLocation,
-          severity: payload.isOos ? 'OOS' : 'Minor', impactWeight: payload.impactWeight, progressNotes: '',
-          desc: payload.description || payload.damageLocation, dateReported: new Date().toLocaleDateString()
-        });
-      }
-      renderGrid();
-      if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
-      if (document.getElementById('van-modal')?.open) openVanModal(rentalId);
+  }
 
-      setWorking(true, 'Logging accident...');
-      google.script.run.withSuccessHandler(loadData)
-        .withFailureHandler(err => { setWorking(false); showAppAlert('Error logging accident: ' + err.message); loadData(); })
-        .logAccidentReport(payload);
+  function openLogOilModal(rentalId) {
+    document.getElementById('lo_rental_id').value = rentalId;
+    document.getElementById('lo_date').value = new Date().toISOString().split('T')[0];
+    document.getElementById('lo_miles').value = '';
+    openStackModal('log-oil-modal');
+  }
+
+  function openLogTiresModal(rentalId) {
+    document.getElementById('lt_rental_id').value = rentalId;
+    document.getElementById('lt_date').value = new Date().toISOString().split('T')[0];
+    openStackModal('log-tires-modal');
+  }
+
+  function openLogTireRotModal(rentalId) {
+    const v = (globalState.vehicles || []).find((x) => x.rentalId === rentalId);
+    document.getElementById('ltr_rental_id').value = rentalId;
+    document.getElementById('ltr_date').value = new Date().toISOString().split('T')[0];
+    document.getElementById('ltr_miles').value = v && v.odometer ? v.odometer : '';
+    openStackModal('log-tire-rot-modal');
+  }
+
+  function openLogCleaningModal(rentalId) {
+    document.getElementById('lc_rental_id').value = rentalId;
+    document.getElementById('lc_date').value = new Date().toISOString().split('T')[0];
+    document.getElementById('lc_by').value = getActiveDispatcherLabel() || '';
+    document.getElementById('lc_notes').value = '';
+    openStackModal('log-cleaning-modal');
+  }
+
+  function submitLogRoutine(e, type) {
+    e.preventDefault();
+    const payload = { type, loggedBy: getActiveDispatcherLabel() };
+    if (type === 'oil') {
+      payload.rentalId = document.getElementById('lo_rental_id').value;
+      payload.date = document.getElementById('lo_date').value;
+      payload.miles = document.getElementById('lo_miles').value;
+    } else if (type === 'tires') {
+      payload.rentalId = document.getElementById('lt_rental_id').value;
+      payload.date = document.getElementById('lt_date').value;
+    } else if (type === 'tire_rotation') {
+      payload.rentalId = document.getElementById('ltr_rental_id').value;
+      payload.date = document.getElementById('ltr_date').value;
+      payload.miles = document.getElementById('ltr_miles').value;
+    } else if (type === 'cleaning') {
+      payload.rentalId = document.getElementById('lc_rental_id').value;
+      payload.date = document.getElementById('lc_date').value;
+      payload.cleanedBy = document.getElementById('lc_by').value.trim();
+      payload.notes = document.getElementById('lc_notes').value.trim();
     }
 
-    function closeService(incId, rentalId) {
-      const notes = document.getElementById('res-' + incId).value;
-      if (!notes) { showAppAlert('Please enter resolution notes to close the issue.'); return; }
-      const vm = document.getElementById('van-modal');
-      if (vm) { vm.dataset.dirty = 'false'; modalStack = []; vm.close(); }
-      const inc = globalState.incidents.find(i => i.id === incId);
-      if (inc) inc.dateResolved = new Date().toISOString();
-      const hasOtherOpen = globalState.incidents.some(i => i.rentalId === rentalId && !i.dateResolved && i.id !== incId);
-      const v = globalState.vehicles.find(x => x.rentalId === rentalId);
-      if (!hasOtherOpen && v) {
-          if (v.status === 'Out of Service') v.status = 'Warehouse (Ready)';
-          v.safeToDrive = 'false';
-      }
-      renderGrid();
-      setWorking(true, 'Closing ticket...');
-      google.script.run.withSuccessHandler(loadData)
-        .withFailureHandler(err => { setWorking(false); showAppAlert("Error closing ticket: " + err.message); loadData(); })
-        .closeServiceIssue({ incidentId: incId, rentalId, resolutionNotes: notes, resetUtilBaseline: !!(document.getElementById('res-base-' + incId)?.checked), loggedBy: getActiveDispatcherLabel() });
-    }
-
-    function openLogOilModal(rentalId) {
-      document.getElementById('lo_rental_id').value = rentalId;
-      document.getElementById('lo_date').value = new Date().toISOString().split('T')[0];
-      document.getElementById('lo_miles').value = '';
-      openStackModal('log-oil-modal');
-    }
-
-    function openLogTiresModal(rentalId) {
-      document.getElementById('lt_rental_id').value = rentalId;
-      document.getElementById('lt_date').value = new Date().toISOString().split('T')[0];
-      openStackModal('log-tires-modal');
-    }
-
-    function openLogTireRotModal(rentalId) {
-      const v = (globalState.vehicles || []).find(x => x.rentalId === rentalId);
-      document.getElementById('ltr_rental_id').value = rentalId;
-      document.getElementById('ltr_date').value = new Date().toISOString().split('T')[0];
-      document.getElementById('ltr_miles').value = (v && v.odometer) ? v.odometer : '';
-      openStackModal('log-tire-rot-modal');
-    }
-
-    function openLogCleaningModal(rentalId) {
-      document.getElementById('lc_rental_id').value = rentalId;
-      document.getElementById('lc_date').value = new Date().toISOString().split('T')[0];
-      document.getElementById('lc_by').value = getActiveDispatcherLabel() || '';
-      document.getElementById('lc_notes').value = '';
-      openStackModal('log-cleaning-modal');
-    }
-
-    function submitLogRoutine(e, type) {
-      e.preventDefault();
-      const payload = { type, loggedBy: getActiveDispatcherLabel() };
+    closeCurrentModal();
+    const v = globalState.vehicles.find((x) => x.rentalId === payload.rentalId);
+    if (v) {
       if (type === 'oil') {
-        payload.rentalId = document.getElementById('lo_rental_id').value;
-        payload.date = document.getElementById('lo_date').value;
-        payload.miles = document.getElementById('lo_miles').value;
-      } else if (type === 'tires') {
-        payload.rentalId = document.getElementById('lt_rental_id').value;
-        payload.date = document.getElementById('lt_date').value;
-      } else if (type === 'tire_rotation') {
-        payload.rentalId = document.getElementById('ltr_rental_id').value;
-        payload.date = document.getElementById('ltr_date').value;
-        payload.miles = document.getElementById('ltr_miles').value;
+        v.lastOil = payload.date;
+        v.lastOilMiles = payload.miles;
+        if (payload.miles) v.odometer = payload.miles;
+      } else if (type === 'tires') v.lastTires = payload.date;
+      else if (type === 'tire_rotation') {
+        v.lastTireRotation = payload.date;
+        if (payload.miles) v.odometer = payload.miles;
       } else if (type === 'cleaning') {
-        payload.rentalId = document.getElementById('lc_rental_id').value;
-        payload.date = document.getElementById('lc_date').value;
-        payload.cleanedBy = document.getElementById('lc_by').value.trim();
-        payload.notes = document.getElementById('lc_notes').value.trim();
-      }
-
-      closeCurrentModal();
-      const v = globalState.vehicles.find(x => x.rentalId === payload.rentalId);
-      if (v) {
-        if (type === 'oil') { v.lastOil = payload.date; v.lastOilMiles = payload.miles; if (payload.miles) v.odometer = payload.miles; }
-        else if (type === 'tires') v.lastTires = payload.date;
-        else if (type === 'tire_rotation') { v.lastTireRotation = payload.date; if (payload.miles) v.odometer = payload.miles; }
-        else if (type === 'cleaning') { v.lastCleanedDate = payload.date; v.lastCleanedBy = payload.cleanedBy || payload.loggedBy; }
-      }
-      if (document.getElementById('van-modal').open) {
-        openVanModal(payload.rentalId);
-        setTimeout(() => { const svcTab = document.querySelectorAll('.tab-btn')[3]; if (svcTab) svcTab.click(); }, 20);
-      }
-      renderGrid();
-
-      setWorking(true, 'Saving maintenance...');
-      google.script.run.withSuccessHandler(loadData)
-        .withFailureHandler(err => { setWorking(false); showAppAlert("Error saving maintenance: " + err.message); loadData(); })
-        .logRoutineMaintenance(payload);
-    }
-
-    /* --- FULL-SCREEN FLEET COMMAND VIEW --- */
-    let lastFleetViewMetrics = null;
-
-    function toggleFleetView() {
-      isFleetView = !isFleetView;
-      const btn = document.getElementById('fv-toggle-btn');
-
-      if (isFleetView) {
-        if (isCommandCenter) toggleCommandCenter();
-        if (isRosterView) toggleRosterView();
-        document.body.classList.add('fleet-view-active');
-        if (btn) {
-          btn.innerText = '🔙 Exit Fleet';
-          btn.classList.replace('btn-outline', 'btn-primary');
-        }
-        loadFleetViewData();
-      } else {
-        document.body.classList.remove('fleet-view-active');
-        if (btn) {
-          btn.innerText = '🚐 Fleet';
-          btn.classList.replace('btn-primary', 'btn-outline');
-        }
+        v.lastCleanedDate = payload.date;
+        v.lastCleanedBy = payload.cleanedBy || payload.loggedBy;
       }
     }
+    if (document.getElementById('van-modal').open) {
+      openVanModal(payload.rentalId);
+      setTimeout(() => {
+        const svcTab = document.querySelectorAll('.tab-btn')[3];
+        if (svcTab) svcTab.click();
+      }, 20);
+    }
+    renderGrid();
 
-    function onFleetViewWindowChange() {
-      const val = document.getElementById('fv-window')?.value || '30';
-      const isCustom = (val === 'custom');
-      const sEl = document.getElementById('fv-start');
-      const eEl = document.getElementById('fv-end');
-      if (sEl) sEl.style.display = isCustom ? 'inline-block' : 'none';
-      if (eEl) eEl.style.display = isCustom ? 'inline-block' : 'none';
-      if (isCustom && sEl && eEl) {
-        const today = new Date().toISOString().split('T')[0];
-        if (!eEl.value) eEl.value = today;
-        if (!sEl.value) sEl.value = new Date(Date.now() - 29 * 86400000).toISOString().split('T')[0];
+    setWorking(true, 'Saving maintenance...');
+    google.script.run
+      .withSuccessHandler(loadData)
+      .withFailureHandler((err) => {
+        setWorking(false);
+        showAppAlert('Error saving maintenance: ' + err.message);
+        loadData();
+      })
+      .logRoutineMaintenance(payload);
+  }
+
+  /* --- FULL-SCREEN FLEET COMMAND VIEW --- */
+  let lastFleetViewMetrics = null;
+
+  function toggleFleetView() {
+    isFleetView = !isFleetView;
+    const btn = document.getElementById('fv-toggle-btn');
+
+    if (isFleetView) {
+      if (isCommandCenter) toggleCommandCenter();
+      if (isRosterView) toggleRosterView();
+      document.body.classList.add('fleet-view-active');
+      if (btn) {
+        btn.innerText = '🔙 Exit Fleet';
+        btn.classList.replace('btn-outline', 'btn-primary');
       }
       loadFleetViewData();
+    } else {
+      document.body.classList.remove('fleet-view-active');
+      if (btn) {
+        btn.innerText = '🚐 Fleet';
+        btn.classList.replace('btn-primary', 'btn-outline');
+      }
+    }
+  }
+
+  function onFleetViewWindowChange() {
+    const val = document.getElementById('fv-window')?.value || '30';
+    const isCustom = val === 'custom';
+    const sEl = document.getElementById('fv-start');
+    const eEl = document.getElementById('fv-end');
+    if (sEl) sEl.style.display = isCustom ? 'inline-block' : 'none';
+    if (eEl) eEl.style.display = isCustom ? 'inline-block' : 'none';
+    if (isCustom && sEl && eEl) {
+      const today = new Date().toISOString().split('T')[0];
+      if (!eEl.value) eEl.value = today;
+      if (!sEl.value) sEl.value = new Date(Date.now() - 29 * 86400000).toISOString().split('T')[0];
+    }
+    loadFleetViewData();
+  }
+
+  function loadFleetViewData(silent = false) {
+    const winSel = document.getElementById('fv-window')?.value || '30';
+    const includeRetired = !!document.getElementById('fv-show-retired')?.checked;
+    const utilMode = document.getElementById('fv-util-mode')?.value || '';
+    const respectBaselines = document.getElementById('fv-respect-baselines')
+      ? !!document.getElementById('fv-respect-baselines').checked
+      : true;
+
+    const opts = { includeRetired, respectBaselines };
+    if (utilMode) opts.utilMode = utilMode;
+    if (winSel === 'custom') {
+      opts.startDate = document.getElementById('fv-start')?.value || '';
+      opts.endDate = document.getElementById('fv-end')?.value || '';
+    } else {
+      opts.windowDays = parseInt(winSel, 10) || 30;
     }
 
-    function loadFleetViewData(silent = false) {
-      const winSel = document.getElementById('fv-window')?.value || '30';
-      const includeRetired = !!(document.getElementById('fv-show-retired')?.checked);
-      const utilMode = document.getElementById('fv-util-mode')?.value || '';
-      const respectBaselines = document.getElementById('fv-respect-baselines') ? !!document.getElementById('fv-respect-baselines').checked : true;
+    const badge = document.getElementById('fv-window-badge');
+    if (badge)
+      badge.innerText =
+        winSel === 'custom'
+          ? `Range: ${opts.startDate || '?'} → ${opts.endDate || '?'}`
+          : `Window: ${opts.windowDays}d`;
 
-      const opts = { includeRetired, respectBaselines };
-      if (utilMode) opts.utilMode = utilMode;
-      if (winSel === 'custom') {
-        opts.startDate = document.getElementById('fv-start')?.value || '';
-        opts.endDate = document.getElementById('fv-end')?.value || '';
-      } else {
-        opts.windowDays = parseInt(winSel, 10) || 30;
-      }
-
-      const badge = document.getElementById('fv-window-badge');
-      if (badge) badge.innerText = winSel === 'custom' ? `Range: ${opts.startDate || '?'} → ${opts.endDate || '?'}` : `Window: ${opts.windowDays}d`;
-
-      const container = document.getElementById('fv-table-body');
-      if (!silent && container) {
-        container.innerHTML = '<div style="padding:28px; text-align:center; color:var(--text-muted);">Loading fleet metrics...</div>';
-      }
-
-      google.script.run
-        .withSuccessHandler(metrics => {
-          lastFleetViewMetrics = metrics;
-          renderFleetViewKpis(metrics);
-          renderFleetViewTable();
-        })
-        .withFailureHandler(err => {
-          if (container) container.innerHTML = `<div style="padding:20px; color:var(--oos); font-weight:700;">Error loading fleet analytics: ${err.message}</div>`;
-        })
-        .queryFleetReport(opts);
+    const container = document.getElementById('fv-table-body');
+    if (!silent && container) {
+      container.innerHTML =
+        '<div style="padding:28px; text-align:center; color:var(--text-muted);">Loading fleet metrics...</div>';
     }
 
-    function renderFleetViewKpis(metrics) {
-      const strip = document.getElementById('fv-kpi-strip');
-      if (!strip || !metrics || !metrics.summary) return;
-      const s = metrics.summary;
-      const healthClass = s.fleetHealthPct >= 80 ? 'kpi-pill-ok' : (s.fleetHealthPct >= 60 ? 'kpi-pill-warn' : 'kpi-pill-danger');
-      const pmClass = s.pmOverdueCount > 0 ? 'kpi-pill-danger' : (s.pmDueSoonCount > 0 ? 'kpi-pill-warn' : 'kpi-pill-ok');
+    google.script.run
+      .withSuccessHandler((metrics) => {
+        lastFleetViewMetrics = metrics;
+        renderFleetViewKpis(metrics);
+        renderFleetViewTable();
+      })
+      .withFailureHandler((err) => {
+        if (container)
+          container.innerHTML = `<div style="padding:20px; color:var(--oos); font-weight:700;">Error loading fleet analytics: ${err.message}</div>`;
+      })
+      .queryFleetReport(opts);
+  }
 
-      strip.innerHTML = `
+  function renderFleetViewKpis(metrics) {
+    const strip = document.getElementById('fv-kpi-strip');
+    if (!strip || !metrics || !metrics.summary) return;
+    const s = metrics.summary;
+    const healthClass =
+      s.fleetHealthPct >= 80 ? 'kpi-pill-ok' : s.fleetHealthPct >= 60 ? 'kpi-pill-warn' : 'kpi-pill-danger';
+    const pmClass = s.pmOverdueCount > 0 ? 'kpi-pill-danger' : s.pmDueSoonCount > 0 ? 'kpi-pill-warn' : 'kpi-pill-ok';
+
+    strip.innerHTML = `
         <span class="kpi-pill">🚐 Active: ${s.activeFleet} (${s.dispatched} Out / ${s.ready} Ready / ${s.oos} OOS)</span>
         <span class="kpi-pill kpi-pill-cyan">📈 Avg Util (${metrics.window.days}d): ${s.avgUtilizationPct}%</span>
         <span class="kpi-pill ${healthClass}">❤️ Fleet Health: ${s.fleetHealthPct}%</span>
@@ -1308,36 +1754,44 @@
         ${s.expiringDocsCount > 0 ? `<span class="kpi-pill kpi-pill-danger">⏰ Expiring ≤30d: ${s.expiringDocsCount}</span>` : ''}
         ${s.lemonCount > 0 ? `<span class="kpi-pill kpi-pill-danger">🍋 Repeat Issues: ${s.lemonCount}</span>` : ''}
       `;
+  }
+
+  function renderFleetViewTable() {
+    const container = document.getElementById('fv-table-body');
+    if (!container || !lastFleetViewMetrics) return;
+
+    const q = (document.getElementById('fv-search')?.value || '').trim().toLowerCase();
+    const fStatus = document.getElementById('fv-filter-status')?.value || 'All';
+    const fPt = document.getElementById('fv-filter-pt')?.value || 'All';
+    const fOwn = document.getElementById('fv-filter-own')?.value || 'All';
+    const fPm = document.getElementById('fv-filter-pm')?.value || 'All';
+
+    const rows = (lastFleetViewMetrics.vehicles || []).filter((v) => {
+      if (
+        q &&
+        !(v.cleanName || '').toLowerCase().includes(q) &&
+        !(v.rentalId || '').toLowerCase().includes(q) &&
+        !(v.agency || '').toLowerCase().includes(q)
+      )
+        return false;
+      if (fStatus !== 'All' && v.status !== fStatus) return false;
+      if (fPt !== 'All' && (v.powertrain || 'ICE').toUpperCase() !== fPt.toUpperCase()) return false;
+      if (fOwn !== 'All' && (v.ownershipType || 'Rental').toLowerCase() !== fOwn.toLowerCase()) return false;
+      if (fPm !== 'All' && (v.pm?.overall || 'Not Logged') !== fPm) return false;
+      return true;
+    });
+
+    if (rows.length === 0) {
+      container.innerHTML =
+        '<div style="padding:28px; text-align:center; color:var(--text-muted); font-style:italic;">No vehicles match the selected filters.</div>';
+      return;
     }
 
-    function renderFleetViewTable() {
-      const container = document.getElementById('fv-table-body');
-      if (!container || !lastFleetViewMetrics) return;
+    const pmColor = (st) =>
+      st === 'Overdue' ? 'fv-flag-danger' : st === 'Due Soon' ? 'fv-flag-warn' : st === 'OK' ? 'fv-flag-ok' : '';
+    const barColor = (pct) => (pct >= 80 ? 'var(--ready)' : pct >= 50 ? 'var(--warning)' : 'var(--oos)');
 
-      const q = (document.getElementById('fv-search')?.value || '').trim().toLowerCase();
-      const fStatus = document.getElementById('fv-filter-status')?.value || 'All';
-      const fPt = document.getElementById('fv-filter-pt')?.value || 'All';
-      const fOwn = document.getElementById('fv-filter-own')?.value || 'All';
-      const fPm = document.getElementById('fv-filter-pm')?.value || 'All';
-
-      const rows = (lastFleetViewMetrics.vehicles || []).filter(v => {
-        if (q && !(v.cleanName || '').toLowerCase().includes(q) && !(v.rentalId || '').toLowerCase().includes(q) && !(v.agency || '').toLowerCase().includes(q)) return false;
-        if (fStatus !== 'All' && v.status !== fStatus) return false;
-        if (fPt !== 'All' && (v.powertrain || 'ICE').toUpperCase() !== fPt.toUpperCase()) return false;
-        if (fOwn !== 'All' && (v.ownershipType || 'Rental').toLowerCase() !== fOwn.toLowerCase()) return false;
-        if (fPm !== 'All' && (v.pm?.overall || 'Not Logged') !== fPm) return false;
-        return true;
-      });
-
-      if (rows.length === 0) {
-        container.innerHTML = '<div style="padding:28px; text-align:center; color:var(--text-muted); font-style:italic;">No vehicles match the selected filters.</div>';
-        return;
-      }
-
-      const pmColor = (st) => st === 'Overdue' ? 'fv-flag-danger' : (st === 'Due Soon' ? 'fv-flag-warn' : (st === 'OK' ? 'fv-flag-ok' : ''));
-      const barColor = (pct) => pct >= 80 ? 'var(--ready)' : (pct >= 50 ? 'var(--warning)' : 'var(--oos)');
-
-      let html = `
+    let html = `
         <table class="sh-table">
           <thead>
             <tr>
@@ -1353,24 +1807,50 @@
           <tbody>
       `;
 
-      rows.forEach(v => {
-        const safeId = (v.rentalId || '').replace(/'/g, "\\'");
-        const dot = v.status === 'Dispatched' ? '🔵' : (v.status === 'Out of Service' ? '🔴' : (v.status === 'Decommissioned' ? '⚪' : '🟢'));
-        const ptIcon = (v.powertrain || '').toUpperCase() === 'EV' ? '⚡ EV' : ((v.powertrain || '').toUpperCase() === 'HYBRID' ? '🔋 Hybrid' : '⛽ ICE');
-        const utilColor = v.utilizationPct >= 60 ? 'var(--veo-cyan-dark)' : (v.utilizationPct >= 30 ? 'var(--warning)' : 'var(--oos)');
+    rows.forEach((v) => {
+      const safeId = (v.rentalId || '').replace(/'/g, "\\'");
+      const dot =
+        v.status === 'Dispatched'
+          ? '🔵'
+          : v.status === 'Out of Service'
+            ? '🔴'
+            : v.status === 'Decommissioned'
+              ? '⚪'
+              : '🟢';
+      const ptIcon =
+        (v.powertrain || '').toUpperCase() === 'EV'
+          ? '⚡ EV'
+          : (v.powertrain || '').toUpperCase() === 'HYBRID'
+            ? '🔋 Hybrid'
+            : '⛽ ICE';
+      const utilColor =
+        v.utilizationPct >= 60 ? 'var(--veo-cyan-dark)' : v.utilizationPct >= 30 ? 'var(--warning)' : 'var(--oos)';
 
-        const flags = [];
-        if (v.idleRentalFlag) flags.push('<span class="fv-flag-pill fv-flag-warn" title="Rental used < 30% in window">💸 Idle Rental</span>');
-        if (v.lemonFlag) flags.push(`<span class="fv-flag-pill fv-flag-danger" title="${v.tickets90d} service tickets in 90 days">🍋 ${v.tickets90d} Tix/90d</span>`);
-        if (v.plateExpiringSoon) flags.push(`<span class="fv-flag-pill fv-flag-danger">⏰ Plate ${v.plateExpDate}</span>`);
-        if (v.contractExpiringSoon) flags.push(`<span class="fv-flag-pill fv-flag-warn">📄 Lease ${v.contractEndDate}</span>`);
+      const flags = [];
+      if (v.idleRentalFlag)
+        flags.push('<span class="fv-flag-pill fv-flag-warn" title="Rental used < 30% in window">💸 Idle Rental</span>');
+      if (v.lemonFlag)
+        flags.push(
+          `<span class="fv-flag-pill fv-flag-danger" title="${v.tickets90d} service tickets in 90 days">🍋 ${v.tickets90d} Tix/90d</span>`
+        );
+      if (v.plateExpiringSoon)
+        flags.push(`<span class="fv-flag-pill fv-flag-danger">⏰ Plate ${v.plateExpDate}</span>`);
+      if (v.contractExpiringSoon)
+        flags.push(`<span class="fv-flag-pill fv-flag-warn">📄 Lease ${v.contractEndDate}</span>`);
 
-        const pmLines = [];
-        if (v.pm.oil.status !== 'N/A') pmLines.push(`Oil: <strong style="color:${v.pm.oil.status === 'Overdue' ? 'var(--oos)' : 'inherit'};">${v.pm.oil.status}</strong>`);
-        pmLines.push(`Rot: <strong style="color:${v.pm.tireRotation.status === 'Overdue' ? 'var(--oos)' : 'inherit'};">${v.pm.tireRotation.status}</strong>`);
-        pmLines.push(`Clean: <strong style="color:${v.pm.cleaning.status === 'Overdue' ? 'var(--oos)' : 'inherit'};">${v.pm.cleaning.status}</strong>`);
+      const pmLines = [];
+      if (v.pm.oil.status !== 'N/A')
+        pmLines.push(
+          `Oil: <strong style="color:${v.pm.oil.status === 'Overdue' ? 'var(--oos)' : 'inherit'};">${v.pm.oil.status}</strong>`
+        );
+      pmLines.push(
+        `Rot: <strong style="color:${v.pm.tireRotation.status === 'Overdue' ? 'var(--oos)' : 'inherit'};">${v.pm.tireRotation.status}</strong>`
+      );
+      pmLines.push(
+        `Clean: <strong style="color:${v.pm.cleaning.status === 'Overdue' ? 'var(--oos)' : 'inherit'};">${v.pm.cleaning.status}</strong>`
+      );
 
-        html += `
+      html += `
           <tr style="cursor:pointer; opacity:${v.status === 'Decommissioned' ? '0.6' : '1'};" onclick="openVanModal('${safeId}')">
             <td>
               <div style="font-weight:800;">${dot} ${v.cleanName}</div>
@@ -1406,181 +1886,196 @@
             </td>
           </tr>
         `;
-      });
+    });
 
-      html += '</tbody></table>';
-      container.innerHTML = html;
-    }
+    html += '</tbody></table>';
+    container.innerHTML = html;
+  }
 
-    /* --- FULL-SCREEN EMPLOYEE ROSTER & WEEKLY SCHEDULE VIEW --- */
-    function toggleRosterView() {
-      isRosterView = !isRosterView;
-      const btn = document.getElementById('rv-toggle-btn');
-      if (isRosterView) {
-        if (isCommandCenter) toggleCommandCenter();
-        if (isFleetView) toggleFleetView();
-        document.body.classList.add('roster-view-active');
-        if (btn) {
-          btn.innerText = '🔙 Exit Roster';
-          btn.classList.replace('btn-outline', 'btn-primary');
-        }
-        renderRosterView();
-      } else {
-        document.body.classList.remove('roster-view-active');
-        if (btn) {
-          btn.innerText = '👥 Roster';
-          btn.classList.replace('btn-primary', 'btn-outline');
-        }
+  /* --- FULL-SCREEN EMPLOYEE ROSTER & WEEKLY SCHEDULE VIEW --- */
+  function toggleRosterView() {
+    isRosterView = !isRosterView;
+    const btn = document.getElementById('rv-toggle-btn');
+    if (isRosterView) {
+      if (isCommandCenter) toggleCommandCenter();
+      if (isFleetView) toggleFleetView();
+      document.body.classList.add('roster-view-active');
+      if (btn) {
+        btn.innerText = '🔙 Exit Roster';
+        btn.classList.replace('btn-outline', 'btn-primary');
+      }
+      renderRosterView();
+    } else {
+      document.body.classList.remove('roster-view-active');
+      if (btn) {
+        btn.innerText = '👥 Roster';
+        btn.classList.replace('btn-primary', 'btn-outline');
       }
     }
+  }
 
-    function getShiftTargetPositions() {
-      const map = {};
-      getActiveConfiguredShifts().forEach(s => {
-        map[s.name] = Number(s.positions ?? 20);
-      });
-      return map;
+  function getShiftTargetPositions() {
+    const map = {};
+    getActiveConfiguredShifts().forEach((s) => {
+      map[s.name] = Number(s.positions ?? 20);
+    });
+    return map;
+  }
+
+  function renderRosterView() {
+    const container = document.getElementById('rv-table-body');
+    const kpiStrip = document.getElementById('rv-kpi-strip');
+    if (!container || !globalState) return;
+
+    const allTechs = globalState.techs || [];
+    const activeTechs = allTechs.filter((t) => !isTechInactive(t));
+    const activeShifts = getActiveConfiguredShifts();
+    const shiftOrder = activeShifts.map((s) => s.name);
+    const targets = getShiftTargetPositions();
+
+    // Keep the Roster Shift filter dropdown synced with active market shifts
+    const shiftSel = document.getElementById('rv-filter-shift');
+    if (shiftSel) {
+      const prev = shiftSel.value || 'All';
+      const icons = ['🌅', '☀️', '🌙'];
+      shiftSel.innerHTML =
+        '<option value="All">All Shifts</option>' +
+        shiftOrder
+          .map((s, idx) => `<option value="${s.replace(/"/g, '&quot;')}">${icons[idx] || '🕒'} ${s}</option>`)
+          .join('');
+      shiftSel.value = prev === 'All' || shiftOrder.includes(prev) ? prev : 'All';
     }
 
-    function renderRosterView() {
-      const container = document.getElementById('rv-table-body');
-      const kpiStrip = document.getElementById('rv-kpi-strip');
-      if (!container || !globalState) return;
+    // Headcount per active shift
+    const shiftFilled = {};
+    shiftOrder.forEach((s) => {
+      shiftFilled[s] = 0;
+    });
+    let ftCount = 0;
+    let ptCount = 0;
+    let needsTrnCount = 0;
 
-      const allTechs = globalState.techs || [];
-      const activeTechs = allTechs.filter(t => !isTechInactive(t));
-      const activeShifts = getActiveConfiguredShifts();
-      const shiftOrder = activeShifts.map(s => s.name);
-      const targets = getShiftTargetPositions();
+    activeTechs.forEach((t) => {
+      const sName = normalizeShiftName(t.shift);
+      if (shiftFilled[sName] !== undefined) shiftFilled[sName] += 1;
+      if ((t.employmentType || 'Full-Time').toLowerCase().includes('part')) ptCount += 1;
+      else ftCount += 1;
+      if (t.needsTraining) needsTrnCount += 1;
+    });
 
-      // Keep the Roster Shift filter dropdown synced with active market shifts
-      const shiftSel = document.getElementById('rv-filter-shift');
-      if (shiftSel) {
-        const prev = shiftSel.value || 'All';
-        const icons = ['🌅', '☀️', '🌙'];
-        shiftSel.innerHTML = '<option value="All">All Shifts</option>' +
-          shiftOrder.map((s, idx) => `<option value="${s.replace(/"/g, '&quot;')}">${icons[idx] || '🕒'} ${s}</option>`).join('');
-        shiftSel.value = (prev === 'All' || shiftOrder.includes(prev)) ? prev : 'All';
-      }
+    const totalTarget = shiftOrder.reduce((sum, s) => sum + (targets[s] || 0), 0);
+    const totalOpen = shiftOrder.reduce((sum, s) => sum + Math.max(0, (targets[s] || 0) - (shiftFilled[s] || 0)), 0);
 
-      // Headcount per active shift
-      const shiftFilled = {};
-      shiftOrder.forEach(s => { shiftFilled[s] = 0; });
-      let ftCount = 0;
-      let ptCount = 0;
-      let needsTrnCount = 0;
-
-      activeTechs.forEach(t => {
-        const sName = normalizeShiftName(t.shift);
-        if (shiftFilled[sName] !== undefined) shiftFilled[sName] += 1;
-        if ((t.employmentType || 'Full-Time').toLowerCase().includes('part')) ptCount += 1;
-        else ftCount += 1;
-        if (t.needsTraining) needsTrnCount += 1;
-      });
-
-      const totalTarget = shiftOrder.reduce((sum, s) => sum + (targets[s] || 0), 0);
-      const totalOpen = shiftOrder.reduce((sum, s) => sum + Math.max(0, (targets[s] || 0) - (shiftFilled[s] || 0)), 0);
-
-      if (kpiStrip) {
-        const icons = ['🌅', '☀️', '🌙'];
-        const shiftPills = shiftOrder.map((s, idx) => {
+    if (kpiStrip) {
+      const icons = ['🌅', '☀️', '🌙'];
+      const shiftPills = shiftOrder
+        .map((s, idx) => {
           const filled = shiftFilled[s] || 0;
           const target = targets[s] || 0;
           const open = Math.max(0, target - filled);
           const cls = open > 0 ? 'kpi-pill-warn' : 'kpi-pill-ok';
           const icon = icons[idx] || '🕒';
           return `<span class="kpi-pill ${cls}" title="${s}: ${filled} filled out of ${target} target positions (${open} open)">${icon} ${s.replace(' Shift', '')}: ${filled}/${target}${open > 0 ? ' (' + open + ' Open)' : ' ✓'}</span>`;
-        }).join('');
+        })
+        .join('');
 
-        kpiStrip.innerHTML = `
+      kpiStrip.innerHTML = `
           <span class="kpi-pill">👥 Active: ${activeTechs.length}/${totalTarget} (${ftCount} FT • ${ptCount} PT)</span>
           <span class="kpi-pill ${totalOpen > 0 ? 'kpi-pill-cyan' : 'kpi-pill-ok'}">📋 Open Slots: ${totalOpen}</span>
           ${shiftPills}
           ${needsTrnCount > 0 ? `<span class="kpi-pill kpi-pill-warn">⚠️ Needs Training: ${needsTrnCount}</span>` : ''}
         `;
+    }
+
+    // Filters
+    const q = (document.getElementById('rv-search')?.value || '').trim().toLowerCase();
+    const fShift = document.getElementById('rv-filter-shift')?.value || 'All';
+    const fDay = document.getElementById('rv-filter-day')?.value || 'All';
+    const fEmp = document.getElementById('rv-filter-emp')?.value || 'All';
+    const fFlag = document.getElementById('rv-filter-flag')?.value || 'All';
+    const showOpen = !!document.getElementById('rv-show-open')?.checked;
+    const showInactive = !!document.getElementById('rv-show-inactive')?.checked;
+
+    let list = allTechs.filter((t) => {
+      if (!showInactive && isTechInactive(t)) return false;
+      if (q && !(t.name || '').toLowerCase().includes(q)) return false;
+      const sName = normalizeShiftName(t.shift);
+      if (fShift !== 'All' && sName !== fShift) return false;
+      const empType = t.employmentType || 'Full-Time';
+      if (fEmp !== 'All' && empType.toLowerCase() !== fEmp.toLowerCase()) return false;
+      if (fFlag === 'needsTraining' && !t.needsTraining) return false;
+      if (fFlag === 'restricted' && !t.restricted) return false;
+      if (fFlag === 'samsara' && !t.samsaraViolation) return false;
+      if (fDay !== 'All') {
+        const daysSet = parseWorkDays(t.workDays);
+        if (!daysSet.has(fDay)) return false;
+      }
+      return true;
+    });
+
+    const shiftRank = (s) => {
+      const idx = shiftOrder.indexOf(normalizeShiftName(s));
+      return idx > -1 ? idx : 99;
+    };
+
+    const sortMode = document.getElementById('rv-sort')?.value || 'shift';
+    list.sort((a, b) => {
+      if (sortMode === 'name') {
+        return (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' });
+      }
+      if (sortMode === 'emp') {
+        const eA = (a.employmentType || 'Full-Time').toLowerCase();
+        const eB = (b.employmentType || 'Full-Time').toLowerCase();
+        if (eA !== eB) return eA.localeCompare(eB);
+      }
+      const sr = shiftRank(a.shift) - shiftRank(b.shift);
+      if (sr !== 0) return sr;
+      const stA = String(a.start || '99:99').replace(/'/g, '');
+      const stB = String(b.start || '99:99').replace(/'/g, '');
+      if (stA !== stB) return stA.localeCompare(stB);
+      return (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' });
+    });
+
+    // Compute daily coverage counts for visible active rows
+    const dayCounts = { Sun: 0, Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0 };
+
+    let rowsHtml = '';
+    list.forEach((t) => {
+      const safeName = (t.name || '').replace(/'/g, "\\'");
+      const sName = normalizeShiftName(t.shift);
+      const empType = t.employmentType || 'Full-Time';
+      const isPt = empType.toLowerCase().includes('part');
+      const isInact = isTechInactive(t);
+      const daysSet = parseWorkDays(t.workDays);
+
+      if (!isInact) {
+        WEEK_DAYS.forEach((d) => {
+          if (daysSet.has(d)) dayCounts[d] += 1;
+        });
       }
 
-      // Filters
-      const q = (document.getElementById('rv-search')?.value || '').trim().toLowerCase();
-      const fShift = document.getElementById('rv-filter-shift')?.value || 'All';
-      const fDay = document.getElementById('rv-filter-day')?.value || 'All';
-      const fEmp = document.getElementById('rv-filter-emp')?.value || 'All';
-      const fFlag = document.getElementById('rv-filter-flag')?.value || 'All';
-      const showOpen = !!(document.getElementById('rv-show-open')?.checked);
-      const showInactive = !!(document.getElementById('rv-show-inactive')?.checked);
+      const badges = [];
+      if (t.needsTraining)
+        badges.push('<span class="fv-flag-pill fv-flag-warn" title="Flagged: Needs Training">⚠️ Needs Training</span>');
+      if (t.restricted)
+        badges.push(
+          '<span class="fv-flag-pill fv-flag-danger" title="Driving Restricted (Co-Driver Only)">🛑 Restricted</span>'
+        );
+      if (t.samsaraViolation)
+        badges.push('<span class="fv-flag-pill fv-flag-danger" title="Active Samsara Violation">🚨 Samsara</span>');
+      if (t.todayAttendance)
+        badges.push(`<span class="fv-flag-pill fv-flag-danger">${t.todayAttendance.status} Today</span>`);
+      if (t.passedTest) badges.push('<span class="fv-flag-pill fv-flag-ok" title="Passed Drive Test">🚗✓</span>');
+      if (t.coastEnrolled) badges.push('<span class="fv-flag-pill fv-flag-ok" title="Coast Fuel Card">💳</span>');
+      if (t.evgo) badges.push('<span class="fv-flag-pill fv-flag-info" title="EVGo Enabled">🔋</span>');
+      if (t.trainer) badges.push('<span class="fv-flag-pill fv-flag-info" title="Certified Trainer">🎓</span>');
 
-      let list = allTechs.filter(t => {
-        if (!showInactive && isTechInactive(t)) return false;
-        if (q && !(t.name || '').toLowerCase().includes(q)) return false;
-        const sName = normalizeShiftName(t.shift);
-        if (fShift !== 'All' && sName !== fShift) return false;
-        const empType = t.employmentType || 'Full-Time';
-        if (fEmp !== 'All' && empType.toLowerCase() !== fEmp.toLowerCase()) return false;
-        if (fFlag === 'needsTraining' && !t.needsTraining) return false;
-        if (fFlag === 'restricted' && !t.restricted) return false;
-        if (fFlag === 'samsara' && !t.samsaraViolation) return false;
-        if (fDay !== 'All') {
-          const daysSet = parseWorkDays(t.workDays);
-          if (!daysSet.has(fDay)) return false;
-        }
-        return true;
-      });
+      const dayCells = WEEK_DAYS.map((d) => {
+        const on = daysSet.has(d);
+        return `<td class="rv-day-cell ${on ? 'rv-day-on' : 'rv-day-off'}" title="${t.name} — ${d}: ${on ? 'Scheduled' : 'Off'}">${on ? 'ON' : 'X'}</td>`;
+      }).join('');
 
-      const shiftRank = (s) => {
-        const idx = shiftOrder.indexOf(normalizeShiftName(s));
-        return idx > -1 ? idx : 99;
-      };
-
-      const sortMode = document.getElementById('rv-sort')?.value || 'shift';
-      list.sort((a, b) => {
-        if (sortMode === 'name') {
-          return (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' });
-        }
-        if (sortMode === 'emp') {
-          const eA = (a.employmentType || 'Full-Time').toLowerCase();
-          const eB = (b.employmentType || 'Full-Time').toLowerCase();
-          if (eA !== eB) return eA.localeCompare(eB);
-        }
-        const sr = shiftRank(a.shift) - shiftRank(b.shift);
-        if (sr !== 0) return sr;
-        const stA = String(a.start || '99:99').replace(/'/g, '');
-        const stB = String(b.start || '99:99').replace(/'/g, '');
-        if (stA !== stB) return stA.localeCompare(stB);
-        return (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' });
-      });
-
-      // Compute daily coverage counts for visible active rows
-      const dayCounts = { Sun: 0, Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0 };
-
-      let rowsHtml = '';
-      list.forEach(t => {
-        const safeName = (t.name || '').replace(/'/g, "\\'");
-        const sName = normalizeShiftName(t.shift);
-        const empType = t.employmentType || 'Full-Time';
-        const isPt = empType.toLowerCase().includes('part');
-        const isInact = isTechInactive(t);
-        const daysSet = parseWorkDays(t.workDays);
-
-        if (!isInact) {
-          WEEK_DAYS.forEach(d => { if (daysSet.has(d)) dayCounts[d] += 1; });
-        }
-
-        const badges = [];
-        if (t.needsTraining) badges.push('<span class="fv-flag-pill fv-flag-warn" title="Flagged: Needs Training">⚠️ Needs Training</span>');
-        if (t.restricted) badges.push('<span class="fv-flag-pill fv-flag-danger" title="Driving Restricted (Co-Driver Only)">🛑 Restricted</span>');
-        if (t.samsaraViolation) badges.push('<span class="fv-flag-pill fv-flag-danger" title="Active Samsara Violation">🚨 Samsara</span>');
-        if (t.todayAttendance) badges.push(`<span class="fv-flag-pill fv-flag-danger">${t.todayAttendance.status} Today</span>`);
-        if (t.passedTest) badges.push('<span class="fv-flag-pill fv-flag-ok" title="Passed Drive Test">🚗✓</span>');
-        if (t.coastEnrolled) badges.push('<span class="fv-flag-pill fv-flag-ok" title="Coast Fuel Card">💳</span>');
-        if (t.evgo) badges.push('<span class="fv-flag-pill fv-flag-info" title="EVGo Enabled">🔋</span>');
-        if (t.trainer) badges.push('<span class="fv-flag-pill fv-flag-info" title="Certified Trainer">🎓</span>');
-
-        const dayCells = WEEK_DAYS.map(d => {
-          const on = daysSet.has(d);
-          return `<td class="rv-day-cell ${on ? 'rv-day-on' : 'rv-day-off'}" title="${t.name} — ${d}: ${on ? 'Scheduled' : 'Off'}">${on ? 'ON' : 'X'}</td>`;
-        }).join('');
-
-        rowsHtml += `
+      rowsHtml += `
           <tr style="cursor:pointer; opacity:${isInact ? '0.55' : '1'};" onclick="openTechDetailModal('${safeName}')">
             <td>
               <div style="font-weight:800; color:var(--text-main);">${t.name}${isInact ? ' <span style="font-size:10px; color:var(--oos);">(Inactive)</span>' : ''}</div>
@@ -1597,16 +2092,16 @@
             </td>
           </tr>
         `;
-      });
+    });
 
-      // Append Open Position placeholder rows when Show Open Positions is ON
-      if (showOpen && !q && fDay === 'All' && fFlag === 'All' && fEmp === 'All') {
-        const shiftsToShow = (fShift === 'All') ? shiftOrder : [fShift];
-        shiftsToShow.forEach(sName => {
-          const openCount = Math.max(0, (targets[sName] || 0) - (shiftFilled[sName] || 0));
-          for (let k = 1; k <= openCount; k++) {
-            const safeShift = sName.replace(/'/g, "\\'");
-            rowsHtml += `
+    // Append Open Position placeholder rows when Show Open Positions is ON
+    if (showOpen && !q && fDay === 'All' && fFlag === 'All' && fEmp === 'All') {
+      const shiftsToShow = fShift === 'All' ? shiftOrder : [fShift];
+      shiftsToShow.forEach((sName) => {
+        const openCount = Math.max(0, (targets[sName] || 0) - (shiftFilled[sName] || 0));
+        for (let k = 1; k <= openCount; k++) {
+          const safeShift = sName.replace(/'/g, "\\'");
+          rowsHtml += `
               <tr class="rv-open-row">
                 <td><strong style="color:var(--veo-cyan-dark);">⬜ OPEN POSITION #${k}</strong><div style="font-size:10.5px;">Unfilled headcount slot</div></td>
                 <td style="white-space:nowrap;"><strong>${sName}</strong></td>
@@ -1617,24 +2112,25 @@
                 </td>
               </tr>
             `;
-          }
-        });
-      }
+        }
+      });
+    }
 
-      if (!rowsHtml) {
-        container.innerHTML = '<div style="padding:28px; text-align:center; color:var(--text-muted); font-style:italic;">No employees match the selected filters.</div>';
-        return;
-      }
+    if (!rowsHtml) {
+      container.innerHTML =
+        '<div style="padding:28px; text-align:center; color:var(--text-muted); font-style:italic;">No employees match the selected filters.</div>';
+      return;
+    }
 
-      const summaryRow = `
+    const summaryRow = `
         <tr class="rv-summary-row">
-          <td colspan="3">📊 Scheduled Headcount by Day (${list.filter(t => !isTechInactive(t)).length} Active Shown)</td>
-          ${WEEK_DAYS.map(d => `<td class="rv-day-cell" style="color:var(--veo-cyan-dark);">${dayCounts[d]}</td>`).join('')}
+          <td colspan="3">📊 Scheduled Headcount by Day (${list.filter((t) => !isTechInactive(t)).length} Active Shown)</td>
+          ${WEEK_DAYS.map((d) => `<td class="rv-day-cell" style="color:var(--veo-cyan-dark);">${dayCounts[d]}</td>`).join('')}
           <td class="no-print"></td>
         </tr>
       `;
 
-      container.innerHTML = `
+    container.innerHTML = `
         <table class="sh-table">
           <thead>
             <tr>
@@ -1654,94 +2150,125 @@
           <tbody>${rowsHtml}${summaryRow}</tbody>
         </table>
       `;
-    }
+  }
 
-    function exportRosterScheduleCSV() {
-      if (!globalState) return;
-      const allTechs = globalState.techs || [];
-      const targets = getShiftTargetPositions();
-      const shiftOrder = getActiveConfiguredShifts().map(s => s.name);
-      const shiftFilled = {};
-      shiftOrder.forEach(s => { shiftFilled[s] = 0; });
-      allTechs.filter(t => !isTechInactive(t)).forEach(t => {
+  function exportRosterScheduleCSV() {
+    if (!globalState) return;
+    const allTechs = globalState.techs || [];
+    const targets = getShiftTargetPositions();
+    const shiftOrder = getActiveConfiguredShifts().map((s) => s.name);
+    const shiftFilled = {};
+    shiftOrder.forEach((s) => {
+      shiftFilled[s] = 0;
+    });
+    allTechs
+      .filter((t) => !isTechInactive(t))
+      .forEach((t) => {
         const s = normalizeShiftName(t.shift);
         if (shiftFilled[s] !== undefined) shiftFilled[s] += 1;
       });
 
-      const showOpen = !!(document.getElementById('rv-show-open')?.checked);
-      const showInactive = !!(document.getElementById('rv-show-inactive')?.checked);
-      const fShift = document.getElementById('rv-filter-shift')?.value || 'All';
+    const showOpen = !!document.getElementById('rv-show-open')?.checked;
+    const showInactive = !!document.getElementById('rv-show-inactive')?.checked;
+    const fShift = document.getElementById('rv-filter-shift')?.value || 'All';
 
-      const headers = ['Employee','Shift','Employment Type','Shift Times','Sun','Mon','Tue','Wed','Thu','Fri','Sat','Status','Needs Training','Restricted','Samsara Violation'];
-      const lines = [headers.join(',')];
+    const headers = [
+      'Employee',
+      'Shift',
+      'Employment Type',
+      'Shift Times',
+      'Sun',
+      'Mon',
+      'Tue',
+      'Wed',
+      'Thu',
+      'Fri',
+      'Sat',
+      'Status',
+      'Needs Training',
+      'Restricted',
+      'Samsara Violation'
+    ];
+    const lines = [headers.join(',')];
 
-      const esc = (v) => {
-        const s = String(v === undefined || v === null ? '' : v);
-        return (s.includes(',') || s.includes('"') || s.includes('\n')) ? '"' + s.replace(/"/g, '""') + '"' : s;
-      };
+    const esc = (v) => {
+      const s = String(v === undefined || v === null ? '' : v);
+      return s.includes(',') || s.includes('"') || s.includes('\n') ? '"' + s.replace(/"/g, '""') + '"' : s;
+    };
 
-      allTechs.filter(t => (showInactive || !isTechInactive(t)) && (fShift === 'All' || normalizeShiftName(t.shift) === fShift))
-        .forEach(t => {
-          const daysSet = parseWorkDays(t.workDays);
-          const row = [
-            t.name, normalizeShiftName(t.shift), t.employmentType || 'Full-Time',
-            formatShiftRangeLabel(t.start, t.end),
-            ...WEEK_DAYS.map(d => daysSet.has(d) ? 'ON' : 'X'),
-            t.status || 'Available', t.needsTraining ? 'Yes' : 'No',
-            t.restricted ? 'Yes' : 'No', t.samsaraViolation ? 'Yes' : 'No'
-          ];
-          lines.push(row.map(esc).join(','));
-        });
+    allTechs
+      .filter(
+        (t) => (showInactive || !isTechInactive(t)) && (fShift === 'All' || normalizeShiftName(t.shift) === fShift)
+      )
+      .forEach((t) => {
+        const daysSet = parseWorkDays(t.workDays);
+        const row = [
+          t.name,
+          normalizeShiftName(t.shift),
+          t.employmentType || 'Full-Time',
+          formatShiftRangeLabel(t.start, t.end),
+          ...WEEK_DAYS.map((d) => (daysSet.has(d) ? 'ON' : 'X')),
+          t.status || 'Available',
+          t.needsTraining ? 'Yes' : 'No',
+          t.restricted ? 'Yes' : 'No',
+          t.samsaraViolation ? 'Yes' : 'No'
+        ];
+        lines.push(row.map(esc).join(','));
+      });
 
-      if (showOpen) {
-        const shiftsToShow = (fShift === 'All') ? shiftOrder : [fShift];
-        shiftsToShow.forEach(sName => {
-          const openCount = Math.max(0, (targets[sName] || 0) - (shiftFilled[sName] || 0));
-          for (let k = 1; k <= openCount; k++) {
-            lines.push([`OPEN POSITION #${k}`, sName, 'Open', '', '', '', '', '', '', '', '', 'Open', '', '', ''].map(esc).join(','));
-          }
-        });
-      }
-
-      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `VEO_Employee_Schedule_${new Date().toISOString().split('T')[0]}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
-
-    /* --- EMPLOYEE 360 DETAIL & METRICS MODAL --- */
-    function switchTechDetailTab(tab) {
-      ['overview', 'metrics', 'shifts'].forEach(t => {
-        document.getElementById('td-pane-' + t).classList.toggle('active', t === tab);
-        document.getElementById('td-tab-btn-' + t).classList.toggle('active', t === tab);
+    if (showOpen) {
+      const shiftsToShow = fShift === 'All' ? shiftOrder : [fShift];
+      shiftsToShow.forEach((sName) => {
+        const openCount = Math.max(0, (targets[sName] || 0) - (shiftFilled[sName] || 0));
+        for (let k = 1; k <= openCount; k++) {
+          lines.push(
+            [`OPEN POSITION #${k}`, sName, 'Open', '', '', '', '', '', '', '', '', 'Open', '', '', '']
+              .map(esc)
+              .join(',')
+          );
+        }
       });
     }
 
-    function editTechFromDetail() {
-      const name = document.getElementById('td-tech-name').value;
-      closeCurrentModal();
-      openEditTechModal(name);
-    }
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `VEO_Employee_Schedule_${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
 
-    function openTechDetailModal(techName) {
-      const t = (globalState.techs || []).find(x => x.name === techName);
-      if (!t) return;
+  /* --- EMPLOYEE 360 DETAIL & METRICS MODAL --- */
+  function switchTechDetailTab(tab) {
+    ['overview', 'metrics', 'shifts'].forEach((t) => {
+      document.getElementById('td-pane-' + t).classList.toggle('active', t === tab);
+      document.getElementById('td-tab-btn-' + t).classList.toggle('active', t === tab);
+    });
+  }
 
-      document.getElementById('td-tech-name').value = t.name;
-      document.getElementById('td-title').innerText = `👤 ${t.name}`;
+  function editTechFromDetail() {
+    const name = document.getElementById('td-tech-name').value;
+    closeCurrentModal();
+    openEditTechModal(name);
+  }
 
-      const daysSet = parseWorkDays(t.workDays);
-      const weekStrip = WEEK_DAYS.map(d => {
-        const on = daysSet.has(d);
-        return `<div class="rv-day-toggle ${on ? 'working' : ''}" style="cursor:default;">${on ? d + ' ✓' : d + ' X'}</div>`;
-      }).join('');
+  function openTechDetailModal(techName) {
+    const t = (globalState.techs || []).find((x) => x.name === techName);
+    if (!t) return;
 
-      document.getElementById('td-pane-overview').innerHTML = `
+    document.getElementById('td-tech-name').value = t.name;
+    document.getElementById('td-title').innerText = `👤 ${t.name}`;
+
+    const daysSet = parseWorkDays(t.workDays);
+    const weekStrip = WEEK_DAYS.map((d) => {
+      const on = daysSet.has(d);
+      return `<div class="rv-day-toggle ${on ? 'working' : ''}" style="cursor:default;">${on ? d + ' ✓' : d + ' X'}</div>`;
+    }).join('');
+
+    document.getElementById('td-pane-overview').innerHTML = `
         <div class="spec-grid">
           <div class="spec-item"><div class="spec-label">Shift</div><div class="spec-val">${normalizeShiftName(t.shift)}</div></div>
           <div class="spec-item"><div class="spec-label">Shift Times</div><div class="spec-val">${formatShiftRangeLabel(t.start, t.end)}</div></div>
@@ -1764,44 +2291,64 @@
         </div>
       `;
 
-      document.getElementById('td-pane-metrics').innerHTML = '<div style="padding:28px; text-align:center; color:var(--text-muted);">Loading employee metrics &amp; compliance history...</div>';
-      document.getElementById('td-pane-shifts').innerHTML = '<div style="padding:28px; text-align:center; color:var(--text-muted);">Loading shift history...</div>';
+    document.getElementById('td-pane-metrics').innerHTML =
+      '<div style="padding:28px; text-align:center; color:var(--text-muted);">Loading employee metrics &amp; compliance history...</div>';
+    document.getElementById('td-pane-shifts').innerHTML =
+      '<div style="padding:28px; text-align:center; color:var(--text-muted);">Loading shift history...</div>';
 
-      switchTechDetailTab('overview');
-      openStackModal('tech-detail-modal');
+    switchTechDetailTab('overview');
+    openStackModal('tech-detail-modal');
 
-      google.script.run
-        .withSuccessHandler(data => renderTechDetailMetrics(t, data))
-        .withFailureHandler(err => {
-          const msg = `<div style="padding:16px; color:var(--oos); font-weight:700;">Error loading metrics: ${err.message}</div>`;
-          document.getElementById('td-pane-metrics').innerHTML = msg;
-          document.getElementById('td-pane-shifts').innerHTML = msg;
-        })
-        .getTechProfileMetrics(t.name);
-    }
+    google.script.run
+      .withSuccessHandler((data) => renderTechDetailMetrics(t, data))
+      .withFailureHandler((err) => {
+        const msg = `<div style="padding:16px; color:var(--oos); font-weight:700;">Error loading metrics: ${err.message}</div>`;
+        document.getElementById('td-pane-metrics').innerHTML = msg;
+        document.getElementById('td-pane-shifts').innerHTML = msg;
+      })
+      .getTechProfileMetrics(t.name);
+  }
 
-    function renderTechDetailMetrics(t, data) {
-      const s = data.summary || {};
+  function renderTechDetailMetrics(t, data) {
+    const s = data.summary || {};
 
-      const accHtml = (data.accidents && data.accidents.length > 0)
-        ? data.accidents.map(a => `<div style="padding:6px 0; border-bottom:1px solid var(--border-color); font-size:12px;"><strong style="color:var(--oos);">🚨 ${a.date} — ${a.vehicle} (${a.rentalId})</strong><div>Damage: ${a.damageLocation || '—'} • Report: ${a.reportFiled}${a.reportNumber ? ' #' + a.reportNumber : ''}</div>${a.description ? `<div style="color:var(--text-muted);">${a.description}</div>` : ''}</div>`).join('')
+    const accHtml =
+      data.accidents && data.accidents.length > 0
+        ? data.accidents
+            .map(
+              (a) =>
+                `<div style="padding:6px 0; border-bottom:1px solid var(--border-color); font-size:12px;"><strong style="color:var(--oos);">🚨 ${a.date} — ${a.vehicle} (${a.rentalId})</strong><div>Damage: ${a.damageLocation || '—'} • Report: ${a.reportFiled}${a.reportNumber ? ' #' + a.reportNumber : ''}</div>${a.description ? `<div style="color:var(--text-muted);">${a.description}</div>` : ''}</div>`
+            )
+            .join('')
         : '<div style="font-size:12px; color:var(--text-muted);">No accidents reported.</div>';
 
-      const rstHtml = (data.restrictions && data.restrictions.length > 0)
-        ? data.restrictions.map(r => `<div style="padding:6px 0; border-bottom:1px solid var(--border-color); font-size:12px;"><strong style="color:${r.status === 'Active' ? 'var(--oos)' : 'var(--ready)'};">${r.status === 'Active' ? '🛑 ACTIVE' : '✅ LIFTED'} (${r.dateRestricted || '—'})</strong><div>Reason: ${r.reason || '—'}</div>${r.liftNote ? `<div style="color:var(--ready);">Lifted (${r.dateLifted}): ${r.liftNote}</div>` : ''}</div>`).join('')
+    const rstHtml =
+      data.restrictions && data.restrictions.length > 0
+        ? data.restrictions
+            .map(
+              (r) =>
+                `<div style="padding:6px 0; border-bottom:1px solid var(--border-color); font-size:12px;"><strong style="color:${r.status === 'Active' ? 'var(--oos)' : 'var(--ready)'};">${r.status === 'Active' ? '🛑 ACTIVE' : '✅ LIFTED'} (${r.dateRestricted || '—'})</strong><div>Reason: ${r.reason || '—'}</div>${r.liftNote ? `<div style="color:var(--ready);">Lifted (${r.dateLifted}): ${r.liftNote}</div>` : ''}</div>`
+            )
+            .join('')
         : '<div style="font-size:12px; color:var(--text-muted);">No past or present driving restrictions.</div>';
 
-      const attHtml = (data.attendance && data.attendance.length > 0)
-        ? data.attendance.map(a => `<div style="padding:5px 0; border-bottom:1px solid var(--border-color); font-size:12px;"><strong>${a.date}</strong> (${a.shift}) — <span class="d-badge b-fail">${a.status}</span> ${a.notes || ''}</div>`).join('')
+    const attHtml =
+      data.attendance && data.attendance.length > 0
+        ? data.attendance
+            .map(
+              (a) =>
+                `<div style="padding:5px 0; border-bottom:1px solid var(--border-color); font-size:12px;"><strong>${a.date}</strong> (${a.shift}) — <span class="d-badge b-fail">${a.status}</span> ${a.notes || ''}</div>`
+            )
+            .join('')
         : '<div style="font-size:12px; color:var(--text-muted);">No Sick or NCNS call-offs recorded.</div>';
 
-      document.getElementById('td-pane-metrics').innerHTML = `
+    document.getElementById('td-pane-metrics').innerHTML = `
         <div class="td-metric-grid">
           <div class="td-metric-box"><div class="td-metric-val">${s.totalShifts || 0}</div><div class="td-metric-lbl">Total Shifts (${s.shifts30d || 0} / 30d)</div></div>
           <div class="td-metric-box"><div class="td-metric-val">${s.totalHoursWorked || 0}h</div><div class="td-metric-lbl">Total Hours Worked</div></div>
           <div class="td-metric-box"><div class="td-metric-val">${s.totalBatteriesMoved || 0}</div><div class="td-metric-lbl">Batteries Moved</div></div>
           <div class="td-metric-box"><div class="td-metric-val" style="color:${s.accidentsCount > 0 ? 'var(--oos)' : 'var(--ready)'};">${s.accidentsCount || 0}</div><div class="td-metric-lbl">Accidents Reported</div></div>
-          <div class="td-metric-box"><div class="td-metric-val" style="color:${(s.sickCount + s.ncnsCount) > 0 ? 'var(--warning)' : 'var(--ready)'};">${s.sickCount || 0} / ${s.ncnsCount || 0}</div><div class="td-metric-lbl">Sick / NCNS Call-Offs</div></div>
+          <div class="td-metric-box"><div class="td-metric-val" style="color:${s.sickCount + s.ncnsCount > 0 ? 'var(--warning)' : 'var(--ready)'};">${s.sickCount || 0} / ${s.ncnsCount || 0}</div><div class="td-metric-lbl">Sick / NCNS Call-Offs</div></div>
           <div class="td-metric-box"><div class="td-metric-val" style="color:${s.activeRestrictionsCount > 0 ? 'var(--oos)' : 'inherit'};">${s.restrictionsTotal || 0}</div><div class="td-metric-lbl">Restrictions (${s.activeRestrictionsCount || 0} Active)</div></div>
         </div>
         <div class="vm-section-head"><h4>🚨 Accidents (${(data.accidents || []).length})</h4></div>
@@ -1812,60 +2359,65 @@
         <div class="spec-item" style="max-height:130px; overflow-y:auto;">${attHtml}</div>
       `;
 
-      const shifts = data.recentShifts || [];
-      if (shifts.length === 0) {
-        document.getElementById('td-pane-shifts').innerHTML = '<div style="padding:28px; text-align:center; color:var(--text-muted); font-style:italic;">No past shifts recorded for this employee.</div>';
-      } else {
-        document.getElementById('td-pane-shifts').innerHTML = `
+    const shifts = data.recentShifts || [];
+    if (shifts.length === 0) {
+      document.getElementById('td-pane-shifts').innerHTML =
+        '<div style="padding:28px; text-align:center; color:var(--text-muted); font-style:italic;">No past shifts recorded for this employee.</div>';
+    } else {
+      document.getElementById('td-pane-shifts').innerHTML = `
           <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:8px;">Showing most recent ${shifts.length} shift(s) • Primary: <strong>${s.primaryShifts}</strong> | Co-Driver: <strong>${s.coDriverShifts}</strong></div>
           <table class="sh-table">
             <thead><tr><th>Date &amp; Shift</th><th>Role</th><th>Van</th><th>Zone</th><th>Focus</th><th>Times</th></tr></thead>
             <tbody>
-              ${shifts.map(sh => `<tr>
+              ${shifts
+                .map(
+                  (sh) => `<tr>
                 <td style="white-space:nowrap;"><strong>${sh.date}</strong><div style="font-size:10.5px; color:var(--text-muted);">${sh.shift}</div></td>
                 <td><span class="d-badge ${sh.isPrimary ? 'b-pass' : ''}">${sh.isPrimary ? 'Primary' : 'Co-Driver'}</span>${sh.partner ? `<div style="font-size:10px; color:var(--text-muted);">w/ ${sh.partner}</div>` : ''}</td>
                 <td style="white-space:nowrap;"><strong>${sh.vehicle}</strong><div style="font-size:10px; color:var(--text-muted);">${sh.rentalId}</div></td>
                 <td style="font-weight:700; color:var(--veo-cyan-dark);">${sh.zone}</td>
                 <td>${sh.goals}</td>
                 <td style="white-space:nowrap; font-size:11px;">${sh.timeOut}<br><span style="color:var(--text-muted);">${sh.timeIn}</span></td>
-              </tr>`).join('')}
+              </tr>`
+                )
+                .join('')}
             </tbody>
           </table>
         `;
-      }
     }
+  }
 
-    async function resetUtilBaselinePrompt(rentalId) {
-      if (!ensureActiveDispatcher()) return;
-      const v = (globalState.vehicles || []).find(x => x.rentalId === rentalId);
-      const today = new Date().toISOString().split('T')[0];
-      const current = v && v.utilBaselineDate ? v.utilBaselineDate : '';
-      const val = await showAppPrompt(
-        `Set Utilization Baseline Date (YYYY-MM-DD) for ${v ? v.cleanName : rentalId}.\nLeave blank to CLEAR the baseline and use full history.`,
-        current || today,
-        '🔄 Utilization Baseline Date'
-      );
-      if (val === null) return;
-      const trimmed = val.trim();
-      if (trimmed && !/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-        showAppAlert('Please enter a valid date in YYYY-MM-DD format, or leave blank to clear.');
-        return;
-      }
-      setWorking(true, trimmed ? 'Updating utilization baseline...' : 'Clearing utilization baseline...');
-      google.script.run
-        .withSuccessHandler(() => {
-          loadData();
-          if (isFleetView) loadFleetViewData(true);
-        })
-        .withFailureHandler(err => {
-          setWorking(false);
-          showAppAlert('Error updating baseline: ' + err.message);
-        })
-        .resetVehicleUtilBaseline({
-          rentalId,
-          baselineDate: trimmed,
-          clear: trimmed === '',
-          loggedBy: getActiveDispatcherLabel()
-        });
+  async function resetUtilBaselinePrompt(rentalId) {
+    if (!ensureActiveDispatcher()) return;
+    const v = (globalState.vehicles || []).find((x) => x.rentalId === rentalId);
+    const today = new Date().toISOString().split('T')[0];
+    const current = v && v.utilBaselineDate ? v.utilBaselineDate : '';
+    const val = await showAppPrompt(
+      `Set Utilization Baseline Date (YYYY-MM-DD) for ${v ? v.cleanName : rentalId}.\nLeave blank to CLEAR the baseline and use full history.`,
+      current || today,
+      '🔄 Utilization Baseline Date'
+    );
+    if (val === null) return;
+    const trimmed = val.trim();
+    if (trimmed && !/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      showAppAlert('Please enter a valid date in YYYY-MM-DD format, or leave blank to clear.');
+      return;
     }
+    setWorking(true, trimmed ? 'Updating utilization baseline...' : 'Clearing utilization baseline...');
+    google.script.run
+      .withSuccessHandler(() => {
+        loadData();
+        if (isFleetView) loadFleetViewData(true);
+      })
+      .withFailureHandler((err) => {
+        setWorking(false);
+        showAppAlert('Error updating baseline: ' + err.message);
+      })
+      .resetVehicleUtilBaseline({
+        rentalId,
+        baselineDate: trimmed,
+        clear: trimmed === '',
+        loggedBy: getActiveDispatcherLabel()
+      });
+  }
 </script>

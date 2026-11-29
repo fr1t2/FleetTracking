@@ -6,7 +6,10 @@ function doGet(e) {
   return HtmlService.createTemplateFromFile('Dashboard_App')
     .evaluate()
     .setTitle('VEO Dispatch')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover')
+    .addMetaTag(
+      'viewport',
+      'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'
+    )
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
@@ -39,26 +42,30 @@ function getDashboardState() {
 
     if (cSheet && cSheet.getLastRow() > 1) {
       const cData = cSheet.getDataRange().getValues();
-      const headers = cData[0].map(h => String(h || '').trim().toLowerCase());
+      const headers = cData[0].map((h) =>
+        String(h || '')
+          .trim()
+          .toLowerCase()
+      );
 
       const findCol = (patterns, fallbackIdx) => {
-        const idx = headers.findIndex(h => patterns.some(p => h.includes(p)));
+        const idx = headers.findIndex((h) => patterns.some((p) => h.includes(p)));
         return idx > -1 ? idx : fallbackIdx;
       };
 
-      const colShift  = findCol(['shift option'], 3);
-      const colZone   = findCol(['zone'], 4);
-      const colIssue  = findCol(['oos reason', 'issue cat'], 5);
-      const colVStat  = findCol(['vehicle status'], 6);
-      const colFocus  = findCol(['dispatch focus', 'shift focus'], 7);
+      const colShift = findCol(['shift option'], 3);
+      const colZone = findCol(['zone'], 4);
+      const colIssue = findCol(['oos reason', 'issue cat'], 5);
+      const colVStat = findCol(['vehicle status'], 6);
+      const colFocus = findCol(['dispatch focus', 'shift focus'], 7);
       const colAgency = findCol(['rental agenc', 'owner', 'agency'], 8);
-      const colVType  = findCol(['vehicle type'], 10);
-      const colDisp   = findCol(['dispatcher', 'manager'], 11);
-      const colRole   = findCol(['role'], 12);
+      const colVType = findCol(['vehicle type'], 10);
+      const colDisp = findCol(['dispatcher', 'manager'], 11);
+      const colRole = findCol(['role'], 12);
 
       const pushUnique = (arr, val) => {
         const clean = String(val || '').trim();
-        if (clean && !arr.some(x => x.toLowerCase() === clean.toLowerCase())) {
+        if (clean && !arr.some((x) => x.toLowerCase() === clean.toLowerCase())) {
           arr.push(clean);
         }
       };
@@ -71,20 +78,20 @@ function getDashboardState() {
         const cfgKey = String(row[0] || '').trim();
         if (cfgKey) configMap[cfgKey] = row[1];
 
-        if (colShift  < row.length) pushUnique(shiftOptions, row[colShift]);
-        if (colIssue  < row.length) pushUnique(issueCategories, row[colIssue]);
-        if (colVStat  < row.length) pushUnique(vehicleStatusOptions, row[colVStat]);
-        if (colFocus  < row.length) pushUnique(dispatchFocusOptions, row[colFocus]);
+        if (colShift < row.length) pushUnique(shiftOptions, row[colShift]);
+        if (colIssue < row.length) pushUnique(issueCategories, row[colIssue]);
+        if (colVStat < row.length) pushUnique(vehicleStatusOptions, row[colVStat]);
+        if (colFocus < row.length) pushUnique(dispatchFocusOptions, row[colFocus]);
         if (colAgency < row.length) pushUnique(rentalAgencies, row[colAgency]);
-        if (colVType  < row.length) pushUnique(vehicleTypes, row[colVType]);
-        if (colRole   < row.length) pushUnique(roleOptions, row[colRole]);
+        if (colVType < row.length) pushUnique(vehicleTypes, row[colVType]);
+        if (colRole < row.length) pushUnique(roleOptions, row[colRole]);
         if (colDisp < row.length) {
           const rawDisp = String(row[colDisp] || '').trim();
           if (rawDisp) {
-            const parts = rawDisp.split('|').map(p => p.trim());
+            const parts = rawDisp.split('|').map((p) => p.trim());
             const dName = parts[0] || '';
             const dTitle = parts[1] || '';
-            if (dName && !dispatchers.some(d => d.name.toLowerCase() === dName.toLowerCase())) {
+            if (dName && !dispatchers.some((d) => d.name.toLowerCase() === dName.toLowerCase())) {
               dispatchers.push({
                 name: dName,
                 title: dTitle,
@@ -113,7 +120,7 @@ function getDashboardState() {
 
     const cfgStr = (k, def = '') => {
       const v = configMap[k];
-      return (v !== undefined && v !== null && String(v).trim() !== '') ? String(v).trim() : def;
+      return v !== undefined && v !== null && String(v).trim() !== '' ? String(v).trim() : def;
     };
 
     const cfgTime = (k, def) => {
@@ -133,11 +140,19 @@ function getDashboardState() {
     let canEditSettings = false;
     let activeUserEmail = '';
     try {
-      activeUserEmail = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
+      activeUserEmail = String(Session.getActiveUser().getEmail() || '')
+        .trim()
+        .toLowerCase();
       if (activeUserEmail) {
-        const ownerEmail = String(ss.getOwner()?.getEmail() || '').trim().toLowerCase();
-        const editorEmails = (ss.getEditors() || []).map(u => String(u.getEmail() || '').trim().toLowerCase());
-        canEditSettings = (activeUserEmail === ownerEmail) || editorEmails.includes(activeUserEmail);
+        const ownerEmail = String(ss.getOwner()?.getEmail() || '')
+          .trim()
+          .toLowerCase();
+        const editorEmails = (ss.getEditors() || []).map((u) =>
+          String(u.getEmail() || '')
+            .trim()
+            .toLowerCase()
+        );
+        canEditSettings = activeUserEmail === ownerEmail || editorEmails.includes(activeUserEmail);
       }
     } catch (e) {
       canEditSettings = false;
@@ -155,7 +170,10 @@ function getDashboardState() {
           end: cfgTime('Shift_1_End', '13:30'),
           positions: cfgNum('Shift_1_Positions', 20),
           enabled: cfgStr('Shift_1_Enabled', 'TRUE').toLowerCase() !== 'false',
-          presets: cfgStr('Shift_1_Presets', '05:00-13:00, 05:30-13:30, 06:00-14:00, 06:30-14:30, 07:00-15:00, 06:00-16:00')
+          presets: cfgStr(
+            'Shift_1_Presets',
+            '05:00-13:00, 05:30-13:30, 06:00-14:00, 06:30-14:30, 07:00-15:00, 06:00-16:00'
+          )
         },
         {
           name: cfgStr('Shift_2_Name', 'Second Shift'),
@@ -197,10 +215,26 @@ function getDashboardState() {
         digestHour: cfgNum('Notify_Digest_Hour', 7)
       },
       scheduledAlerts: {
-        pm:     { cadence: cfgStr('Sched_PM_Cadence', 'Off'),     day: cfgStr('Sched_PM_Day', 'Monday'),     emails: cfgStr('Sched_PM_Emails', '') },
-        clean:  { cadence: cfgStr('Sched_Clean_Cadence', 'Off'),  day: cfgStr('Sched_Clean_Day', 'Monday'),  emails: cfgStr('Sched_Clean_Emails', '') },
-        expiry: { cadence: cfgStr('Sched_Expiry_Cadence', 'Off'), day: cfgStr('Sched_Expiry_Day', 'Monday'), emails: cfgStr('Sched_Expiry_Emails', '') },
-        idle:   { cadence: cfgStr('Sched_Idle_Cadence', 'Off'),   day: cfgStr('Sched_Idle_Day', 'Monday'),   emails: cfgStr('Sched_Idle_Emails', '') },
+        pm: {
+          cadence: cfgStr('Sched_PM_Cadence', 'Off'),
+          day: cfgStr('Sched_PM_Day', 'Monday'),
+          emails: cfgStr('Sched_PM_Emails', '')
+        },
+        clean: {
+          cadence: cfgStr('Sched_Clean_Cadence', 'Off'),
+          day: cfgStr('Sched_Clean_Day', 'Monday'),
+          emails: cfgStr('Sched_Clean_Emails', '')
+        },
+        expiry: {
+          cadence: cfgStr('Sched_Expiry_Cadence', 'Off'),
+          day: cfgStr('Sched_Expiry_Day', 'Monday'),
+          emails: cfgStr('Sched_Expiry_Emails', '')
+        },
+        idle: {
+          cadence: cfgStr('Sched_Idle_Cadence', 'Off'),
+          day: cfgStr('Sched_Idle_Day', 'Monday'),
+          emails: cfgStr('Sched_Idle_Emails', '')
+        },
         hqAutoSnapshot: cfgStr('HQ_Auto_Snapshot', 'TRUE').toLowerCase() !== 'false'
       },
       utilization: {
@@ -237,7 +271,7 @@ function getDashboardState() {
         if (rt) {
           rawLink = rt.getLinkUrl() || '';
           if (!rawLink) {
-            const linkedRun = rt.getRuns().find(run => run.getLinkUrl());
+            const linkedRun = rt.getRuns().find((run) => run.getLinkUrl());
             if (linkedRun) rawLink = linkedRun.getLinkUrl();
           }
         }
@@ -266,7 +300,7 @@ function getDashboardState() {
           serviceNum: String(r[11] || ''),
           zone: String(r[12] || '—'),
           driver: String(r[13] || '—'),
-          lastService: (r[14] instanceof Date) ? Utilities.formatDate(r[14], tz, 'yyyy-MM-dd') : '—',
+          lastService: r[14] instanceof Date ? Utilities.formatDate(r[14], tz, 'yyyy-MM-dd') : '—',
           notes: String(r[15] || ''),
           addons: String(r[18] || ''),
           coast: String(r[19] || 'No'),
@@ -297,12 +331,17 @@ function getDashboardState() {
       for (let i = 1; i < aData.length; i++) {
         const r = aData[i];
         if (!r[0] || !r[2]) continue;
-        const rDate = (r[0] instanceof Date) ? Utilities.formatDate(r[0], tz, 'yyyy-MM-dd') : String(r[0]).split(' ')[0];
+        const rDate = r[0] instanceof Date ? Utilities.formatDate(r[0], tz, 'yyyy-MM-dd') : String(r[0]).split(' ')[0];
         if (rDate === todayStr) {
           const tName = String(r[2]).trim().toLowerCase();
           const st = String(r[4] || '').trim();
           if (st === 'Reverted / Present') delete todayAttendanceMap[tName];
-          else todayAttendanceMap[tName] = { status: st, shift: String(r[3] || '').trim(), notes: String(r[5] || '').trim() };
+          else
+            todayAttendanceMap[tName] = {
+              status: st,
+              shift: String(r[3] || '').trim(),
+              notes: String(r[5] || '').trim()
+            };
         }
       }
     }
@@ -312,7 +351,7 @@ function getDashboardState() {
     if (tSheet && tSheet.getLastRow() > 1) {
       const tCols = Math.min(Math.max(tSheet.getLastColumn ? tSheet.getLastColumn() : 20, 19), 20);
       const tRows = tSheet.getRange(2, 1, tSheet.getLastRow() - 1, tCols).getValues();
-      tRows.forEach(r => {
+      tRows.forEach((r) => {
         if (!r[0]) return;
         let rawStart = r[3];
         let rawEnd = r[4];
@@ -343,18 +382,42 @@ function getDashboardState() {
           start: String(rawStart || '').trim(),
           end: String(rawEnd || '').trim(),
           workDays: String(r[5] || '').trim(),
-          passedTest: (String(r[6] || '').trim().toLowerCase() === 'yes'),
-          goFast: (String(r[7] || '').trim().toLowerCase() === 'yes'),
-          restricted: (String(r[8] || '').trim().toLowerCase() === 'yes'),
+          passedTest:
+            String(r[6] || '')
+              .trim()
+              .toLowerCase() === 'yes',
+          goFast:
+            String(r[7] || '')
+              .trim()
+              .toLowerCase() === 'yes',
+          restricted:
+            String(r[8] || '')
+              .trim()
+              .toLowerCase() === 'yes',
           status: String(r[9] || 'Available').trim(),
           notes: String(r[10] || '').trim(),
           hrStatus: String(r[11] || 'Active').trim(),
-          coastEnrolled: (String(r[12] || '').trim().toLowerCase() === 'yes'),
-          evgo: (String(r[13] || '').trim().toLowerCase() === 'yes'),
-          trainer: (String(r[14] || '').trim().toLowerCase() === 'yes'),
-          samsaraViolation: (String(r[15] || '').trim().toLowerCase() === 'yes'),
+          coastEnrolled:
+            String(r[12] || '')
+              .trim()
+              .toLowerCase() === 'yes',
+          evgo:
+            String(r[13] || '')
+              .trim()
+              .toLowerCase() === 'yes',
+          trainer:
+            String(r[14] || '')
+              .trim()
+              .toLowerCase() === 'yes',
+          samsaraViolation:
+            String(r[15] || '')
+              .trim()
+              .toLowerCase() === 'yes',
           flagged: String(r[16] || '').trim(),
-          needsTraining: (String(r[17] || '').trim().toLowerCase() === 'yes'),
+          needsTraining:
+            String(r[17] || '')
+              .trim()
+              .toLowerCase() === 'yes',
           employmentType: String(r[19] || 'Full-Time').trim(),
           stagedInfo: stagedInfo,
           todayAttendance: attToday
@@ -371,22 +434,37 @@ function getDashboardState() {
         const r = dData[i];
         while (r.length < 33) r.push('');
         if (!r[0]) continue;
-        let depDate = (r[1] instanceof Date) ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd') : String(r[1] || '').split(' ')[0];
-        let timeOut = (r[10] instanceof Date) ? Utilities.formatDate(r[10], tz, 'hh:mm a') : String(r[10] || '—');
-        let timeIn = (r[11] instanceof Date) ? Utilities.formatDate(r[11], tz, 'hh:mm a') : String(r[11] || '');
+        let depDate =
+          r[1] instanceof Date ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd') : String(r[1] || '').split(' ')[0];
+        let timeOut = r[10] instanceof Date ? Utilities.formatDate(r[10], tz, 'hh:mm a') : String(r[10] || '—');
+        let timeIn = r[11] instanceof Date ? Utilities.formatDate(r[11], tz, 'hh:mm a') : String(r[11] || '');
 
         deployments.push({
-          id: String(r[0] || ''), date: depDate, shift: String(r[2] || '').trim(),
-          vehicle: String(r[3] || ''), rentalId: String(r[4] || ''), tech: String(r[5] || ''),
-          zone: String(r[6] || ''), goals: String(r[7] || ''), battery: String(r[8] || ''),
-          status: String(r[9] || 'Dispatched'), departureTime: timeOut, returnTime: timeIn,
-          coDriver: String(r[14] || ''), isTraining: String(r[15] || '') === 'Yes',
-          eKey: String(r[16] || ''), dispatchNotes: String(r[19] || ''),
+          id: String(r[0] || ''),
+          date: depDate,
+          shift: String(r[2] || '').trim(),
+          vehicle: String(r[3] || ''),
+          rentalId: String(r[4] || ''),
+          tech: String(r[5] || ''),
+          zone: String(r[6] || ''),
+          goals: String(r[7] || ''),
+          battery: String(r[8] || ''),
+          status: String(r[9] || 'Dispatched'),
+          departureTime: timeOut,
+          returnTime: timeIn,
+          coDriver: String(r[14] || ''),
+          isTraining: String(r[15] || '') === 'Yes',
+          eKey: String(r[16] || ''),
+          dispatchNotes: String(r[19] || ''),
           targets: {
-            dm: String(r[21] || '').trim(), er: String(r[22] || '').trim(),
-            ib: String(r[23] || '').trim(), id: String(r[24] || '').trim(),
-            lb: String(r[25] || '').trim(), of: String(r[26] || '').trim(),
-            rt: String(r[27] || '').trim(), tk: String(r[28] || '').trim()
+            dm: String(r[21] || '').trim(),
+            er: String(r[22] || '').trim(),
+            ib: String(r[23] || '').trim(),
+            id: String(r[24] || '').trim(),
+            lb: String(r[25] || '').trim(),
+            of: String(r[26] || '').trim(),
+            rt: String(r[27] || '').trim(),
+            tk: String(r[28] || '').trim()
           },
           role: String(r[29] || 'Technician').trim(),
           dispatchedBy: String(r[30] || '').trim(),
@@ -407,11 +485,15 @@ function getDashboardState() {
         const rawWeight = parseFloat(r[14]);
         incidents.push({
           id: String(r[0] || ''),
-          dateReported: (r[1] instanceof Date) ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd') : String(r[1]),
-          vehicle: String(r[2] || ''), rentalId: String(r[3] || ''), category: String(r[4] || ''),
-          issue: String(r[5] || ''), desc: String(r[5] || ''), impact: String(r[7] || ''),
+          dateReported: r[1] instanceof Date ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd') : String(r[1]),
+          vehicle: String(r[2] || ''),
+          rentalId: String(r[3] || ''),
+          category: String(r[4] || ''),
+          issue: String(r[5] || ''),
+          desc: String(r[5] || ''),
+          impact: String(r[7] || ''),
           resolution: String(r[8] || ''),
-          dateResolved: (r[9] instanceof Date) ? Utilities.formatDate(r[9], tz, 'yyyy-MM-dd') : String(r[9]),
+          dateResolved: r[9] instanceof Date ? Utilities.formatDate(r[9], tz, 'yyyy-MM-dd') : String(r[9]),
           severity: String(r[13] || 'Minor'),
           impactWeight: isNaN(rawWeight) ? config.health.defaultWeight : rawWeight,
           progressNotes: String(r[15] || '').trim()
@@ -429,12 +511,16 @@ function getDashboardState() {
         while (r.length < 9) r.push('');
         if (!r[0]) continue;
         restrictions.push({
-          id: String(r[0] || '').trim(), techName: String(r[1] || '').trim(),
+          id: String(r[0] || '').trim(),
+          techName: String(r[1] || '').trim(),
           status: String(r[2] || 'Active').trim(),
-          dateRestricted: (r[3] instanceof Date) ? Utilities.formatDate(r[3], tz, 'yyyy-MM-dd hh:mm a') : String(r[3] || ''),
-          reason: String(r[4] || '').trim(), restrictedBy: String(r[5] || '').trim(),
-          dateLifted: (r[6] instanceof Date) ? Utilities.formatDate(r[6], tz, 'yyyy-MM-dd hh:mm a') : String(r[6] || ''),
-          liftNote: String(r[7] || '').trim(), liftedBy: String(r[8] || '').trim()
+          dateRestricted:
+            r[3] instanceof Date ? Utilities.formatDate(r[3], tz, 'yyyy-MM-dd hh:mm a') : String(r[3] || ''),
+          reason: String(r[4] || '').trim(),
+          restrictedBy: String(r[5] || '').trim(),
+          dateLifted: r[6] instanceof Date ? Utilities.formatDate(r[6], tz, 'yyyy-MM-dd hh:mm a') : String(r[6] || ''),
+          liftNote: String(r[7] || '').trim(),
+          liftedBy: String(r[8] || '').trim()
         });
       }
     }
@@ -450,21 +536,25 @@ function getDashboardState() {
         if (!r[0]) continue;
         accidents.push({
           id: String(r[0] || '').trim(),
-          dateReported: (r[1] instanceof Date) ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd') : String(r[1] || ''),
-          vehicle: String(r[2] || '').trim(), rentalId: String(r[3] || '').trim(),
-          driver: String(r[4] || '').trim(), reportFiled: String(r[5] || 'No').trim(),
-          reportNumber: String(r[6] || '').trim(), damageLocation: String(r[7] || '').trim(),
-          description: String(r[8] || '').trim(), serviceTicketId: String(r[9] || '').trim(),
+          dateReported: r[1] instanceof Date ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd') : String(r[1] || ''),
+          vehicle: String(r[2] || '').trim(),
+          rentalId: String(r[3] || '').trim(),
+          driver: String(r[4] || '').trim(),
+          reportFiled: String(r[5] || 'No').trim(),
+          reportNumber: String(r[6] || '').trim(),
+          damageLocation: String(r[7] || '').trim(),
+          description: String(r[8] || '').trim(),
+          serviceTicketId: String(r[9] || '').trim(),
           loggedBy: String(r[10] || '').trim()
         });
       }
     }
 
-    vehicles.forEach(v => {
+    vehicles.forEach((v) => {
       if (v.status === 'Out of Service') {
         v.safeToDrive = 'false';
       } else {
-        const openInc = incidents.find(i => i.rentalId === v.rentalId && !i.dateResolved);
+        const openInc = incidents.find((i) => i.rentalId === v.rentalId && !i.dateResolved);
         if (openInc && openInc.severity !== 'OOS') v.safeToDrive = 'true';
       }
     });
@@ -473,13 +563,25 @@ function getDashboardState() {
 
     return JSON.stringify({
       stateVersion: getStateVersion(),
-      vehicles, techs, incidents, accidents, deployments, zones,
-      issueCategories, rentalAgencies, vehicleTypes,
-      dispatchFocusOptions, shiftOptions, vehicleStatusOptions,
-      roleOptions, dispatchers, config, restrictions
+      vehicles,
+      techs,
+      incidents,
+      accidents,
+      deployments,
+      zones,
+      issueCategories,
+      rentalAgencies,
+      vehicleTypes,
+      dispatchFocusOptions,
+      shiftOptions,
+      vehicleStatusOptions,
+      roleOptions,
+      dispatchers,
+      config,
+      restrictions
     });
   } catch (err) {
-    throw new Error("Backend Crash: " + err.message);
+    throw new Error('Backend Crash: ' + err.message);
   }
 }
 
@@ -515,7 +617,7 @@ function parseLegacyAuditChanges_(detailString) {
   const raw = String(detailString || '');
   if (!raw.includes('->') && !raw.includes('→')) return changes;
 
-  raw.split('|').forEach(part => {
+  raw.split('|').forEach((part) => {
     const seg = part.trim();
     const m = /^([^:]+):\s*'?([^']*?)'?\s*(?:->|→)\s*'?([^']*?)'?$/.exec(seg);
     if (m) {
@@ -541,9 +643,16 @@ function logAudit(actionType, entity, recordId, details, meta) {
     if (!auditSheet) {
       auditSheet = ss.insertSheet('Audit_Log');
       auditSheet.appendRow([
-        'Log ID', 'Timestamp', 'User Email', 'Action Type',
-        'Target Entity', 'Record ID', 'Details / Change Delta',
-        'Actor', 'Target Name', 'Changes JSON'
+        'Log ID',
+        'Timestamp',
+        'User Email',
+        'Action Type',
+        'Target Entity',
+        'Record ID',
+        'Details / Change Delta',
+        'Actor',
+        'Target Name',
+        'Changes JSON'
       ]);
     }
 
@@ -565,8 +674,16 @@ function logAudit(actionType, entity, recordId, details, meta) {
     const changesJson = changesArr.length > 0 ? JSON.stringify(changesArr) : '';
 
     auditSheet.appendRow([
-      logId, timestamp, userEmail, actionType, entity,
-      cleanRecordId, detailString, actor, targetName, changesJson
+      logId,
+      timestamp,
+      userEmail,
+      actionType,
+      entity,
+      cleanRecordId,
+      detailString,
+      actor,
+      targetName,
+      changesJson
     ]);
     bumpStateVersion_();
   } catch (err) {
@@ -592,9 +709,13 @@ function queryAuditLog(filters) {
     }
 
     const daysBack = parseInt(opts.daysBack, 10);
-    const cutoffMs = (!isNaN(daysBack) && daysBack > 0) ? (Date.now() - daysBack * 86400000) : 0;
-    const entityFilter = String(opts.entity || 'All').trim().toLowerCase();
-    const searchQ = String(opts.search || '').trim().toLowerCase();
+    const cutoffMs = !isNaN(daysBack) && daysBack > 0 ? Date.now() - daysBack * 86400000 : 0;
+    const entityFilter = String(opts.entity || 'All')
+      .trim()
+      .toLowerCase();
+    const searchQ = String(opts.search || '')
+      .trim()
+      .toLowerCase();
     const limit = Math.min(500, Math.max(20, parseInt(opts.limit, 10) || 250));
 
     const rows = auditSheet.getDataRange().getValues();
@@ -627,7 +748,11 @@ function queryAuditLog(filters) {
       let changes = [];
       const rawJson = String(r[9] || '').trim();
       if (rawJson && rawJson.startsWith('[')) {
-        try { changes = JSON.parse(rawJson); } catch (e) { changes = []; }
+        try {
+          changes = JSON.parse(rawJson);
+        } catch (e) {
+          changes = [];
+        }
       }
       if (changes.length === 0) {
         changes = parseLegacyAuditChanges_(details);
@@ -635,9 +760,17 @@ function queryAuditLog(filters) {
 
       if (searchQ) {
         const hay = [
-          actionType, entity, recordId, targetName, actor, userEmail, details,
-          ...changes.map(c => `${c.field} ${c.old} ${c.new}`)
-        ].join(' ').toLowerCase();
+          actionType,
+          entity,
+          recordId,
+          targetName,
+          actor,
+          userEmail,
+          details,
+          ...changes.map((c) => `${c.field} ${c.old} ${c.new}`)
+        ]
+          .join(' ')
+          .toLowerCase();
         if (!hay.includes(searchQ)) continue;
       }
 
@@ -672,7 +805,13 @@ function queryAuditLog(filters) {
 /* istanbul ignore next */
 if (typeof module !== 'undefined') {
   module.exports = {
-    doGet, include, getDashboardState, bumpStateVersion_, getStateVersion,
-    parseLegacyAuditChanges_, logAudit, queryAuditLog
+    doGet,
+    include,
+    getDashboardState,
+    bumpStateVersion_,
+    getStateVersion,
+    parseLegacyAuditChanges_,
+    logAudit,
+    queryAuditLog
   };
 }

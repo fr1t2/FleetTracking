@@ -19,8 +19,12 @@ function processCheckInVehicle(data) {
     for (let i = 1; i < vData.length; i++) {
       const rowRentalId = String(vData[i][1]).trim().toLowerCase();
       const rowCleanName = String(vData[i][0]).trim().toLowerCase();
-      const targetRentalId = String(data.rentalId || '').trim().toLowerCase();
-      const targetCleanName = String(data.cleanName || '').trim().toLowerCase();
+      const targetRentalId = String(data.rentalId || '')
+        .trim()
+        .toLowerCase();
+      const targetCleanName = String(data.cleanName || '')
+        .trim()
+        .toLowerCase();
 
       if ((targetRentalId && rowRentalId === targetRentalId) || (targetCleanName && rowCleanName === targetCleanName)) {
         foundVanName = String(vData[i][0] || data.rentalId).trim();
@@ -68,7 +72,9 @@ function processCheckInVehicle(data) {
     const checkInChanges = [{ field: 'Status', old: oldStatus || 'Out of Service', new: 'Warehouse (Ready)' }];
     if (oldDriver && oldDriver !== '—') checkInChanges.push({ field: 'Driver', old: oldDriver, new: 'None' });
     logAudit('CHECK_IN', 'Vehicle', data.rentalId, `${foundVanName}: Status '${oldStatus}' -> 'Warehouse (Ready)'`, {
-      actor: actor, targetName: `${foundVanName} (${data.rentalId})`, changes: checkInChanges
+      actor: actor,
+      targetName: `${foundVanName} (${data.rentalId})`,
+      changes: checkInChanges
     });
     return { success: true, message: 'Van is back in the Warehouse.' };
   } catch (err) {
@@ -88,14 +94,28 @@ function logNewServiceNeed(data) {
 
     const issueSummary = data.statusImpact || '';
     const severity = data.severity || (data.isOos ? 'OOS' : 'Minor');
-    const weight = (data.impactWeight !== undefined && data.impactWeight !== '' && !isNaN(parseFloat(data.impactWeight)))
-      ? parseFloat(data.impactWeight)
-      : 10;
+    const weight =
+      data.impactWeight !== undefined && data.impactWeight !== '' && !isNaN(parseFloat(data.impactWeight))
+        ? parseFloat(data.impactWeight)
+        : 10;
 
     iSheet.appendRow([
-      incidentId, now, data.cleanName || '', data.rentalId || '',
-      data.category || '', data.description || '', data.isOos ? 'YES' : 'NO',
-      issueSummary, '', '', '', actor, now, severity, weight, ''
+      incidentId,
+      now,
+      data.cleanName || '',
+      data.rentalId || '',
+      data.category || '',
+      data.description || '',
+      data.isOos ? 'YES' : 'NO',
+      issueSummary,
+      '',
+      '',
+      '',
+      actor,
+      now,
+      severity,
+      weight,
+      ''
     ]);
 
     if (data.isOos) {
@@ -122,9 +142,17 @@ function logNewServiceNeed(data) {
       { field: 'Issue', old: '—', new: issueSummary || data.description || 'Service reported' }
     ];
     if (data.isOos) svcChanges.push({ field: 'Vehicle Status', old: 'Active', new: 'Out of Service' });
-    logAudit('SERVICE_LOGGED', 'Incident', incidentId, `${svcVanLabel} | ${data.category}: ${issueSummary || data.description} (Weight: -${weight}, OOS: ${data.isOos ? 'Yes' : 'No'})`, {
-      actor: actor, targetName: svcVanLabel, changes: svcChanges
-    });
+    logAudit(
+      'SERVICE_LOGGED',
+      'Incident',
+      incidentId,
+      `${svcVanLabel} | ${data.category}: ${issueSummary || data.description} (Weight: -${weight}, OOS: ${data.isOos ? 'Yes' : 'No'})`,
+      {
+        actor: actor,
+        targetName: svcVanLabel,
+        changes: svcChanges
+      }
+    );
     if (!data.suppressEmail && typeof notifyServiceEvent === 'function') {
       notifyServiceEvent(data, incidentId);
     }
@@ -167,9 +195,11 @@ function closeServiceIssue(data) {
       const isOosTriggered = String(iData[i][6]).trim().toUpperCase() === 'YES';
       const severity = String(iData[i][13]).trim().toUpperCase();
 
-      if (rowRentalId === String(data.rentalId).trim().toLowerCase() &&
-          dateResolved === "" &&
-          incId !== String(data.incidentId).trim()) {
+      if (
+        rowRentalId === String(data.rentalId).trim().toLowerCase() &&
+        dateResolved === '' &&
+        incId !== String(data.incidentId).trim()
+      ) {
         if (isOosTriggered || severity === 'OOS') {
           hasOtherOos = true;
           break;
@@ -214,9 +244,10 @@ function closeServiceIssue(data) {
       const vRowsNow = vSheet.getDataRange().getValues();
       for (let k = 1; k < vRowsNow.length; k++) {
         if (String(vRowsNow[k][1]).trim().toLowerCase() === String(data.rentalId).trim().toLowerCase()) {
-          const prevBase = vRowsNow[k][32] instanceof Date
-            ? Utilities.formatDate(vRowsNow[k][32], Session.getScriptTimeZone(), 'yyyy-MM-dd')
-            : (String(vRowsNow[k][32] || '').trim() || 'None');
+          const prevBase =
+            vRowsNow[k][32] instanceof Date
+              ? Utilities.formatDate(vRowsNow[k][32], Session.getScriptTimeZone(), 'yyyy-MM-dd')
+              : String(vRowsNow[k][32] || '').trim() || 'None';
           vSheet.getRange(k + 1, 33).setValue(todayIso);
           resChanges.push({ field: 'Util Baseline Date', old: prevBase, new: todayIso });
           break;
@@ -225,7 +256,9 @@ function closeServiceIssue(data) {
     }
 
     logAudit('SERVICE_RESOLVED', 'Incident', data.incidentId, `${vanLabel} — ${auditDetails}`, {
-      actor: actor, targetName: vanLabel, changes: resChanges
+      actor: actor,
+      targetName: vanLabel,
+      changes: resChanges
     });
     return { success: true };
   } catch (err) {
@@ -242,31 +275,64 @@ function processAddVehicle(data) {
     const actor = data.loggedBy || user;
 
     const rowData = [
-      data.vanName || '', data.rentalId || '', data.owner || '', data.makeModel || '',
-      data.vin || '', data.plate || '', data.plateExp || '', data.samsaraSerial || '',
-      data.samsaraLink || '', 'Warehouse (Ready)', now, '', '', '', now,
-      data.notes || '', actor, now, '', data.coast || 'No', data.type || '',
-      data.lastOil || '', data.lastOilMiles || '', data.lastTires || '', '',
-      data.powertrain || 'ICE', data.ownershipType || 'Rental', data.contractEndDate || '',
-      data.odometer || '', data.lastTireRotation || '', data.lastCleanedDate || '', ''
+      data.vanName || '',
+      data.rentalId || '',
+      data.owner || '',
+      data.makeModel || '',
+      data.vin || '',
+      data.plate || '',
+      data.plateExp || '',
+      data.samsaraSerial || '',
+      data.samsaraLink || '',
+      'Warehouse (Ready)',
+      now,
+      '',
+      '',
+      '',
+      now,
+      data.notes || '',
+      actor,
+      now,
+      '',
+      data.coast || 'No',
+      data.type || '',
+      data.lastOil || '',
+      data.lastOilMiles || '',
+      data.lastTires || '',
+      '',
+      data.powertrain || 'ICE',
+      data.ownershipType || 'Rental',
+      data.contractEndDate || '',
+      data.odometer || '',
+      data.lastTireRotation || '',
+      data.lastCleanedDate || '',
+      ''
     ];
 
     while (rowData.length < 32) rowData.push('');
     vSheet.appendRow(rowData);
 
-    logAudit('ADD_VEHICLE', 'Vehicle', data.rentalId, `Added ${data.vanName} (${data.rentalId}) | ${data.makeModel || ''} | ${data.powertrain || 'ICE'} | ${data.ownershipType || 'Rental'}`, {
-      actor: actor,
-      targetName: `${data.vanName} (${data.rentalId})`,
-      changes: [
-        { field: 'Status', old: 'New', new: 'Warehouse (Ready)' },
-        { field: 'Powertrain', old: '—', new: data.powertrain || 'ICE' },
-        { field: 'Ownership', old: '—', new: data.ownershipType || 'Rental' },
-        { field: 'Plate', old: '—', new: data.plate || '—' }
-      ]
-    });
+    logAudit(
+      'ADD_VEHICLE',
+      'Vehicle',
+      data.rentalId,
+      `Added ${data.vanName} (${data.rentalId}) | ${data.makeModel || ''} | ${data.powertrain || 'ICE'} | ${data.ownershipType || 'Rental'}`,
+      {
+        actor: actor,
+        targetName: `${data.vanName} (${data.rentalId})`,
+        changes: [
+          { field: 'Status', old: 'New', new: 'Warehouse (Ready)' },
+          { field: 'Powertrain', old: '—', new: data.powertrain || 'ICE' },
+          { field: 'Ownership', old: '—', new: data.ownershipType || 'Rental' },
+          { field: 'Plate', old: '—', new: data.plate || '—' }
+        ]
+      }
+    );
     if (typeof notifyFleetEvent === 'function') notifyFleetEvent('ADDED', data);
     return { success: true };
-  } catch (err) { throw new Error('Add vehicle failed: ' + err.message); }
+  } catch (err) {
+    throw new Error('Add vehicle failed: ' + err.message);
+  }
 }
 
 function logRoutineMaintenance(data) {
@@ -293,7 +359,8 @@ function logRoutineMaintenance(data) {
 
     if (rowIndex === -1) throw new Error(`Vehicle ${data.rentalId} not found.`);
 
-    const fmtPrev = (v) => v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : (String(v || '').trim() || 'None');
+    const fmtPrev = (v) =>
+      v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v || '').trim() || 'None';
     const vanName = String(oldRow[0] || data.rentalId).trim();
     const maintChanges = [];
 
@@ -311,7 +378,8 @@ function logRoutineMaintenance(data) {
 
     if (data.type === 'oil') {
       maintChanges.push({ field: 'Last Oil Date', old: fmtPrev(oldRow[21]), new: String(data.date) });
-      if (data.miles) maintChanges.push({ field: 'Last Oil Miles', old: String(oldRow[22] || 'None'), new: String(data.miles) });
+      if (data.miles)
+        maintChanges.push({ field: 'Last Oil Miles', old: String(oldRow[22] || 'None'), new: String(data.miles) });
       sheet.getRange(rowIndex, 22).setValue(data.date);
       sheet.getRange(rowIndex, 23).setValue(data.miles || '');
       maybeUpdateOdo(data.miles);
@@ -341,7 +409,9 @@ function logRoutineMaintenance(data) {
 
     SpreadsheetApp.flush();
     logAudit('MAINTENANCE', 'Vehicle', data.rentalId, auditDetail, {
-      actor: actor, targetName: `${vanName} (${data.rentalId})`, changes: maintChanges
+      actor: actor,
+      targetName: `${vanName} (${data.rentalId})`,
+      changes: maintChanges
     });
     return { success: true };
   } catch (err) {
@@ -387,14 +457,20 @@ function decommissionVehicle(data) {
 
     if (!found) throw new Error(`Vehicle ${data.rentalId} not found in Vehicles sheet.`);
     SpreadsheetApp.flush();
-    logAudit('RETIRE_VEHICLE', 'Vehicle', data.rentalId, `${vanName} retired (${oldStatus} -> Decommissioned) | Reason: ${data.reason}`, {
-      actor: actor,
-      targetName: `${vanName} (${data.rentalId})`,
-      changes: [
-        { field: 'Status', old: oldStatus, new: 'Decommissioned' },
-        { field: 'Reason', old: '—', new: data.reason || '' }
-      ]
-    });
+    logAudit(
+      'RETIRE_VEHICLE',
+      'Vehicle',
+      data.rentalId,
+      `${vanName} retired (${oldStatus} -> Decommissioned) | Reason: ${data.reason}`,
+      {
+        actor: actor,
+        targetName: `${vanName} (${data.rentalId})`,
+        changes: [
+          { field: 'Status', old: oldStatus, new: 'Decommissioned' },
+          { field: 'Reason', old: '—', new: data.reason || '' }
+        ]
+      }
+    );
     if (typeof notifyFleetEvent === 'function') notifyFleetEvent('RETIRED', data);
 
     return { success: true };
@@ -448,7 +524,8 @@ function updateVehicleDetails(formData) {
     checkChange(formData.vin, oldData[4], 'VIN');
     checkChange(formData.licensePlate, oldData[5], 'Plate');
 
-    let oldExp = oldData[6] instanceof Date ? Utilities.formatDate(oldData[6], tz, 'yyyy-MM-dd') : String(oldData[6] || '').trim();
+    let oldExp =
+      oldData[6] instanceof Date ? Utilities.formatDate(oldData[6], tz, 'yyyy-MM-dd') : String(oldData[6] || '').trim();
     checkChange(formData.plateExpDate, oldExp, 'Plate Exp');
 
     checkChange(formData.samsaraSerial, oldData[7], 'Samsara');
@@ -458,10 +535,16 @@ function updateVehicleDetails(formData) {
     checkChange(formData.type, oldData[20], 'Type');
     checkChange(formData.powertrain, oldData[25], 'Powertrain');
     checkChange(formData.ownershipType, oldData[26], 'Ownership');
-    let oldContractEnd = oldData[27] instanceof Date ? Utilities.formatDate(oldData[27], tz, 'yyyy-MM-dd') : String(oldData[27] || '').trim();
+    let oldContractEnd =
+      oldData[27] instanceof Date
+        ? Utilities.formatDate(oldData[27], tz, 'yyyy-MM-dd')
+        : String(oldData[27] || '').trim();
     checkChange(formData.contractEndDate, oldContractEnd, 'Contract End');
     checkChange(formData.odometer, oldData[28], 'Odometer');
-    let oldUtilBase = oldData[32] instanceof Date ? Utilities.formatDate(oldData[32], tz, 'yyyy-MM-dd') : String(oldData[32] || '').trim();
+    let oldUtilBase =
+      oldData[32] instanceof Date
+        ? Utilities.formatDate(oldData[32], tz, 'yyyy-MM-dd')
+        : String(oldData[32] || '').trim();
     checkChange(formData.utilBaselineDate, oldUtilBase, 'Util Baseline Date');
 
     if (formData.vanName !== undefined) sheet.getRange(rowIndex, 1).setValue(formData.vanName);
@@ -486,7 +569,8 @@ function updateVehicleDetails(formData) {
     if (formData.utilBaselineDate !== undefined) sheet.getRange(rowIndex, 33).setValue(formData.utilBaselineDate);
 
     const targetVanName = String(formData.vanName || oldData[0] || formData.rentalId).trim();
-    const detailString = changes.length > 0 ? `${targetVanName} — ${changes.join(' | ')}` : `${targetVanName} — No fields changed`;
+    const detailString =
+      changes.length > 0 ? `${targetVanName} — ${changes.join(' | ')}` : `${targetVanName} — No fields changed`;
     logAudit('EDIT_VEHICLE', 'Vehicle', formData.rentalId, detailString, {
       actor: actor,
       targetName: `${targetVanName} (${formData.rentalId})`,
@@ -553,14 +637,20 @@ function unretireVehicle(data) {
     if (!found) throw new Error(`Vehicle ${data.rentalId} not found in Vehicles sheet.`);
     SpreadsheetApp.flush();
     const reactivatedName = data.vanName || data.rentalId;
-    logAudit('UNRETIRE_VEHICLE', 'Vehicle', data.rentalId, `${reactivatedName} returned to service | Reason: ${data.reason}`, {
-      actor: actor,
-      targetName: `${reactivatedName} (${data.rentalId})`,
-      changes: [
-        { field: 'Status', old: 'Decommissioned', new: 'Warehouse (Ready)' },
-        { field: 'Reason', old: '—', new: data.reason || '' }
-      ]
-    });
+    logAudit(
+      'UNRETIRE_VEHICLE',
+      'Vehicle',
+      data.rentalId,
+      `${reactivatedName} returned to service | Reason: ${data.reason}`,
+      {
+        actor: actor,
+        targetName: `${reactivatedName} (${data.rentalId})`,
+        changes: [
+          { field: 'Status', old: 'Decommissioned', new: 'Warehouse (Ready)' },
+          { field: 'Reason', old: '—', new: data.reason || '' }
+        ]
+      }
+    );
     if (typeof notifyFleetEvent === 'function') notifyFleetEvent('REACTIVATED', data);
     return { success: true };
   } catch (err) {
@@ -587,13 +677,15 @@ function processEditTech(data) {
     const user = Session.getActiveUser().getEmail() || 'local-user';
     const actor = data.loggedBy || user;
     const driverName = String(data.name || data.origName || '').trim() || 'Unnamed Tech';
-    const isNewTech = (row === -1);
+    const isNewTech = row === -1;
     let changes = [];
     let structuredChanges = [];
 
     if (isNewTech) {
       row = sheet.getLastRow() + 1;
-      changes.push(`Created profile for ${driverName} (${data.shift || 'First Shift'}, ${data.employmentType || 'Full-Time'})`);
+      changes.push(
+        `Created profile for ${driverName} (${data.shift || 'First Shift'}, ${data.employmentType || 'Full-Time'})`
+      );
       structuredChanges.push(
         { field: 'Driver', old: 'New Hire', new: driverName },
         { field: 'Shift', old: '—', new: data.shift || 'First Shift' },
@@ -621,10 +713,20 @@ function processEditTech(data) {
       checkChange(data.phone, oldData[1], 'Phone');
       checkChange(data.shift, oldData[2], 'Shift');
 
-      let oldStart = oldData[3] instanceof Date ? Utilities.formatDate(oldData[3], Session.getScriptTimeZone(), 'HH:mm') : String(oldData[3] || '').replace(/'/g, '').trim();
+      let oldStart =
+        oldData[3] instanceof Date
+          ? Utilities.formatDate(oldData[3], Session.getScriptTimeZone(), 'HH:mm')
+          : String(oldData[3] || '')
+              .replace(/'/g, '')
+              .trim();
       checkChange(data.start, oldStart, 'Start Time');
 
-      let oldEnd = oldData[4] instanceof Date ? Utilities.formatDate(oldData[4], Session.getScriptTimeZone(), 'HH:mm') : String(oldData[4] || '').replace(/'/g, '').trim();
+      let oldEnd =
+        oldData[4] instanceof Date
+          ? Utilities.formatDate(oldData[4], Session.getScriptTimeZone(), 'HH:mm')
+          : String(oldData[4] || '')
+              .replace(/'/g, '')
+              .trim();
       checkChange(data.end, oldEnd, 'End Time');
 
       checkChange(data.workDays, oldData[5], 'Work Days');
@@ -646,8 +748,8 @@ function processEditTech(data) {
     sheet.getRange(row, 1).setValue(data.name);
     sheet.getRange(row, 2).setValue(data.phone);
     sheet.getRange(row, 3).setValue(data.shift);
-    sheet.getRange(row, 4).setValue(data.start ? "'" + data.start : "");
-    sheet.getRange(row, 5).setValue(data.end ? "'" + data.end : "");
+    sheet.getRange(row, 4).setValue(data.start ? "'" + data.start : '');
+    sheet.getRange(row, 5).setValue(data.end ? "'" + data.end : '');
     sheet.getRange(row, 6).setValue(data.workDays);
     sheet.getRange(row, 7).setValue(data.passedTest ? 'Yes' : 'No');
     sheet.getRange(row, 8).setValue(data.goFast ? 'Yes' : 'No');
@@ -663,7 +765,8 @@ function processEditTech(data) {
     sheet.getRange(row, 18).setValue(data.needsTraining ? 'Yes' : 'No');
     sheet.getRange(row, 20).setValue(data.employmentType || 'Full-Time');
 
-    const detailString = changes.length > 0 ? `${driverName} — ${changes.join(' | ')}` : `${driverName} — No fields changed`;
+    const detailString =
+      changes.length > 0 ? `${driverName} — ${changes.join(' | ')}` : `${driverName} — No fields changed`;
     logAudit(isNewTech ? 'CREATE_TECH' : 'EDIT_TECH', 'Tech Profile', driverName, detailString, {
       actor: actor,
       targetName: driverName,
@@ -671,7 +774,9 @@ function processEditTech(data) {
     });
 
     return { success: true };
-  } catch (err) { throw new Error('Tech update failed: ' + err.message); }
+  } catch (err) {
+    throw new Error('Tech update failed: ' + err.message);
+  }
 }
 
 function saveStagedTechs(payload) {
@@ -688,14 +793,16 @@ function saveStagedTechs(payload) {
       const raw = String(tData[i][18] || '').trim();
       let existing = null;
       if (raw && raw.startsWith('{')) {
-        try { existing = JSON.parse(raw); } catch (e) {}
+        try {
+          existing = JSON.parse(raw);
+        } catch (e) {}
       }
 
       if (payload.techs.includes(name)) {
         const stageData = {
           shift: shiftName,
-          status: (existing && existing.status) ? existing.status : 'Active',
-          zone: (existing && existing.zone) ? existing.zone : ''
+          status: existing && existing.status ? existing.status : 'Active',
+          zone: existing && existing.zone ? existing.zone : ''
         };
         sheet.getRange(i + 1, 19).setValue(JSON.stringify(stageData));
       } else if (raw) {
@@ -723,13 +830,17 @@ function updateTechStageAction(payload) {
         row = i + 1;
         let raw = String(tData[i][18] || '').trim();
         if (raw && raw.startsWith('{')) {
-          try { currentJson = JSON.parse(raw); } catch (e) { currentJson = { status: 'Active', shift: '', zone: '' }; }
+          try {
+            currentJson = JSON.parse(raw);
+          } catch (e) {
+            currentJson = { status: 'Active', shift: '', zone: '' };
+          }
         }
         break;
       }
     }
 
-    if (row === -1) throw new Error("Tech not found");
+    if (row === -1) throw new Error('Tech not found');
 
     if (payload.action === 'remove') {
       sheet.getRange(row, 19).clearContent();
@@ -764,7 +875,7 @@ function updateTechStageAction(payload) {
     bumpStateVersion_();
     return { success: true };
   } catch (err) {
-    throw new Error("Update action failed: " + err.message);
+    throw new Error('Update action failed: ' + err.message);
   }
 }
 
@@ -784,9 +895,7 @@ function logTechAttendance(payload) {
   const timeStr = Utilities.formatDate(now, tz, 'HH:mm:ss');
   const user = Session.getActiveUser().getEmail() || 'local-user';
 
-  aSheet.appendRow([
-    dateStr, timeStr, payload.techName, payload.shift, payload.status, payload.notes, user
-  ]);
+  aSheet.appendRow([dateStr, timeStr, payload.techName, payload.shift, payload.status, payload.notes, user]);
 }
 
 function clearStagedTechs() {
@@ -820,16 +929,24 @@ function processRestrictionAction(payload) {
     if (!rSheet) {
       rSheet = ss.insertSheet('Restriction_Log');
       rSheet.appendRow([
-        'Restriction ID', 'Tech Name', 'Status',
-        'Date Restricted', 'Reason', 'Restricted By',
-        'Date Lifted', 'Lift Note', 'Lifted By'
+        'Restriction ID',
+        'Tech Name',
+        'Status',
+        'Date Restricted',
+        'Reason',
+        'Restricted By',
+        'Date Lifted',
+        'Lift Note',
+        'Lifted By'
       ]);
       rSheet.getRange('A1:I1').setFontWeight('bold');
     }
 
     const tData = tSheet.getDataRange().getValues();
     let tRow = -1;
-    const targetName = String(payload.techName || '').trim().toLowerCase();
+    const targetName = String(payload.techName || '')
+      .trim()
+      .toLowerCase();
     for (let i = 1; i < tData.length; i++) {
       if (String(tData[i][0]).trim().toLowerCase() === targetName) {
         tRow = i + 1;
@@ -843,20 +960,29 @@ function processRestrictionAction(payload) {
       rSheet.appendRow([rstId, payload.techName, 'Active', now, payload.reason || '', user, '', '', '']);
       tSheet.getRange(tRow, 9).setValue('Yes');
       const rstActor = payload.loggedBy || user;
-      logAudit('RESTRICT_TECH', 'Tech Profile', payload.techName, `${payload.techName} restricted (${rstId}) | Reason: ${payload.reason}`, {
-        actor: rstActor, targetName: payload.techName,
-        changes: [
-          { field: 'Driving Restriction', old: 'Unrestricted', new: 'Restricted (Co-Driver Only)' },
-          { field: 'Reason', old: '—', new: payload.reason || '' }
-        ]
-      });
+      logAudit(
+        'RESTRICT_TECH',
+        'Tech Profile',
+        payload.techName,
+        `${payload.techName} restricted (${rstId}) | Reason: ${payload.reason}`,
+        {
+          actor: rstActor,
+          targetName: payload.techName,
+          changes: [
+            { field: 'Driving Restriction', old: 'Unrestricted', new: 'Restricted (Co-Driver Only)' },
+            { field: 'Reason', old: '—', new: payload.reason || '' }
+          ]
+        }
+      );
       return { success: true, id: rstId };
     } else if (payload.action === 'lift') {
       const rData = rSheet.getDataRange().getValues();
       let liftedAny = false;
       for (let j = rData.length - 1; j >= 1; j--) {
-        if (String(rData[j][1]).trim().toLowerCase() === targetName &&
-            String(rData[j][2]).trim().toLowerCase() === 'active') {
+        if (
+          String(rData[j][1]).trim().toLowerCase() === targetName &&
+          String(rData[j][2]).trim().toLowerCase() === 'active'
+        ) {
           rSheet.getRange(j + 1, 3).setValue('Lifted');
           rSheet.getRange(j + 1, 7).setValue(now);
           rSheet.getRange(j + 1, 8).setValue(payload.liftNote || '');
@@ -867,20 +993,33 @@ function processRestrictionAction(payload) {
       if (!liftedAny) {
         const rstId = 'RST-' + Utilities.getUuid().substring(0, 6).toUpperCase();
         rSheet.appendRow([
-          rstId, payload.techName, 'Lifted',
-          '', '(Legacy restriction prior to Restriction_Log)', '',
-          now, payload.liftNote || '', user
+          rstId,
+          payload.techName,
+          'Lifted',
+          '',
+          '(Legacy restriction prior to Restriction_Log)',
+          '',
+          now,
+          payload.liftNote || '',
+          user
         ]);
       }
       tSheet.getRange(tRow, 9).setValue('No');
       const liftActor = payload.loggedBy || user;
-      logAudit('LIFT_RESTRICTION', 'Tech Profile', payload.techName, `${payload.techName} restriction lifted | Note: ${payload.liftNote}`, {
-        actor: liftActor, targetName: payload.techName,
-        changes: [
-          { field: 'Driving Restriction', old: 'Restricted', new: 'Lifted (Unrestricted)' },
-          { field: 'Resolution Note', old: '—', new: payload.liftNote || '' }
-        ]
-      });
+      logAudit(
+        'LIFT_RESTRICTION',
+        'Tech Profile',
+        payload.techName,
+        `${payload.techName} restriction lifted | Note: ${payload.liftNote}`,
+        {
+          actor: liftActor,
+          targetName: payload.techName,
+          changes: [
+            { field: 'Driving Restriction', old: 'Restricted', new: 'Lifted (Unrestricted)' },
+            { field: 'Resolution Note', old: '—', new: payload.liftNote || '' }
+          ]
+        }
+      );
       return { success: true };
     }
 
@@ -920,7 +1059,8 @@ function appendServiceProgressNote(data) {
     if (!found) throw new Error('Service ticket not found.');
     SpreadsheetApp.flush();
     logAudit('SERVICE_NOTE', 'Incident', data.incidentId, `Progress note added: ${noteText}`, {
-      actor: actor, targetName: data.incidentId,
+      actor: actor,
+      targetName: data.incidentId,
       changes: [{ field: 'Progress Note', old: '—', new: noteText }]
     });
     return { success: true };
@@ -936,9 +1076,18 @@ function logAccidentReport(data) {
     if (!accSheet) {
       accSheet = ss.insertSheet('Accidents_Log');
       accSheet.appendRow([
-        'Accident ID', 'Date Reported', 'Vehicle Name', 'Rental ID', 'Driver',
-        'Report Filed', 'Report Number', 'Damage Location', 'Description',
-        'Service Ticket ID', 'Logged By', 'Created Timestamp'
+        'Accident ID',
+        'Date Reported',
+        'Vehicle Name',
+        'Rental ID',
+        'Driver',
+        'Report Filed',
+        'Report Number',
+        'Damage Location',
+        'Description',
+        'Service Ticket ID',
+        'Logged By',
+        'Created Timestamp'
       ]);
     }
 
@@ -965,21 +1114,41 @@ function logAccidentReport(data) {
     }
 
     accSheet.appendRow([
-      accidentId, now, data.cleanName || '', data.rentalId || '', data.driver || '',
-      data.reportFiled || 'No', data.reportNumber || '', data.damageLocation || '',
-      data.description || '', linkedTicketId, actor, now
+      accidentId,
+      now,
+      data.cleanName || '',
+      data.rentalId || '',
+      data.driver || '',
+      data.reportFiled || 'No',
+      data.reportNumber || '',
+      data.damageLocation || '',
+      data.description || '',
+      linkedTicketId,
+      actor,
+      now
     ]);
 
     SpreadsheetApp.flush();
     const accVanLabel = data.cleanName ? `${data.cleanName} (${data.rentalId})` : data.rentalId;
-    logAudit('ACCIDENT_LOGGED', 'Accident', accidentId, `${accVanLabel} | Driver: ${data.driver || 'Unknown'} | Damage: ${data.damageLocation || '—'} | Report: ${data.reportFiled} ${data.reportNumber || ''}`, {
-      actor: actor, targetName: `${accVanLabel} — ${data.driver || 'Unknown'}`,
-      changes: [
-        { field: 'Driver', old: '—', new: data.driver || 'Unknown' },
-        { field: 'Damage', old: '—', new: data.damageLocation || '—' },
-        { field: 'Report Filed', old: '—', new: `${data.reportFiled || 'No'}${data.reportNumber ? ' #' + data.reportNumber : ''}` }
-      ]
-    });
+    logAudit(
+      'ACCIDENT_LOGGED',
+      'Accident',
+      accidentId,
+      `${accVanLabel} | Driver: ${data.driver || 'Unknown'} | Damage: ${data.damageLocation || '—'} | Report: ${data.reportFiled} ${data.reportNumber || ''}`,
+      {
+        actor: actor,
+        targetName: `${accVanLabel} — ${data.driver || 'Unknown'}`,
+        changes: [
+          { field: 'Driver', old: '—', new: data.driver || 'Unknown' },
+          { field: 'Damage', old: '—', new: data.damageLocation || '—' },
+          {
+            field: 'Report Filed',
+            old: '—',
+            new: `${data.reportFiled || 'No'}${data.reportNumber ? ' #' + data.reportNumber : ''}`
+          }
+        ]
+      }
+    );
     if (typeof notifyAccidentEvent === 'function') {
       notifyAccidentEvent(data, accidentId, linkedTicketId);
     }
@@ -1002,7 +1171,9 @@ function deactivateTech(payload) {
     const user = Session.getActiveUser().getEmail() || 'local-user';
     const actor = payload.loggedBy || user;
 
-    const target = String(payload.techName || '').trim().toLowerCase();
+    const target = String(payload.techName || '')
+      .trim()
+      .toLowerCase();
     let row = -1;
     for (let i = 1; i < tData.length; i++) {
       if (String(tData[i][0]).trim().toLowerCase() === target) {
@@ -1023,20 +1194,26 @@ function deactivateTech(payload) {
     SpreadsheetApp.flush();
     const prevStatus = String(tData[row - 1][9] || 'Available').trim();
     const prevHr = String(tData[row - 1][11] || 'Active').trim();
-    logAudit('DEACTIVATE_TECH', 'Tech Profile', payload.techName, `${payload.techName} deactivated | Reason: ${payload.reason || 'N/A'}`, {
-      actor: actor, targetName: payload.techName,
-      changes: [
-        { field: 'Status', old: prevStatus, new: 'Inactive' },
-        { field: 'HR Status', old: prevHr, new: payload.hrStatus || 'Terminated' },
-        { field: 'Reason', old: '—', new: payload.reason || 'Removed from roster' }
-      ]
-    });
+    logAudit(
+      'DEACTIVATE_TECH',
+      'Tech Profile',
+      payload.techName,
+      `${payload.techName} deactivated | Reason: ${payload.reason || 'N/A'}`,
+      {
+        actor: actor,
+        targetName: payload.techName,
+        changes: [
+          { field: 'Status', old: prevStatus, new: 'Inactive' },
+          { field: 'HR Status', old: prevHr, new: payload.hrStatus || 'Terminated' },
+          { field: 'Reason', old: '—', new: payload.reason || 'Removed from roster' }
+        ]
+      }
+    );
     return { success: true };
   } catch (err) {
     throw new Error('Deactivate tech failed: ' + err.message);
   }
 }
-
 
 /**
  * Sets or clears a vehicle's Utilization Baseline Date (Vehicles Col AG / 33)
@@ -1060,11 +1237,19 @@ function resetVehicleUtilBaseline(data) {
     let oldBase = 'None';
 
     for (let i = 1; i < vData.length; i++) {
-      if (String(vData[i][1]).trim().toLowerCase() === String(data.rentalId || '').trim().toLowerCase()) {
+      if (
+        String(vData[i][1]).trim().toLowerCase() ===
+        String(data.rentalId || '')
+          .trim()
+          .toLowerCase()
+      ) {
         rowIndex = i + 1;
         vanName = String(vData[i][0] || data.rentalId).trim();
         const rawOld = vData[i][32];
-        oldBase = rawOld instanceof Date ? Utilities.formatDate(rawOld, tz, 'yyyy-MM-dd') : (String(rawOld || '').trim() || 'None');
+        oldBase =
+          rawOld instanceof Date
+            ? Utilities.formatDate(rawOld, tz, 'yyyy-MM-dd')
+            : String(rawOld || '').trim() || 'None';
         break;
       }
     }
@@ -1072,7 +1257,7 @@ function resetVehicleUtilBaseline(data) {
 
     const newBase = data.clear
       ? ''
-      : (String(data.baselineDate || '').trim() || Utilities.formatDate(now, tz, 'yyyy-MM-dd'));
+      : String(data.baselineDate || '').trim() || Utilities.formatDate(now, tz, 'yyyy-MM-dd');
 
     sheet.getRange(rowIndex, 33).setValue(newBase);
     sheet.getRange(rowIndex, 17).setValue(actor);
@@ -1080,11 +1265,17 @@ function resetVehicleUtilBaseline(data) {
     SpreadsheetApp.flush();
 
     const dispNew = newBase || 'Cleared';
-    logAudit('UTIL_BASELINE', 'Vehicle', data.rentalId, `${vanName} — Util Baseline Date: '${oldBase}' -> '${dispNew}'`, {
-      actor: actor,
-      targetName: `${vanName} (${data.rentalId})`,
-      changes: [{ field: 'Util Baseline Date', old: oldBase, new: dispNew }]
-    });
+    logAudit(
+      'UTIL_BASELINE',
+      'Vehicle',
+      data.rentalId,
+      `${vanName} — Util Baseline Date: '${oldBase}' -> '${dispNew}'`,
+      {
+        actor: actor,
+        targetName: `${vanName} (${data.rentalId})`,
+        changes: [{ field: 'Util Baseline Date', old: oldBase, new: dispNew }]
+      }
+    );
 
     return { success: true, baselineDate: newBase };
   } catch (err) {
@@ -1095,11 +1286,23 @@ function resetVehicleUtilBaseline(data) {
 /* istanbul ignore next */
 if (typeof module !== 'undefined') {
   module.exports = {
-    processCheckInVehicle, logNewServiceNeed, closeServiceIssue,
-    processAddVehicle, logRoutineMaintenance, decommissionVehicle,
-    updateVehicleDetails, unretireVehicle, processEditTech,
-    saveStagedTechs, updateTechStageAction, logTechAttendance,
-    clearStagedTechs, processRestrictionAction, appendServiceProgressNote,
-    logAccidentReport, deactivateTech
+    processCheckInVehicle,
+    logNewServiceNeed,
+    closeServiceIssue,
+    processAddVehicle,
+    logRoutineMaintenance,
+    decommissionVehicle,
+    updateVehicleDetails,
+    unretireVehicle,
+    processEditTech,
+    saveStagedTechs,
+    updateTechStageAction,
+    logTechAttendance,
+    clearStagedTechs,
+    processRestrictionAction,
+    appendServiceProgressNote,
+    logAccidentReport,
+    deactivateTech,
+    resetVehicleUtilBaseline
   };
 }

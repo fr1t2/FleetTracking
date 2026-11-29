@@ -40,33 +40,313 @@ describe('AnalyticsManager.gs Integration Tests', () => {
         ['PM_Warn_Lead_Days', '7']
       ],
       Vehicles: [
-        ['Name','Rental ID','Agency','Model','VIN','Plate','Exp','Sam','Link','Status','Pickup','Svc','Zone','Driver','LastSvc','Notes','By','Upd','Addons','Coast','Type','Oil','OilMi','Tires','RetNotes','Powertrain','Ownership','ContractEnd','Odometer','LastTireRot','LastCleaned','CleanedBy'],
+        [
+          'Name',
+          'Rental ID',
+          'Agency',
+          'Model',
+          'VIN',
+          'Plate',
+          'Exp',
+          'Sam',
+          'Link',
+          'Status',
+          'Pickup',
+          'Svc',
+          'Zone',
+          'Driver',
+          'LastSvc',
+          'Notes',
+          'By',
+          'Upd',
+          'Addons',
+          'Coast',
+          'Type',
+          'Oil',
+          'OilMi',
+          'Tires',
+          'RetNotes',
+          'Powertrain',
+          'Ownership',
+          'ContractEnd',
+          'Odometer',
+          'LastTireRot',
+          'LastCleaned',
+          'CleanedBy'
+        ],
         // 1. ICE Rental: overdue oil (100d ago), expiring plate (10d), low util -> Idle Rental + Lemon (3 tickets in 90d)
-        ['Van ICE-1', 'EP001', 'Enterprise', 'Transit', 'V1', 'P1', isoDaysFromNow(10), 'S1', '', 'Warehouse (Ready)', '', '', '—', '—', '', '', '', '', '', 'Yes', 'Van', isoDaysFromNow(-100), '45000', isoDaysFromNow(-200), '', 'ICE', 'Rental', isoDaysFromNow(15), '50000', isoDaysFromNow(-20), isoDaysFromNow(-5), 'Alex'],
+        [
+          'Van ICE-1',
+          'EP001',
+          'Enterprise',
+          'Transit',
+          'V1',
+          'P1',
+          isoDaysFromNow(10),
+          'S1',
+          '',
+          'Warehouse (Ready)',
+          '',
+          '',
+          '—',
+          '—',
+          '',
+          '',
+          '',
+          '',
+          '',
+          'Yes',
+          'Van',
+          isoDaysFromNow(-100),
+          '45000',
+          isoDaysFromNow(-200),
+          '',
+          'ICE',
+          'Rental',
+          isoDaysFromNow(15),
+          '50000',
+          isoDaysFromNow(-20),
+          isoDaysFromNow(-5),
+          'Alex'
+        ],
         // 2. EV Leased: oil N/A, tire rot due soon (56d ago on 60d EV interval), clean OK, dispatched
-        ['Van EV-2', 'EP002', 'Penske', 'BrightDrop', 'V2', 'P2', isoDaysFromNow(120), 'S2', '', 'Dispatched', '', '', 'Zone 1A', 'Alex', '', '', '', '', '', 'No', 'EV', '', '', '', '', 'EV', 'Leased', isoDaysFromNow(180), '14000', isoDaysFromNow(-56), isoDaysFromNow(-3), 'Jordan'],
+        [
+          'Van EV-2',
+          'EP002',
+          'Penske',
+          'BrightDrop',
+          'V2',
+          'P2',
+          isoDaysFromNow(120),
+          'S2',
+          '',
+          'Dispatched',
+          '',
+          '',
+          'Zone 1A',
+          'Alex',
+          '',
+          '',
+          '',
+          '',
+          '',
+          'No',
+          'EV',
+          '',
+          '',
+          '',
+          '',
+          'EV',
+          'Leased',
+          isoDaysFromNow(180),
+          '14000',
+          isoDaysFromNow(-56),
+          isoDaysFromNow(-3),
+          'Jordan'
+        ],
         // 3. Owned OOS van: PM not logged
-        ['Van OOS-3', 'EP003', 'Penske', 'Sprinter', 'V3', 'P3', '', '', '', 'Out of Service', '', '', '—', '—', '', '', '', '', '', 'No', 'Van', '', '', '', '', 'ICE', 'Owned', '', '', '', '', ''],
+        [
+          'Van OOS-3',
+          'EP003',
+          'Penske',
+          'Sprinter',
+          'V3',
+          'P3',
+          '',
+          '',
+          '',
+          'Out of Service',
+          '',
+          '',
+          '—',
+          '—',
+          '',
+          '',
+          '',
+          '',
+          '',
+          'No',
+          'Van',
+          '',
+          '',
+          '',
+          '',
+          'ICE',
+          'Owned',
+          '',
+          '',
+          '',
+          '',
+          ''
+        ],
         // 4. Retired van (excluded by default, included when includeRetired: true)
-        ['Van RET-4', 'EP004', 'Enterprise', 'Transit', 'V4', 'P4', '', '', '', 'Decommissioned', '', '', '—', '—', '', '', '', '', '', 'No', 'Van', '', '', '', '', 'ICE', 'Rental', '', '', '', '', ''],
+        [
+          'Van RET-4',
+          'EP004',
+          'Enterprise',
+          'Transit',
+          'V4',
+          'P4',
+          '',
+          '',
+          '',
+          'Decommissioned',
+          '',
+          '',
+          '—',
+          '—',
+          '',
+          '',
+          '',
+          '',
+          '',
+          'No',
+          'Van',
+          '',
+          '',
+          '',
+          '',
+          'ICE',
+          'Rental',
+          '',
+          '',
+          '',
+          '',
+          ''
+        ],
         ['', ''] // skipped blank
       ],
       Deployments: [
-        ['ID','Date','Shift','Van','Rental ID','Tech','Zone','Goals','Batt','Status','Out','In'],
+        ['ID', 'Date', 'Shift', 'Van', 'Rental ID', 'Tech', 'Zone', 'Goals', 'Batt', 'Status', 'Out', 'In'],
         ['DEP-1', d5, 'First Shift', 'Van EV-2', 'EP002', 'Alex', 'Zone 1A', 'Swap', 20, 'Completed', d5, d5End],
         ['DEP-2', d2, 'First Shift', 'Van EV-2', 'EP002', 'Alex', 'Zone 1A', 'Swap', 15, 'Dispatched', d2, ''],
-        ['DEP-3', isoDaysFromNow(-3), 'Second Shift', 'Van ICE-1', 'EP001', 'Jordan', 'Zone 2', 'Swap', 10, 'Completed', '', ''],
+        [
+          'DEP-3',
+          isoDaysFromNow(-3),
+          'Second Shift',
+          'Van ICE-1',
+          'EP001',
+          'Jordan',
+          'Zone 2',
+          'Swap',
+          10,
+          'Completed',
+          '',
+          ''
+        ],
         ['DEP-OLD', d40, 'First Shift', 'Van ICE-1', 'EP001', 'Jordan', 'Zone 2', 'Swap', 5, 'Completed', d40, d40],
         ['DEP-GHOST', d5, 'First Shift', 'Ghost', 'EP999', 'Jordan', 'Zone 2', 'Swap', 5, 'Completed', d5, d5End],
         [''] // skipped
       ],
       Incidents_Service: [
-        ['ID','Date','Van','Rental ID','Cat','Desc','OOS','Impact','Res','DateRes','ResBy','By','TS','Sev','Weight','Notes'],
-        ['INC-1', d10, 'Van ICE-1', 'EP001', 'Brakes', 'Pads', 'NO', 'Brakes', 'Done', d7, 'owner@example.com', 'owner@example.com', d10, 'Minor', 10, ''],
-        ['INC-2', d5, 'Van ICE-1', 'EP001', 'Tires', 'Flat', 'NO', 'Flat', 'Done', d2, 'owner@example.com', 'owner@example.com', d5, 'Minor', 15, ''],
-        ['INC-3', d2, 'Van ICE-1', 'EP001', 'Body', 'Mirror', 'NO', 'Mirror', '', '', '', 'owner@example.com', d2, 'Minor', 'bad', ''],
-        ['INC-4', d5, 'Van OOS-3', 'EP003', 'Engine', 'Dead', 'YES', 'Engine', '', '', '', 'owner@example.com', d5, 'OOS', 100, ''],
-        ['INC-GHOST', d5, 'Ghost', 'EP999', 'Body', 'Dent', 'NO', 'Dent', '', '', '', 'owner@example.com', d5, 'Minor', 10, ''],
+        [
+          'ID',
+          'Date',
+          'Van',
+          'Rental ID',
+          'Cat',
+          'Desc',
+          'OOS',
+          'Impact',
+          'Res',
+          'DateRes',
+          'ResBy',
+          'By',
+          'TS',
+          'Sev',
+          'Weight',
+          'Notes'
+        ],
+        [
+          'INC-1',
+          d10,
+          'Van ICE-1',
+          'EP001',
+          'Brakes',
+          'Pads',
+          'NO',
+          'Brakes',
+          'Done',
+          d7,
+          'owner@example.com',
+          'owner@example.com',
+          d10,
+          'Minor',
+          10,
+          ''
+        ],
+        [
+          'INC-2',
+          d5,
+          'Van ICE-1',
+          'EP001',
+          'Tires',
+          'Flat',
+          'NO',
+          'Flat',
+          'Done',
+          d2,
+          'owner@example.com',
+          'owner@example.com',
+          d5,
+          'Minor',
+          15,
+          ''
+        ],
+        [
+          'INC-3',
+          d2,
+          'Van ICE-1',
+          'EP001',
+          'Body',
+          'Mirror',
+          'NO',
+          'Mirror',
+          '',
+          '',
+          '',
+          'owner@example.com',
+          d2,
+          'Minor',
+          'bad',
+          ''
+        ],
+        [
+          'INC-4',
+          d5,
+          'Van OOS-3',
+          'EP003',
+          'Engine',
+          'Dead',
+          'YES',
+          'Engine',
+          '',
+          '',
+          '',
+          'owner@example.com',
+          d5,
+          'OOS',
+          100,
+          ''
+        ],
+        [
+          'INC-GHOST',
+          d5,
+          'Ghost',
+          'EP999',
+          'Body',
+          'Dent',
+          'NO',
+          'Dent',
+          '',
+          '',
+          '',
+          'owner@example.com',
+          d5,
+          'Minor',
+          10,
+          ''
+        ],
         ['']
       ]
     };
@@ -96,9 +376,9 @@ describe('AnalyticsManager.gs Integration Tests', () => {
     expect(res.marketId).toBe('DEN-01');
     expect(res.vehicles).toHaveLength(3); // Retired van excluded
 
-    const ice1 = res.vehicles.find(v => v.rentalId === 'EP001');
-    const ev2 = res.vehicles.find(v => v.rentalId === 'EP002');
-    const oos3 = res.vehicles.find(v => v.rentalId === 'EP003');
+    const ice1 = res.vehicles.find((v) => v.rentalId === 'EP001');
+    const ev2 = res.vehicles.find((v) => v.rentalId === 'EP002');
+    const oos3 = res.vehicles.find((v) => v.rentalId === 'EP003');
 
     // ICE-1 checks
     expect(ice1.pm.oil.status).toBe('Overdue');
@@ -155,7 +435,9 @@ describe('AnalyticsManager.gs Integration Tests', () => {
     expect(emptyRes.summary.avgMttrDays).toBeNull();
 
     // Error handling
-    SpreadsheetApp.getActiveSpreadsheet.mockImplementationOnce(() => { throw new Error('Analytics DB down'); });
+    SpreadsheetApp.getActiveSpreadsheet.mockImplementationOnce(() => {
+      throw new Error('Analytics DB down');
+    });
     expect(() => analytics.getMarketFleetMetrics()).toThrow(/Failed to compute fleet metrics/);
   });
 
@@ -163,9 +445,23 @@ describe('AnalyticsManager.gs Integration Tests', () => {
     const base = createAnalyticsSheets();
     const d5 = dateDaysFromNow(-5, 8);
     const d5End = dateDaysFromNow(-5, 16);
-    base.Deployments.push(
-      ['DEP-CO', d5, 'First Shift', 'Van ICE-1', 'EP001', 'Jordan', 'Zone 1B', 'Swap', 12, 'Completed', d5, d5End, 'owner@example.com', d5, 'Alex']
-    );
+    base.Deployments.push([
+      'DEP-CO',
+      d5,
+      'First Shift',
+      'Van ICE-1',
+      'EP001',
+      'Jordan',
+      'Zone 1B',
+      'Swap',
+      12,
+      'Completed',
+      d5,
+      d5End,
+      'owner@example.com',
+      d5,
+      'Alex'
+    ]);
     base.Accidents_Log = [
       ['ID', 'Date', 'Van', 'Rental ID', 'Driver', 'Filed', 'Num', 'Loc', 'Desc'],
       ['ACC-1', d5, 'Van EV-2', 'EP002', 'Alex', 'Yes', 'PD-10', 'Bumper', 'Backed into cone'],
@@ -180,7 +476,17 @@ describe('AnalyticsManager.gs Integration Tests', () => {
       ['', '', '']
     ];
     base.Restriction_Log = [
-      ['ID', 'Tech Name', 'Status', 'Date Restricted', 'Reason', 'Restricted By', 'Date Lifted', 'Lift Note', 'Lifted By'],
+      [
+        'ID',
+        'Tech Name',
+        'Status',
+        'Date Restricted',
+        'Reason',
+        'Restricted By',
+        'Date Lifted',
+        'Lift Note',
+        'Lifted By'
+      ],
       ['RST-1', 'Alex', 'Lifted', d5, 'Speeding', 'owner@example.com', d5, 'Retrained', 'owner@example.com'],
       ['RST-2', 'Alex', 'Active', d5, 'Pending review', 'owner@example.com', '', '', ''],
       ['']
@@ -236,24 +542,28 @@ describe('AnalyticsManager.gs Integration Tests', () => {
     expect(slotMetrics.window.utilMode).toBe('shift_slots');
     expect(slotMetrics.window.targetShiftsPerDay).toBe(2);
     expect(slotMetrics.window.idleThresholdPct).toBe(25);
-    const evClamped = slotMetrics.vehicles.find(v => v.rentalId === 'EP002');
+    const evClamped = slotMetrics.vehicles.find((v) => v.rentalId === 'EP002');
     expect(evClamped.baselineApplied).toBe(true);
     expect(evClamped.effectiveDays).toBe(4); // -3..0 inclusive
-    expect(evClamped.shiftsCount).toBe(1);   // only the -2d shift counts (not -5d)
+    expect(evClamped.shiftsCount).toBe(1); // only the -2d shift counts (not -5d)
     expect(evClamped.utilizationPct).toBe(Math.round((1 / (4 * 2)) * 100));
 
     // 2. Raw bypass (respectBaselines: false) includes both shifts over full 10d window
     const rawMetrics = analytics.getMarketFleetMetrics({ windowDays: 10, utilMode: 'daily', respectBaselines: false });
-    const evRaw = rawMetrics.vehicles.find(v => v.rentalId === 'EP002');
+    const evRaw = rawMetrics.vehicles.find((v) => v.rentalId === 'EP002');
     expect(evRaw.baselineApplied).toBe(false);
     expect(evRaw.effectiveDays).toBe(10);
     expect(evRaw.shiftsCount).toBe(2);
     expect(evRaw.utilizationPct).toBe(20); // 2 active days / 10d
 
     // 3. Hours mode override
-    const hoursMetrics = analytics.getMarketFleetMetrics({ windowDays: 10, utilMode: 'hours', respectBaselines: false });
+    const hoursMetrics = analytics.getMarketFleetMetrics({
+      windowDays: 10,
+      utilMode: 'hours',
+      respectBaselines: false
+    });
     expect(hoursMetrics.window.utilMode).toBe('hours');
-    const evHours = hoursMetrics.vehicles.find(v => v.rentalId === 'EP002');
+    const evHours = hoursMetrics.vehicles.find((v) => v.rentalId === 'EP002');
     expect(evHours.utilizationPct).toBe(Math.round((evHours.totalHoursOut / (10 * 16)) * 100));
 
     // 4. Market-wide baseline floor clamps all vehicles
@@ -261,7 +571,7 @@ describe('AnalyticsManager.gs Integration Tests', () => {
     setupGasMocks(base);
     const mktBaseMetrics = analytics.getMarketFleetMetrics({ windowDays: 30, utilMode: 'daily' });
     expect(mktBaseMetrics.window.marketBaselineDate).toBe(isoDaysFromNow(-2));
-    const iceVan = mktBaseMetrics.vehicles.find(v => v.rentalId === 'EP001');
+    const iceVan = mktBaseMetrics.vehicles.find((v) => v.rentalId === 'EP001');
     expect(iceVan.baselineApplied).toBe(true);
     expect(iceVan.effectiveDays).toBe(3);
   });

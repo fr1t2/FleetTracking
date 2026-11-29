@@ -1,13 +1,7 @@
 {
   "version": "0.2",
   "language": "en",
-  "ignorePaths": [
-    "node_modules/**",
-    "coverage/**",
-    "package-lock.json",
-    "*.zip",
-    "cspell.json"
-  ],
+  "ignorePaths": ["node_modules/**", "coverage/**", "package-lock.json", "*.zip", "cspell.json"],
   "words": [
     "acc",
     "accidentsCount",
