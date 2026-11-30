@@ -479,10 +479,50 @@ function decommissionVehicle(data) {
   }
 }
 
+/**
+ * Reads `HQ_Locked_Fields` JSON array from `_Config` (written remotely by VEO Command HQ).
+ */
+function getHqLockedFields_(ss) {
+  const cSheet = ss.getSheetByName('_Config');
+  if (!cSheet || cSheet.getLastRow() < 2) return [];
+  const rows = cSheet.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0] || '').trim() === 'HQ_Locked_Fields') {
+      try {
+        const parsed = JSON.parse(String(rows[i][1] || '[]'));
+        return Array.isArray(parsed) ? parsed.map((x) => String(x || '').trim()).filter(Boolean) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+  }
+  return [];
+}
 function updateVehicleDetails(formData) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = ss.getSheetByName('Vehicles');
+    const lockedFields = getHqLockedFields_(ss);
+    if (lockedFields.length > 0 && formData && typeof formData === 'object') {
+      const fieldKeyMap = {
+        vanName: 'vanName',
+        agency: 'owner',
+        makeModel: 'makeModel',
+        vin: 'vin',
+        licensePlate: 'licensePlate',
+        plateExpDate: 'plateExpDate',
+        powertrain: 'powertrain',
+        ownershipType: 'ownershipType',
+        contractEndDate: 'contractEndDate',
+        odometer: 'odometer'
+      };
+      lockedFields.forEach((lockKey) => {
+        const formKey = fieldKeyMap[lockKey];
+        if (formKey && formData[formKey] !== undefined) {
+          delete formData[formKey];
+        }
+      });
+    }
     const data = sheet.getDataRange().getValues();
     let rowIndex = -1;
     let oldData = null;
@@ -1452,6 +1492,7 @@ function addTechRunningNote(payload) {
 /* istanbul ignore next */
 if (typeof module !== 'undefined') {
   module.exports = {
+    getHqLockedFields_,
     processCheckInVehicle,
     logNewServiceNeed,
     closeServiceIssue,

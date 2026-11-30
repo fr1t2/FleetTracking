@@ -105,5 +105,8 @@
         "no-undef": "error"
       }
     }
-  ]
+  ],
+  "globals": {
+    "getHqLockedFields_": "readonly"
+  }
 }

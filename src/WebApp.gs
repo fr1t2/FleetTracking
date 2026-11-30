@@ -168,7 +168,18 @@ function getDashboardState() {
       rosterRoles.push('Tech', 'OS', 'Pitmaster', 'OM', 'Lead');
     }
 
+    let hqLockedFields = [];
+    try {
+      const parsedLocks = JSON.parse(cfgStr('HQ_Locked_Fields', '[]'));
+      if (Array.isArray(parsedLocks)) {
+        hqLockedFields = parsedLocks.map((f) => String(f || '').trim()).filter(Boolean);
+      }
+    } catch (e) {
+      hqLockedFields = [];
+    }
+
     const config = {
+      hqLockedFields: hqLockedFields,
       marketId: cfgStr('Market_ID', 'MKT-01'),
       marketName: cfgStr('Market_Name', 'VEO Dispatch'),
       timezone: cfgStr('Timezone', tz),

@@ -1183,6 +1183,7 @@
 
     const evm = document.getElementById('edit-vehicle-modal');
     evm.dataset.dirty = 'false';
+    applyHqVehicleFieldLocks_();
     openStackModal('edit-vehicle-modal');
   }
 
@@ -2740,5 +2741,62 @@
         clear: trimmed === '',
         loggedBy: getActiveDispatcherLabel()
       });
+  }
+
+  function applyHqVehicleFieldLocks_() {
+    const locked = new Set((globalState && globalState.config && globalState.config.hqLockedFields) || []);
+    const inputMap = {
+      vanName: 'ev_name',
+      agency: 'ev_owner',
+      makeModel: 'ev_model',
+      vin: 'ev_vin',
+      licensePlate: 'ev_plate',
+      plateExpDate: 'ev_plate_exp',
+      powertrain: 'ev_powertrain',
+      ownershipType: 'ev_ownership',
+      contractEndDate: 'ev_contract_end',
+      odometer: 'ev_odometer'
+    };
+    const modal = document.getElementById('edit-vehicle-modal');
+    if (modal) {
+      const oldBanner = document.getElementById('ev-hq-lock-banner');
+      if (oldBanner) oldBanner.remove();
+      if (locked.size > 0) {
+        const banner = document.createElement('div');
+        banner.id = 'ev-hq-lock-banner';
+        banner.style.cssText =
+          'margin:0 0 12px 0;padding:8px 10px;border-radius:6px;background:rgba(0,180,216,0.12);border:1px solid rgba(0,180,216,0.35);font-size:11.5px;font-weight:600;color:var(--text-main);';
+        banner.innerText =
+          String.fromCodePoint(0x1f512) +
+          ' ' +
+          locked.size +
+          ' field(s) are locked and managed centrally by VEO Command HQ.';
+        const form = modal.querySelector('form');
+        if (form) form.insertBefore(banner, form.firstChild);
+      }
+    }
+    Object.keys(inputMap).forEach((lockKey) => {
+      const el = document.getElementById(inputMap[lockKey]);
+      if (!el) return;
+      const isLocked = locked.has(lockKey);
+      el.disabled = isLocked;
+      el.title = isLocked ? 'Locked \u2014 Managed by Fleet Ops HQ' : '';
+      const group = el.closest('.form-group');
+      if (group) {
+        const oldBadge = group.querySelector('.hq-lock-badge');
+        if (oldBadge) oldBadge.remove();
+        if (isLocked) {
+          const lbl = group.querySelector('label');
+          if (lbl) {
+            const badge = document.createElement('span');
+            badge.className = 'hq-lock-badge';
+            badge.style.cssText =
+              'margin-left:6px;font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(0,180,216,0.15);color:#0284c7;';
+            badge.innerText = String.fromCodePoint(0x1f512) + ' HQ Locked';
+            lbl.appendChild(badge);
+          }
+        }
+      }
+    });
   }
 </script>

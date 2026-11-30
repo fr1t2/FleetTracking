@@ -22,7 +22,7 @@
  * ============================================================================
  */
 
-const CURRENT_SCHEMA_VERSION = 8;
+const CURRENT_SCHEMA_VERSION = 9;
 
 /**
  * Called automatically at the start of getDashboardState() in WebApp.gs.
@@ -242,6 +242,13 @@ function ensureSchemaUpToDate_() {
       ]);
 
       ensureTab_(ss, 'Tech_Notes_Log', ['Note ID', 'Timestamp', 'Tech Name', 'Note', 'Logged By']);
+    }
+
+    // ------------------------------------------------------------------------
+    // STANZA v9: VEO Command HQ Remote Field Lockout Policy
+    // ------------------------------------------------------------------------
+    if (lockedCurrent < 9) {
+      ensureConfigKey_(ss, 'HQ_Locked_Fields', '[]');
     }
 
     SpreadsheetApp.flush();
