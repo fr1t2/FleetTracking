@@ -1028,6 +1028,78 @@
     container.innerHTML = html;
   }
 
+  function promptDriverSelectionWarnings(tech) {
+    if (!tech) return;
+    const activeSam = typeof getActiveSamsaraLog === 'function' ? getActiveSamsaraLog(tech.name) : null;
+    const vioNote = activeSam && activeSam.note ? activeSam.note : tech.flagged || 'Active Samsara violation on record';
+
+    const showSamsaraPrompt = () => {
+      if (!tech.samsaraViolation) return;
+      showAppConfirm(
+        `${tech.name} has an active Samsara violation on record:\n\n"${vioNote}"\n\nA coaching session is prompted before this driver heads out. Open Samsara Manager now to log coaching & clear the violation?`,
+        () => {
+          if (typeof openSamsaraManagerFor === 'function') openSamsaraManagerFor(tech.name);
+        },
+        '🚨 Samsara Coaching Required',
+        '🚨 Open Samsara Manager',
+        false
+      );
+    };
+
+    if (!tech.passedTest) {
+      showAppConfirm(
+        `${tech.name} has NOT been marked as passing their driving class/test.\n\nPlease validate that ${tech.name} has passed the driving test and is active on company insurance before dispatching.`,
+        () => {
+          showSamsaraPrompt();
+        },
+        '⚠️ Driving Class & Insurance Validation',
+        'Understood',
+        true
+      );
+      return;
+    }
+
+    showSamsaraPrompt();
+  }
+
+  function runPreDispatchComplianceChecks(techName, onProceed) {
+    const tech = (globalState.techs || []).find((t) => t.name === techName);
+    if (!tech) {
+      onProceed();
+      return;
+    }
+
+    const checkSamsara = () => {
+      if (!tech.samsaraViolation) {
+        onProceed();
+        return;
+      }
+      const activeSam = typeof getActiveSamsaraLog === 'function' ? getActiveSamsaraLog(tech.name) : null;
+      const vioNote =
+        activeSam && activeSam.note ? activeSam.note : tech.flagged || 'Active Samsara violation on record';
+      showAppConfirm(
+        `${tech.name} still has an active Samsara violation:\n\n"${vioNote}"\n\nPlease confirm a coaching session has been completed or scheduled before dispatching (or Cancel to open Samsara Manager and clear it first).`,
+        () => onProceed(),
+        '🚨 Samsara Coaching Check',
+        '✅ Coaching Confirmed — Dispatch',
+        false
+      );
+    };
+
+    if (!tech.passedTest) {
+      showAppConfirm(
+        `${tech.name} has NOT passed their driving class on record.\n\nConfirm you have validated that ${tech.name} passed the driving test and is covered on company insurance before dispatching.`,
+        () => checkSamsara(),
+        '⚠️ Validate Driving Test & Insurance',
+        '✅ Validated — Continue',
+        true
+      );
+      return;
+    }
+
+    checkSamsara();
+  }
+
   function selectDriver(name, type) {
     const tech = (globalState.techs || []).find((t) => t.name === name);
     if (type === 'primary' && tech && tech.restricted) {
@@ -1050,6 +1122,9 @@
     if (type === 'primary' && tech && tech.shift) {
       const shiftEl = document.getElementById('sel-shift');
       if (shiftEl && Array.from(shiftEl.options).some((opt) => opt.value === tech.shift)) shiftEl.value = tech.shift;
+    }
+    if (type === 'primary' && tech) {
+      promptDriverSelectionWarnings(tech);
     }
   }
 
@@ -1347,6 +1422,10 @@
       return;
     }
 
+    runPreDispatchComplianceChecks(tech, () => executeSubmitDispatch_(tech));
+  }
+
+  function executeSubmitDispatch_(tech) {
     const rentalId = document.getElementById('vm-rental-id').value;
     const zoneCheckboxes = document.getElementById('zone-dropdown').querySelectorAll('input[type="checkbox"]:checked');
     const workZone = Array.from(zoneCheckboxes)
@@ -1993,6 +2072,9 @@
         const shiftEl = document.getElementById('sel-shift');
         if (shiftEl && Array.from(shiftEl.options).some((opt) => opt.value === t.shift)) shiftEl.value = t.shift;
       }
+      if (t) {
+        promptDriverSelectionWarnings(t);
+      }
     }, 100);
   }
 
@@ -2035,7 +2117,6 @@
       nowMins = now.getHours() * 60 + now.getMinutes();
     }
 
-    // 1. Prefer any active shift starting within the next 60 minutes
     for (let i = 0; i < shifts.length; i++) {
       const sStart = parseHHMMToMins(shifts[i].start);
       let diff = sStart - nowMins;
@@ -2043,27 +2124,6 @@
       if (diff >= 0 && diff <= 60) {
         return { shiftName: shifts[i].name, dayName: todayDayName, reason: 'upcoming (within 1h)' };
       }
-    }
-
-    // 2. If two shifts overlap (e.g., Shift 2 ends 22:00, Shift 3 starts 21:00),
-    //    pick the active shift that started most recently
-    let bestShift = null;
-    let smallestElapsed = Infinity;
-    for (let i = 0; i < shifts.length; i++) {
-      const sStart = parseHHMMToMins(shifts[i].start);
-      const sEnd = parseHHMMToMins(shifts[i].end);
-      const inWindow = sStart <= sEnd ? nowMins >= sStart && nowMins < sEnd : nowMins >= sStart || nowMins < sEnd;
-      if (inWindow) {
-        let elapsed = nowMins - sStart;
-        if (elapsed < 0) elapsed += 1440;
-        if (elapsed < smallestElapsed) {
-          smallestElapsed = elapsed;
-          bestShift = shifts[i].name;
-        }
-      }
-    }
-    if (bestShift) {
-      return { shiftName: bestShift, dayName: todayDayName, reason: 'current shift' };
     }
 
     const cur = getCurrentMarketShift();
