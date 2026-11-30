@@ -6,6 +6,12 @@
     "deploymentId": "AKfycbzh-peDZ4JDOJ1BBivjM65QR1kuGKd8JQTm0O3QQOGuNhG_FsFOQYv0e2jHT7X54pqC2Q"
   },
   {
+    "name": "Salt Lake Dev / Staging",
+    "env": "staging",
+    "scriptId": "1iD31qZaUcupoDqlYzHu4rXoRHUsTNj-0apoueW0O2mHAxFV1dqTVDuGX",
+    "deploymentId": "AKfycbxAUcUknDdrRoRSmf7nHhU7elCay8QRDvsHXsTGf4lp9iNzobyMSQ0yCV9K2vVciAWm"
+  },
+  {
     "name": "Denver Production (DEN)",
     "env": "production",
     "scriptId": "1txb_lfk6K6Q_FmJEmpMmuFDf72Qx1bzGX7TKMu62NBgCAyvoebdWlVV9",
