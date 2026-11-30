@@ -6,6 +6,30 @@
       <button
         type="button"
         class="btn btn-outline"
+        style="padding: 5px 8px; font-size: 11px; color: var(--oos); border-color: var(--oos)"
+        onclick="openRestrictionManagerFor(document.getElementById('td-tech-name').value)"
+      >
+        🛑 Restriction
+      </button>
+      <button
+        type="button"
+        class="btn btn-outline"
+        style="padding: 5px 8px; font-size: 11px; color: var(--warning); border-color: var(--warning)"
+        onclick="openSamsaraManagerFor(document.getElementById('td-tech-name').value)"
+      >
+        🚨 Samsara
+      </button>
+      <button
+        type="button"
+        class="btn btn-outline"
+        style="padding: 5px 8px; font-size: 11px"
+        onclick="openTechNotesModal(document.getElementById('td-tech-name').value)"
+      >
+        📝 Notes
+      </button>
+      <button
+        type="button"
+        class="btn btn-outline"
         style="padding: 5px 10px; font-size: 11.5px"
         onclick="editTechFromDetail()"
       >
@@ -213,6 +237,16 @@
           <select id="et_emp_type" class="form-control">
             <option value="Full-Time">Full-Time</option>
             <option value="Part-Time">Part-Time</option>
+          </select>
+        </div>
+        <div class="col form-group">
+          <label style="font-size: 12px; font-weight: 700">Roster Role</label>
+          <select id="et_roster_role" class="form-control">
+            <option value="Tech">Tech</option>
+            <option value="OS">OS</option>
+            <option value="Pitmaster">Pitmaster</option>
+            <option value="OM">OM</option>
+            <option value="Lead">Lead</option>
           </select>
         </div>
       </div>
@@ -1373,48 +1407,129 @@
   </div>
 </dialog>
 
-<!-- SAMSARA MANAGER MODAL -->
-<dialog id="samsara-manager-modal" style="max-width: 450px; z-index: 1020">
-  <div class="modal-head" style="color: var(--warning)">🚨 Manage Samsara Violations</div>
+<!-- SAMSARA MANAGER MODAL (SCHEMA v8: DEDICATED VIOLATION & RESOLUTION LOG) -->
+<dialog id="samsara-manager-modal" style="max-width: 540px; z-index: 1020">
+  <div class="modal-head" style="color: var(--warning)">
+    <span id="sm_title">🚨 Samsara Violations</span>
+    <button
+      type="button"
+      onclick="closeCurrentModal()"
+      style="border: none; background: none; font-size: 24px; color: var(--text-muted); cursor: pointer"
+    >
+      &times;
+    </button>
+  </div>
   <div style="padding: 24px">
-    <p style="font-size: 14px; margin-top: 0" id="sm_prompt_text">
-      Does this tech have an active Samsara violation on record?
-    </p>
+    <input type="hidden" id="sm_tech_name" />
 
-    <div id="sm_input_area">
-      <div style="display: flex; gap: 16px; margin-bottom: 16px">
-        <label style="font-size: 14px; font-weight: 700"
-          ><input type="radio" name="sm_status" id="sm_status_yes" value="yes" onchange="toggleSmFlag()" /> Yes, Active
-          Violation</label
+    <div id="sm_active_section" style="display: none; margin-bottom: 20px">
+      <div
+        style="
+          background: rgba(255, 204, 0, 0.12);
+          border: 1px solid var(--warning);
+          border-radius: 8px;
+          padding: 14px;
+          margin-bottom: 14px;
+        "
+      >
+        <div
+          style="
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--warning);
+            text-transform: uppercase;
+            margin-bottom: 4px;
+          "
         >
-        <label style="font-size: 14px; font-weight: 700"
-          ><input type="radio" name="sm_status" id="sm_status_no" value="no" onchange="toggleSmFlag()" /> No
-          Violations</label
-        >
+          Active Samsara Violation
+        </div>
+        <div id="sm_active_note" style="font-size: 14px; font-weight: 700; margin-bottom: 6px"></div>
+        <div id="sm_active_meta" style="font-size: 11px; color: var(--text-muted)"></div>
       </div>
+
       <div class="form-group">
-        <label style="font-size: 12px; font-weight: 700">Flagged Issue Summary *</label>
-        <input type="text" id="sm_flag" class="form-control" placeholder="e.g. Speeding 10/12" />
+        <label style="font-size: 12px; font-weight: 700">Coaching / Resolution Note *</label>
+        <textarea
+          id="sm_resolution_note"
+          class="form-control"
+          rows="2"
+          placeholder="e.g. Coached on speed limits and following distance..."
+        ></textarea>
       </div>
+      <button class="btn btn-success" type="button" style="width: 100%" onclick="submitResolveSamsara()">
+        ✅ Mark Coached &amp; Clear Violation
+      </button>
     </div>
 
-    <div
-      class="dlg-footer"
-      style="padding: 16px 0 0 0; background: transparent; border-top: none; justify-content: space-between"
-    >
-      <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
-      <div style="display: flex; gap: 12px">
-        <button
-          id="sm_coached_btn"
-          class="btn btn-success"
-          type="button"
-          style="display: none"
-          onclick="coachSamsaraViolation()"
-        >
-          ✅ Coached (Clear)
-        </button>
-        <button class="btn btn-primary" type="button" onclick="saveSamsaraManager()">Save Samsara Record</button>
+    <div id="sm_new_section" style="display: none; margin-bottom: 20px">
+      <p style="font-size: 13px; color: var(--text-muted); margin-top: 0">
+        Log a Samsara safety violation with a dedicated note. It will remain active on the driver's record until cleared
+        with a coaching resolution note.
+      </p>
+      <div class="form-group">
+        <label style="font-size: 12px; font-weight: 700">Violation Note *</label>
+        <textarea
+          id="sm_new_note"
+          class="form-control"
+          rows="3"
+          placeholder="e.g. Hard braking / Speeding 12mph over on I-25 (11/28)..."
+        ></textarea>
       </div>
+      <button class="btn btn-danger" type="button" style="width: 100%" onclick="submitLogSamsara()">
+        🚨 Log Active Samsara Violation
+      </button>
+    </div>
+
+    <div style="border-top: 1px solid var(--border-color); padding-top: 14px">
+      <strong style="font-size: 13px; display: block; margin-bottom: 10px">📜 Samsara Violation History</strong>
+      <div id="sm_history_list" style="max-height: 190px; overflow-y: auto; font-size: 12px"></div>
+    </div>
+
+    <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none">
+      <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Close</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- TECH RUNNING NOTES MODAL (SCHEMA v8) -->
+<dialog id="tech-notes-modal" style="max-width: 540px; z-index: 1020">
+  <div class="modal-head">
+    <span id="tn_title">📝 Tech Running Notes</span>
+    <button
+      type="button"
+      onclick="closeCurrentModal()"
+      style="border: none; background: none; font-size: 24px; color: var(--text-muted); cursor: pointer"
+    >
+      &times;
+    </button>
+  </div>
+  <div style="padding: 24px">
+    <input type="hidden" id="tn_tech_name" />
+    <div class="form-group">
+      <label style="font-size: 12px; font-weight: 700">Add Running Note *</label>
+      <textarea
+        id="tn_new_note"
+        class="form-control"
+        rows="2"
+        placeholder="e.g. Great battery swap pace today, requested Tue off next week..."
+      ></textarea>
+    </div>
+    <button
+      class="btn btn-primary"
+      type="button"
+      style="width: 100%; margin-bottom: 18px"
+      onclick="submitTechRunningNote()"
+    >
+      ➕ Append Note
+    </button>
+
+    <div style="border-top: 1px solid var(--border-color); padding-top: 14px">
+      <strong style="font-size: 13px; display: block; margin-bottom: 10px">📜 Running Notes Log</strong>
+      <div id="tn_history_list" style="max-height: 240px; overflow-y: auto; font-size: 12px"></div>
+    </div>
+
+    <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none">
+      <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Close</button>
     </div>
   </div>
 </dialog>

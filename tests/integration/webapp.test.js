@@ -468,12 +468,34 @@ describe('WebApp.gs Integration Tests', () => {
             todayDate
           ],
           ['']
+        ],
+        Samsara_Log: [
+          ['ID', 'Tech', 'Status', 'Date', 'Note', 'By', 'ResDate', 'ResNote', 'ResBy'],
+          ['SAM-1', 'Alex', 'Active', todayDate, 'Hard braking', 'Taylor Brooks (OS)', '', '', ''],
+          [
+            'SAM-2',
+            'Jordan',
+            'Resolved',
+            '2026-11-20',
+            'Speeding',
+            'Taylor Brooks (OS)',
+            todayDate,
+            'Coached',
+            'Taylor Brooks (OS)'
+          ],
+          ['']
+        ],
+        Tech_Notes_Log: [
+          ['ID', 'TS', 'Tech', 'Note', 'By'],
+          ['NOTE-1', todayDate, 'Alex', 'Strong swap pace', 'Taylor Brooks (OS)'],
+          ['NOTE-2', '2026-11-20', 'Jordan', 'Requested Tue off', 'Taylor Brooks (OS)'],
+          ['']
         ]
       },
       {
         activeUserEmail: 'owner@example.com',
         ownerEmail: 'owner@example.com',
-        properties: { SCHEMA_VERSION: '7', DIGEST_TRIGGER_INSTALLED: 'true' }
+        properties: { SCHEMA_VERSION: '8', DIGEST_TRIGGER_INSTALLED: 'true' }
       }
     );
 
@@ -489,6 +511,10 @@ describe('WebApp.gs Integration Tests', () => {
     expect(state.config.utilization.mode).toBe('daily');
     expect(state.config.utilization.targetShiftsPerDay).toBe('auto');
     expect(state.config.utilization.idleThresholdPct).toBe(30);
+    expect(state.rosterRoles).toEqual(expect.arrayContaining(['Tech', 'OS', 'Pitmaster', 'OM', 'Lead']));
+    expect(state.techs[0].rosterRole).toBe('Tech');
+    expect(Array.isArray(state.samsaraLogs)).toBe(true);
+    expect(Array.isArray(state.techNotes)).toBe(true);
     expect(state.techs[0].needsTraining).toBe(true);
     expect(state.techs[0].employmentType).toBe('Part-Time');
     expect(state.zones).toEqual(['All Zones', 'Zone 2', 'Zone 10', 'Denver OZ']);
@@ -515,7 +541,7 @@ describe('WebApp.gs Integration Tests', () => {
           ['Van Empty', 'EP011', '', '', '', '', '', '', '', 'Warehouse (Ready)']
         ]
       },
-      { activeUserEmail: 'guest@example.com', properties: { SCHEMA_VERSION: '7', DIGEST_TRIGGER_INSTALLED: 'true' } }
+      { activeUserEmail: 'guest@example.com', properties: { SCHEMA_VERSION: '8', DIGEST_TRIGGER_INSTALLED: 'true' } }
     );
 
     // Force getOwner() error -> caught gracefully (canEditSettings = false)

@@ -22,7 +22,7 @@
  * ============================================================================
  */
 
-const CURRENT_SCHEMA_VERSION = 7;
+const CURRENT_SCHEMA_VERSION = 8;
 
 /**
  * Called automatically at the start of getDashboardState() in WebApp.gs.
@@ -220,6 +220,28 @@ function ensureSchemaUpToDate_() {
       ensureConfigKey_(ss, 'Util_Target_Hours_Per_Day', '16'); // Used when Util_Mode = hours
       ensureConfigKey_(ss, 'Util_Idle_Threshold_Pct', '30'); // Rental idle warning cutoff %
       ensureConfigKey_(ss, 'Util_Baseline_Date', ''); // Optional market-wide YYYY-MM-DD floor
+    }
+
+    // ------------------------------------------------------------------------
+    // STANZA v8: Roster Roles (Support Group), Samsara_Log & Tech_Notes_Log
+    // ------------------------------------------------------------------------
+    if (lockedCurrent < 8) {
+      ensureColumnHeader_(ss, 'Tech_Profiles', 21, 'Roster Role'); // Col U (21): Tech | OS | Pitmaster | OM | Lead
+      ensureConfigListColumn_(ss, 14, 'Roster Roles', ['Tech', 'OS', 'Pitmaster', 'OM', 'Lead']);
+
+      ensureTab_(ss, 'Samsara_Log', [
+        'Violation ID',
+        'Tech Name',
+        'Status',
+        'Date Logged',
+        'Violation Note',
+        'Logged By',
+        'Date Resolved',
+        'Resolution Note',
+        'Resolved By'
+      ]);
+
+      ensureTab_(ss, 'Tech_Notes_Log', ['Note ID', 'Timestamp', 'Tech Name', 'Note', 'Logged By']);
     }
 
     SpreadsheetApp.flush();

@@ -144,6 +144,7 @@
     const isRestr = document.getElementById('et_restricted').value === 'true';
     const isSam = document.getElementById('et_samsara').value === 'true';
     const flag = document.getElementById('et_flag').value;
+
     const activeR = getActiveRestriction(tName);
 
     const rDisp = document.getElementById('et_restricted_display');
@@ -166,17 +167,58 @@
     }
   }
 
+  function isRosterTechRole(t) {
+    const role = String((t && t.rosterRole) || 'Tech')
+      .trim()
+      .toLowerCase();
+    return role === '' || role === 'tech' || role === 'technician';
+  }
+
+  function getTechRunningNotes(techName) {
+    const target = String(techName || '')
+      .trim()
+      .toLowerCase();
+    if (!target) return [];
+    return (globalState.techNotes || []).filter(
+      (n) =>
+        String(n.techName || '')
+          .trim()
+          .toLowerCase() === target
+    );
+  }
+
+  function getActiveSamsaraLog(techName) {
+    const target = String(techName || '')
+      .trim()
+      .toLowerCase();
+    if (!target) return null;
+    return (
+      (globalState.samsaraLogs || []).find(
+        (s) =>
+          String(s.techName || '')
+            .trim()
+            .toLowerCase() === target && s.status === 'Active'
+      ) || null
+    );
+  }
+
   function openRestrictionManager() {
     const techName = document.getElementById('et_orig_name').value;
     if (!techName) {
       showAppAlert('Please save this new tech profile first before adding a driving restriction.');
       return;
     }
+    openRestrictionManagerFor(techName);
+  }
+
+  function openRestrictionManagerFor(techName) {
+    if (!techName) return;
+    const techObj = (globalState.techs || []).find((x) => x.name === techName);
+    const isRestr = techObj ? !!techObj.restricted : document.getElementById('et_restricted')?.value === 'true';
     document.getElementById('rm_tech_name').value = techName;
     document.getElementById('rm_new_reason').value = '';
     document.getElementById('rm_lift_note').value = '';
 
-    const isRestr = document.getElementById('et_restricted').value === 'true';
     const activeR = getActiveRestriction(techName);
     if (isRestr) {
       document.getElementById('rm_active_section').style.display = 'block';
@@ -325,56 +367,222 @@
   }
 
   function openSamsaraManager() {
-    const isSam = document.getElementById('et_samsara').value === 'true';
-    document.getElementById('sm_status_yes').checked = isSam;
-    document.getElementById('sm_status_no').checked = !isSam;
-    document.getElementById('sm_flag').value = document.getElementById('et_flag').value;
-    toggleSmFlag();
-    document.getElementById('sm_coached_btn').style.display = isSam ? 'block' : 'none';
-    document.getElementById('sm_prompt_text').innerHTML = isSam
-      ? '⚠️ <strong>Tech currently has an active Samsara Violation.</strong>'
-      : 'Does this tech have a new Samsara violation?';
+    const techName = document.getElementById('et_orig_name').value;
+    if (!techName) {
+      showAppAlert('Please save this new tech profile first before logging a Samsara violation.');
+      return;
+    }
+    openSamsaraManagerFor(techName);
+  }
+
+  function openSamsaraManagerFor(techName) {
+    if (!techName) return;
+    const techObj = (globalState.techs || []).find((x) => x.name === techName);
+    const isSam = techObj ? !!techObj.samsaraViolation : document.getElementById('et_samsara')?.value === 'true';
+    const activeS = getActiveSamsaraLog(techName);
+
+    document.getElementById('sm_tech_name').value = techName;
+    const titleEl = document.getElementById('sm_title');
+    if (titleEl) titleEl.innerText = `🚨 Samsara Violations — ${techName}`;
+    document.getElementById('sm_new_note').value = '';
+    document.getElementById('sm_resolution_note').value = '';
+
+    if (isSam) {
+      document.getElementById('sm_active_section').style.display = 'block';
+      document.getElementById('sm_new_section').style.display = 'none';
+      document.getElementById('sm_active_note').innerText = activeS
+        ? activeS.note
+        : (techObj && techObj.flagged) || 'Active Samsara violation (no detail logged)';
+      document.getElementById('sm_active_meta').innerText = activeS
+        ? `Logged on ${activeS.dateLogged} by ${activeS.loggedBy || 'Admin'}`
+        : 'Logged prior to Samsara_Log';
+    } else {
+      document.getElementById('sm_active_section').style.display = 'none';
+      document.getElementById('sm_new_section').style.display = 'block';
+    }
+
+    const history = (globalState.samsaraLogs || [])
+      .filter((s) => String(s.techName || '').toLowerCase() === techName.toLowerCase())
+      .slice()
+      .reverse();
+    const histEl = document.getElementById('sm_history_list');
+    histEl.innerHTML =
+      history.length === 0
+        ? '<div style="color:var(--text-muted); font-style:italic;">No prior Samsara violation records.</div>'
+        : history
+            .map(
+              (s) => `
+          <div style="border-bottom:1px solid var(--border-color); padding:8px 0;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="color:${s.status === 'Active' ? 'var(--oos)' : 'var(--ready)'};">${s.status === 'Active' ? '🚨 ACTIVE' : '✅ RESOLVED'}</strong>
+              <span style="color:var(--text-muted); font-size:11px;">${s.dateLogged || '—'}</span>
+            </div>
+            <div style="margin-top:4px;"><strong>Violation Note:</strong> ${s.note || '—'} <span style="color:var(--text-muted); font-size:11px;">(by ${s.loggedBy || 'Admin'})</span></div>
+            ${s.status === 'Resolved' ? `<div style="margin-top:3px; color:var(--ready);"><strong>Resolution (${s.dateResolved || '—'}):</strong> ${s.resolutionNote || '—'} <span style="color:var(--text-muted); font-size:11px;">(by ${s.resolvedBy || 'Admin'})</span></div>` : ''}
+          </div>
+        `
+            )
+            .join('');
+
     const sm = document.getElementById('samsara-manager-modal');
     sm.dataset.dirty = 'false';
     openStackModal('samsara-manager-modal');
   }
 
-  function toggleSmFlag() {
-    const isSam = document.getElementById('sm_status_yes').checked;
-    document.getElementById('sm_flag').disabled = !isSam;
-    if (!isSam) document.getElementById('sm_flag').value = '';
-  }
-
-  function coachSamsaraViolation() {
-    showAppConfirm(
-      'Are you sure you want to clear this violation? This indicates the driver has been coached.',
-      () => {
-        const oldNotes = document.getElementById('et_notes').value;
-        const d = new Date().toLocaleDateString();
-        document.getElementById('et_notes').value = oldNotes
-          ? oldNotes + ` | Samsara Coached on ${d}`
-          : `Samsara Coached on ${d}`;
-        document.getElementById('et_samsara').value = 'false';
-        document.getElementById('et_flag').value = '';
-        updateManagerDisplays();
-        closeCurrentModal();
-      },
-      '✅ Clear Samsara Violation',
-      'Yes, Clear'
-    );
-  }
-
-  function saveSamsaraManager() {
-    const isSam = document.getElementById('sm_status_yes').checked;
-    const flag = document.getElementById('sm_flag').value;
-    if (isSam && !flag.trim()) {
-      showAppAlert('Please provide a Flagged Issue summary for the violation.');
+  function submitLogSamsara() {
+    if (!requireActiveDispatcher()) return;
+    const techName = document.getElementById('sm_tech_name').value;
+    const note = document.getElementById('sm_new_note').value.trim();
+    if (!note) {
+      showAppAlert('Please enter a dedicated violation note.');
       return;
     }
-    document.getElementById('et_samsara').value = isSam ? 'true' : 'false';
-    document.getElementById('et_flag').value = isSam ? flag : '';
-    updateManagerDisplays();
+
+    const t = (globalState.techs || []).find((x) => x.name === techName);
+    if (t) {
+      t.samsaraViolation = true;
+      t.flagged = note;
+    }
+    if (document.getElementById('et_orig_name')?.value === techName) {
+      document.getElementById('et_samsara').value = 'true';
+      document.getElementById('et_flag').value = note;
+      updateManagerDisplays();
+    }
+    globalState.samsaraLogs = globalState.samsaraLogs || [];
+    globalState.samsaraLogs.push({
+      id: 'temp-' + Date.now(),
+      techName,
+      status: 'Active',
+      dateLogged: new Date().toLocaleString(),
+      note,
+      loggedBy: getActiveDispatcherLabel(),
+      dateResolved: '',
+      resolutionNote: '',
+      resolvedBy: ''
+    });
+
     closeCurrentModal();
+    if (isRosterView) renderRosterView();
+    if (isCommandCenter) renderBullpen();
+
+    setWorking(true, 'Logging Samsara violation...');
+    google.script.run
+      .withSuccessHandler(loadData)
+      .withFailureHandler((err) => {
+        setWorking(false);
+        showAppAlert('Error logging Samsara violation: ' + err.message);
+        loadData();
+      })
+      .processSamsaraAction({ techName, action: 'log', note, loggedBy: getActiveDispatcherLabel() });
+  }
+
+  function submitResolveSamsara() {
+    if (!requireActiveDispatcher()) return;
+    const techName = document.getElementById('sm_tech_name').value;
+    const resolutionNote = document.getElementById('sm_resolution_note').value.trim();
+    if (!resolutionNote) {
+      showAppAlert('A coaching / resolution note is required to clear a Samsara violation.');
+      return;
+    }
+
+    const t = (globalState.techs || []).find((x) => x.name === techName);
+    if (t) {
+      t.samsaraViolation = false;
+      t.flagged = '';
+    }
+    if (document.getElementById('et_orig_name')?.value === techName) {
+      document.getElementById('et_samsara').value = 'false';
+      document.getElementById('et_flag').value = '';
+      updateManagerDisplays();
+    }
+    const activeS = getActiveSamsaraLog(techName);
+    if (activeS) {
+      activeS.status = 'Resolved';
+      activeS.dateResolved = new Date().toLocaleString();
+      activeS.resolutionNote = resolutionNote;
+      activeS.resolvedBy = getActiveDispatcherLabel();
+    }
+
+    closeCurrentModal();
+    if (isRosterView) renderRosterView();
+    if (isCommandCenter) renderBullpen();
+
+    setWorking(true, 'Resolving Samsara violation...');
+    google.script.run
+      .withSuccessHandler(loadData)
+      .withFailureHandler((err) => {
+        setWorking(false);
+        showAppAlert('Error resolving Samsara violation: ' + err.message);
+        loadData();
+      })
+      .processSamsaraAction({ techName, action: 'resolve', resolutionNote, loggedBy: getActiveDispatcherLabel() });
+  }
+
+  function openTechNotesModal(techName) {
+    if (!techName) return;
+    document.getElementById('tn_tech_name').value = techName;
+    const titleEl = document.getElementById('tn_title');
+    if (titleEl) titleEl.innerText = `📝 Running Notes — ${techName}`;
+    document.getElementById('tn_new_note').value = '';
+    renderTechNotesList(techName);
+    const modal = document.getElementById('tech-notes-modal');
+    modal.dataset.dirty = 'false';
+    openStackModal('tech-notes-modal');
+  }
+
+  function renderTechNotesList(techName) {
+    const notes = getTechRunningNotes(techName);
+    const listEl = document.getElementById('tn_history_list');
+    if (!listEl) return;
+    listEl.innerHTML =
+      notes.length === 0
+        ? '<div style="color:var(--text-muted); font-style:italic;">No running notes yet. Add a note above.</div>'
+        : notes
+            .map(
+              (n) => `
+          <div style="border-bottom:1px solid var(--border-color); padding:8px 0;">
+            <div style="display:flex; justify-content:space-between; gap:8px; font-size:11px; color:var(--text-muted);">
+              <strong>${n.loggedBy || 'Dispatcher'}</strong>
+              <span>${n.timestamp || '—'}</span>
+            </div>
+            <div style="margin-top:4px; font-size:12.5px;">${n.note}</div>
+          </div>
+        `
+            )
+            .join('');
+  }
+
+  function submitTechRunningNote() {
+    if (!requireActiveDispatcher()) return;
+    const techName = document.getElementById('tn_tech_name').value;
+    const note = document.getElementById('tn_new_note').value.trim();
+    if (!note) {
+      showAppAlert('Please enter a note before saving.');
+      return;
+    }
+
+    const actor = getActiveDispatcherLabel();
+    globalState.techNotes = globalState.techNotes || [];
+    globalState.techNotes.unshift({
+      id: 'temp-' + Date.now(),
+      timestamp: new Date().toLocaleString(),
+      techName,
+      note,
+      loggedBy: actor
+    });
+    document.getElementById('tn_new_note').value = '';
+    renderTechNotesList(techName);
+    if (isRosterView) renderRosterView();
+
+    setWorking(true, 'Saving running note...');
+    google.script.run
+      .withSuccessHandler(loadData)
+      .withFailureHandler((err) => {
+        setWorking(false);
+        showAppAlert('Error saving note: ' + err.message);
+        loadData();
+      })
+      .addTechRunningNote({ techName, note, loggedBy: actor });
   }
 
   const WEEK_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -557,6 +765,17 @@
       etShiftEl.value = shiftVal;
     }
     document.getElementById('et_emp_type').value = t && t.employmentType ? t.employmentType : 'Full-Time';
+    const roleSel = document.getElementById('et_roster_role');
+    if (roleSel) {
+      const cfgRoles =
+        globalState.rosterRoles && globalState.rosterRoles.length > 0
+          ? [...globalState.rosterRoles]
+          : ['Tech', 'OS', 'Pitmaster', 'OM', 'Lead'];
+      const curRole = t && t.rosterRole ? t.rosterRole : 'Tech';
+      if (curRole && !cfgRoles.some((r) => r.toLowerCase() === curRole.toLowerCase())) cfgRoles.push(curRole);
+      roleSel.innerHTML = cfgRoles.map((r) => `<option value="${r.replace(/"/g, '&quot;')}">${r}</option>`).join('');
+      roleSel.value = curRole;
+    }
 
     const normInputTime = (v) => {
       if (!v) return '';
@@ -666,6 +885,7 @@
       trainer: document.getElementById('et_trainer').checked,
       needsTraining: document.getElementById('et_needs_training').checked,
       employmentType: document.getElementById('et_emp_type').value || 'Full-Time',
+      rosterRole: document.getElementById('et_roster_role')?.value || 'Tech',
       restricted: document.getElementById('et_restricted').value === 'true',
       samsaraViolation: document.getElementById('et_samsara').value === 'true',
       notes: document.getElementById('et_notes').value,
@@ -1928,12 +2148,26 @@
     if (!container || !globalState) return;
 
     const allTechs = globalState.techs || [];
-    const activeTechs = allTechs.filter((t) => !isTechInactive(t));
+    const activeAll = allTechs.filter((t) => !isTechInactive(t));
+    const activeTechGroup = activeAll.filter((t) => isRosterTechRole(t));
+    const activeSupportGroup = activeAll.filter((t) => !isRosterTechRole(t));
     const activeShifts = getActiveConfiguredShifts();
     const shiftOrder = activeShifts.map((s) => s.name);
     const targets = getShiftTargetPositions();
 
-    // Keep the Roster Shift filter dropdown synced with active market shifts
+    const roleSel = document.getElementById('rv-filter-role');
+    if (roleSel) {
+      const prevRole = roleSel.value || 'All';
+      const cfgRoles =
+        globalState.rosterRoles && globalState.rosterRoles.length > 0
+          ? globalState.rosterRoles
+          : ['Tech', 'OS', 'Pitmaster', 'OM', 'Lead'];
+      const roleOpts = cfgRoles.map((r) => `<option value="${r.replace(/"/g, '&quot;')}">🏷️ ${r}</option>`).join('');
+      roleSel.innerHTML = `<option value="All">All Roles</option><option value="__TECH__">👷 Techs Only</option><option value="__SUPPORT__">🛡️ Support Group Only</option>${roleOpts}`;
+      const validVals = ['All', '__TECH__', '__SUPPORT__', ...cfgRoles];
+      roleSel.value = validVals.includes(prevRole) ? prevRole : 'All';
+    }
+
     const shiftSel = document.getElementById('rv-filter-shift');
     if (shiftSel) {
       const prev = shiftSel.value || 'All';
@@ -1946,7 +2180,6 @@
       shiftSel.value = prev === 'All' || shiftOrder.includes(prev) ? prev : 'All';
     }
 
-    // Headcount per active shift
     const shiftFilled = {};
     shiftOrder.forEach((s) => {
       shiftFilled[s] = 0;
@@ -1955,7 +2188,7 @@
     let ptCount = 0;
     let needsTrnCount = 0;
 
-    activeTechs.forEach((t) => {
+    activeTechGroup.forEach((t) => {
       const sName = normalizeShiftName(t.shift);
       if (shiftFilled[sName] !== undefined) shiftFilled[sName] += 1;
       if ((t.employmentType || 'Full-Time').toLowerCase().includes('part')) ptCount += 1;
@@ -1975,20 +2208,21 @@
           const open = Math.max(0, target - filled);
           const cls = open > 0 ? 'kpi-pill-warn' : 'kpi-pill-ok';
           const icon = icons[idx] || '🕒';
-          return `<span class="kpi-pill ${cls}" title="${s}: ${filled} filled out of ${target} target positions (${open} open)">${icon} ${s.replace(' Shift', '')}: ${filled}/${target}${open > 0 ? ' (' + open + ' Open)' : ' ✓'}</span>`;
+          return `<span class="kpi-pill ${cls}" title="${s} Techs: ${filled} filled out of ${target} target positions (${open} open)">${icon} ${s.replace(' Shift', '')}: ${filled}/${target}${open > 0 ? ' (' + open + ' Open)' : ' ✓'}</span>`;
         })
         .join('');
 
       kpiStrip.innerHTML = `
-          <span class="kpi-pill">👥 Active: ${activeTechs.length}/${totalTarget} (${ftCount} FT • ${ptCount} PT)</span>
-          <span class="kpi-pill ${totalOpen > 0 ? 'kpi-pill-cyan' : 'kpi-pill-ok'}">📋 Open Slots: ${totalOpen}</span>
+          <span class="kpi-pill">👷 Techs: ${activeTechGroup.length}/${totalTarget} (${ftCount} FT • ${ptCount} PT)</span>
+          <span class="kpi-pill kpi-pill-info" title="OS, OM, Pitmaster, Lead and other non-Tech support roles">🛡️ Support Group: ${activeSupportGroup.length}</span>
+          <span class="kpi-pill ${totalOpen > 0 ? 'kpi-pill-cyan' : 'kpi-pill-ok'}">📋 Open Tech Slots: ${totalOpen}</span>
           ${shiftPills}
           ${needsTrnCount > 0 ? `<span class="kpi-pill kpi-pill-warn">⚠️ Needs Training: ${needsTrnCount}</span>` : ''}
         `;
     }
 
-    // Filters
     const q = (document.getElementById('rv-search')?.value || '').trim().toLowerCase();
+    const fRole = document.getElementById('rv-filter-role')?.value || 'All';
     const fShift = document.getElementById('rv-filter-shift')?.value || 'All';
     const fDay = document.getElementById('rv-filter-day')?.value || 'All';
     const fEmp = document.getElementById('rv-filter-emp')?.value || 'All';
@@ -1996,9 +2230,20 @@
     const showOpen = !!document.getElementById('rv-show-open')?.checked;
     const showInactive = !!document.getElementById('rv-show-inactive')?.checked;
 
-    let list = allTechs.filter((t) => {
+    const list = allTechs.filter((t) => {
       if (!showInactive && isTechInactive(t)) return false;
-      if (q && !(t.name || '').toLowerCase().includes(q)) return false;
+      if (q && !(t.name || '').toLowerCase().includes(q) && !(t.rosterRole || 'Tech').toLowerCase().includes(q))
+        return false;
+      if (fRole === '__TECH__' && !isRosterTechRole(t)) return false;
+      else if (fRole === '__SUPPORT__' && isRosterTechRole(t)) return false;
+      else if (fRole !== 'All' && fRole !== '__TECH__' && fRole !== '__SUPPORT__') {
+        if (
+          String(t.rosterRole || 'Tech')
+            .trim()
+            .toLowerCase() !== fRole.toLowerCase()
+        )
+          return false;
+      }
       const sName = normalizeShiftName(t.shift);
       if (fShift !== 'All' && sName !== fShift) return false;
       const empType = t.employmentType || 'Full-Time';
@@ -2019,7 +2264,7 @@
     };
 
     const sortMode = document.getElementById('rv-sort')?.value || 'shift';
-    list.sort((a, b) => {
+    const sortFn = (a, b) => {
       if (sortMode === 'name') {
         return (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' });
       }
@@ -2034,122 +2279,174 @@
       const stB = String(b.start || '99:99').replace(/'/g, '');
       if (stA !== stB) return stA.localeCompare(stB);
       return (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' });
-    });
+    };
 
-    // Compute daily coverage counts for visible active rows
-    const dayCounts = { Sun: 0, Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0 };
+    const techList = list.filter((t) => isRosterTechRole(t)).sort(sortFn);
+    const supportList = list.filter((t) => !isRosterTechRole(t)).sort(sortFn);
 
-    let rowsHtml = '';
-    list.forEach((t) => {
-      const safeName = (t.name || '').replace(/'/g, "\\'");
-      const sName = normalizeShiftName(t.shift);
-      const empType = t.employmentType || 'Full-Time';
-      const isPt = empType.toLowerCase().includes('part');
-      const isInact = isTechInactive(t);
-      const daysSet = parseWorkDays(t.workDays);
+    const buildGroupRows = (groupArr, includeOpenSlots) => {
+      const dayCounts = { Sun: 0, Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0 };
+      let html = '';
 
-      if (!isInact) {
-        WEEK_DAYS.forEach((d) => {
-          if (daysSet.has(d)) dayCounts[d] += 1;
+      groupArr.forEach((t) => {
+        const safeName = (t.name || '').replace(/'/g, "\\'");
+        const sName = normalizeShiftName(t.shift);
+        const empType = t.employmentType || 'Full-Time';
+        const isPt = empType.toLowerCase().includes('part');
+        const isInact = isTechInactive(t);
+        const daysSet = parseWorkDays(t.workDays);
+        const roleLabel = t.rosterRole || 'Tech';
+        const notesArr = getTechRunningNotes(t.name);
+        const latestNote = notesArr.length > 0 ? notesArr[0] : null;
+
+        if (!isInact) {
+          WEEK_DAYS.forEach((d) => {
+            if (daysSet.has(d)) dayCounts[d] += 1;
+          });
+        }
+
+        const badges = [];
+        if (!isRosterTechRole(t)) badges.push(`<span class="fv-flag-pill fv-flag-info">🛡️ ${roleLabel}</span>`);
+        if (t.needsTraining)
+          badges.push(
+            '<span class="fv-flag-pill fv-flag-warn" title="Flagged: Needs Training">⚠️ Needs Training</span>'
+          );
+        if (t.restricted)
+          badges.push(
+            '<span class="fv-flag-pill fv-flag-danger" title="Driving Restricted (Co-Driver Only)">🛑 Restricted</span>'
+          );
+        if (t.samsaraViolation)
+          badges.push('<span class="fv-flag-pill fv-flag-danger" title="Active Samsara Violation">🚨 Samsara</span>');
+        if (t.todayAttendance)
+          badges.push(`<span class="fv-flag-pill fv-flag-danger">${t.todayAttendance.status} Today</span>`);
+        if (t.passedTest) badges.push('<span class="fv-flag-pill fv-flag-ok" title="Passed Drive Test">🚗✓</span>');
+        if (t.coastEnrolled) badges.push('<span class="fv-flag-pill fv-flag-ok" title="Coast Fuel Card">💳</span>');
+        if (t.evgo) badges.push('<span class="fv-flag-pill fv-flag-info" title="EVGo Enabled">🔋</span>');
+        if (t.trainer) badges.push('<span class="fv-flag-pill fv-flag-info" title="Certified Trainer">🎓</span>');
+        if (notesArr.length > 0)
+          badges.push(
+            `<span class="fv-flag-pill" title="Latest note: ${latestNote.note.replace(/"/g, '&quot;')}">📝 ${notesArr.length}</span>`
+          );
+
+        const notePreview = latestNote
+          ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:2px; max-width:260px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${latestNote.note.replace(/"/g, '&quot;')}">📝 ${latestNote.note}</div>`
+          : '';
+
+        const dayCells = WEEK_DAYS.map((d) => {
+          const on = daysSet.has(d);
+          return `<td class="rv-day-cell ${on ? 'rv-day-on' : 'rv-day-off'}" title="${t.name} — ${d}: ${on ? 'Scheduled' : 'Off'}">${on ? 'ON' : 'X'}</td>`;
+        }).join('');
+
+        html += `
+            <tr style="cursor:pointer; opacity:${isInact ? '0.55' : '1'};" onclick="openTechDetailModal('${safeName}')">
+              <td>
+                <div style="font-weight:800; color:var(--text-main);">${t.name}${isInact ? ' <span style="font-size:10px; color:var(--oos);">(Inactive)</span>' : ''}</div>
+                <div style="margin-top:2px;">${badges.join('')}</div>
+                ${notePreview}
+              </td>
+              <td style="white-space:nowrap;">
+                <div style="font-weight:700; font-size:12px;">${sName}</div>
+                <span class="fv-flag-pill ${isPt ? 'fv-flag-warn' : 'fv-flag-info'}">${isPt ? 'Part-Time' : 'Full-Time'}</span>
+              </td>
+              <td style="white-space:nowrap; font-weight:700; font-size:12px;">${formatShiftRangeLabel(t.start, t.end)}</td>
+              ${dayCells}
+              <td class="no-print" onclick="event.stopPropagation();" style="white-space:nowrap;">
+                <button type="button" class="btn btn-outline" style="padding:3px 6px; font-size:11px; color:var(--oos); border-color:var(--oos);" title="Driving Restriction" onclick="openRestrictionManagerFor('${safeName}')">🛑</button>
+                <button type="button" class="btn btn-outline" style="padding:3px 6px; font-size:11px; color:var(--warning); border-color:var(--warning);" title="Samsara Violation" onclick="openSamsaraManagerFor('${safeName}')">🚨</button>
+                <button type="button" class="btn btn-outline" style="padding:3px 6px; font-size:11px;" title="Running Notes" onclick="openTechNotesModal('${safeName}')">📝</button>
+                <button type="button" class="btn btn-outline" style="padding:3px 7px; font-size:11px;" title="Edit Profile" onclick="openEditTechModal('${safeName}')">✏️</button>
+              </td>
+            </tr>
+          `;
+      });
+
+      if (
+        includeOpenSlots &&
+        showOpen &&
+        !q &&
+        fDay === 'All' &&
+        fFlag === 'All' &&
+        fEmp === 'All' &&
+        (fRole === 'All' || fRole === '__TECH__' || fRole.toLowerCase() === 'tech')
+      ) {
+        const shiftsToShow = fShift === 'All' ? shiftOrder : [fShift];
+        shiftsToShow.forEach((sName) => {
+          const openCount = Math.max(0, (targets[sName] || 0) - (shiftFilled[sName] || 0));
+          for (let k = 1; k <= openCount; k++) {
+            const safeShift = sName.replace(/'/g, "\\'");
+            html += `
+                <tr class="rv-open-row">
+                  <td><strong style="color:var(--veo-cyan-dark);">⬜ OPEN POSITION #${k}</strong><div style="font-size:10.5px;">Unfilled Tech headcount slot</div></td>
+                  <td style="white-space:nowrap;"><strong>${sName}</strong></td>
+                  <td style="font-style:italic; font-size:11.5px;">Unassigned</td>
+                  ${WEEK_DAYS.map(() => '<td class="rv-day-cell" style="color:var(--text-muted);">—</td>').join('')}
+                  <td class="no-print" style="white-space:nowrap;">
+                    <button type="button" class="btn btn-outline" style="padding:3px 8px; font-size:11px; color:var(--veo-cyan-dark); border-color:var(--veo-cyan-dark);" onclick="openEditTechModal('', '${safeShift}')">➕ Fill</button>
+                  </td>
+                </tr>
+              `;
+          }
         });
       }
+      return { html, dayCounts, activeShown: groupArr.filter((t) => !isTechInactive(t)).length };
+    };
 
-      const badges = [];
-      if (t.needsTraining)
-        badges.push('<span class="fv-flag-pill fv-flag-warn" title="Flagged: Needs Training">⚠️ Needs Training</span>');
-      if (t.restricted)
-        badges.push(
-          '<span class="fv-flag-pill fv-flag-danger" title="Driving Restricted (Co-Driver Only)">🛑 Restricted</span>'
-        );
-      if (t.samsaraViolation)
-        badges.push('<span class="fv-flag-pill fv-flag-danger" title="Active Samsara Violation">🚨 Samsara</span>');
-      if (t.todayAttendance)
-        badges.push(`<span class="fv-flag-pill fv-flag-danger">${t.todayAttendance.status} Today</span>`);
-      if (t.passedTest) badges.push('<span class="fv-flag-pill fv-flag-ok" title="Passed Drive Test">🚗✓</span>');
-      if (t.coastEnrolled) badges.push('<span class="fv-flag-pill fv-flag-ok" title="Coast Fuel Card">💳</span>');
-      if (t.evgo) badges.push('<span class="fv-flag-pill fv-flag-info" title="EVGo Enabled">🔋</span>');
-      if (t.trainer) badges.push('<span class="fv-flag-pill fv-flag-info" title="Certified Trainer">🎓</span>');
-
-      const dayCells = WEEK_DAYS.map((d) => {
-        const on = daysSet.has(d);
-        return `<td class="rv-day-cell ${on ? 'rv-day-on' : 'rv-day-off'}" title="${t.name} — ${d}: ${on ? 'Scheduled' : 'Off'}">${on ? 'ON' : 'X'}</td>`;
-      }).join('');
-
-      rowsHtml += `
-          <tr style="cursor:pointer; opacity:${isInact ? '0.55' : '1'};" onclick="openTechDetailModal('${safeName}')">
-            <td>
-              <div style="font-weight:800; color:var(--text-main);">${t.name}${isInact ? ' <span style="font-size:10px; color:var(--oos);">(Inactive)</span>' : ''}</div>
-              <div style="margin-top:2px;">${badges.join('')}</div>
-            </td>
-            <td style="white-space:nowrap;">
-              <div style="font-weight:700; font-size:12px;">${sName}</div>
-              <span class="fv-flag-pill ${isPt ? 'fv-flag-warn' : 'fv-flag-info'}">${isPt ? 'Part-Time' : 'Full-Time'}</span>
-            </td>
-            <td style="white-space:nowrap; font-weight:700; font-size:12px;">${formatShiftRangeLabel(t.start, t.end)}</td>
-            ${dayCells}
-            <td class="no-print" onclick="event.stopPropagation();" style="white-space:nowrap;">
-              <button type="button" class="btn btn-outline" style="padding:3px 8px; font-size:11px;" onclick="openEditTechModal('${safeName}')">✏️ Edit</button>
-            </td>
+    const tableHead = `
+        <thead>
+          <tr>
+            <th>Employee &amp; Flags</th>
+            <th>Shift &amp; Type</th>
+            <th>Shift Times</th>
+            <th class="rv-day-cell">Sun</th>
+            <th class="rv-day-cell">Mon</th>
+            <th class="rv-day-cell">Tue</th>
+            <th class="rv-day-cell">Wed</th>
+            <th class="rv-day-cell">Thu</th>
+            <th class="rv-day-cell">Fri</th>
+            <th class="rv-day-cell">Sat</th>
+            <th class="no-print">Actions</th>
           </tr>
-        `;
-    });
+        </thead>`;
 
-    // Append Open Position placeholder rows when Show Open Positions is ON
-    if (showOpen && !q && fDay === 'All' && fFlag === 'All' && fEmp === 'All') {
-      const shiftsToShow = fShift === 'All' ? shiftOrder : [fShift];
-      shiftsToShow.forEach((sName) => {
-        const openCount = Math.max(0, (targets[sName] || 0) - (shiftFilled[sName] || 0));
-        for (let k = 1; k <= openCount; k++) {
-          const safeShift = sName.replace(/'/g, "\\'");
-          rowsHtml += `
-              <tr class="rv-open-row">
-                <td><strong style="color:var(--veo-cyan-dark);">⬜ OPEN POSITION #${k}</strong><div style="font-size:10.5px;">Unfilled headcount slot</div></td>
-                <td style="white-space:nowrap;"><strong>${sName}</strong></td>
-                <td style="font-style:italic; font-size:11.5px;">Unassigned</td>
-                ${WEEK_DAYS.map(() => '<td class="rv-day-cell" style="color:var(--text-muted);">—</td>').join('')}
-                <td class="no-print" style="white-space:nowrap;">
-                  <button type="button" class="btn btn-outline" style="padding:3px 8px; font-size:11px; color:var(--veo-cyan-dark); border-color:var(--veo-cyan-dark);" onclick="openEditTechModal('', '${safeShift}')">➕ Fill</button>
-                </td>
-              </tr>
-            `;
-        }
-      });
-    }
+    const techGrp = buildGroupRows(techList, true);
+    const supGrp = buildGroupRows(supportList, false);
 
-    if (!rowsHtml) {
+    if (!techGrp.html && !supGrp.html) {
       container.innerHTML =
         '<div style="padding:28px; text-align:center; color:var(--text-muted); font-style:italic;">No employees match the selected filters.</div>';
       return;
     }
 
-    const summaryRow = `
-        <tr class="rv-summary-row">
-          <td colspan="3">📊 Scheduled Headcount by Day (${list.filter((t) => !isTechInactive(t)).length} Active Shown)</td>
-          ${WEEK_DAYS.map((d) => `<td class="rv-day-cell" style="color:var(--veo-cyan-dark);">${dayCounts[d]}</td>`).join('')}
-          <td class="no-print"></td>
-        </tr>
-      `;
+    let outHtml = '';
+    if (techGrp.html) {
+      const techSummary = `
+          <tr class="rv-summary-row">
+            <td colspan="3">👷 Tech Headcount by Day (${techGrp.activeShown} Active Techs Shown)</td>
+            ${WEEK_DAYS.map((d) => `<td class="rv-day-cell" style="color:var(--veo-cyan-dark);">${techGrp.dayCounts[d]}</td>`).join('')}
+            <td class="no-print"></td>
+          </tr>`;
+      outHtml += `
+          <div style="margin-bottom:18px;">
+            <div style="font-size:13px; font-weight:800; color:var(--text-main); margin-bottom:6px;">👷 Technicians (${techGrp.activeShown} Active)</div>
+            <table class="sh-table">${tableHead}<tbody>${techGrp.html}${techSummary}</tbody></table>
+          </div>`;
+    }
 
-    container.innerHTML = `
-        <table class="sh-table">
-          <thead>
-            <tr>
-              <th>Employee &amp; Flags</th>
-              <th>Shift &amp; Type</th>
-              <th>Shift Times</th>
-              <th class="rv-day-cell">Sun</th>
-              <th class="rv-day-cell">Mon</th>
-              <th class="rv-day-cell">Tue</th>
-              <th class="rv-day-cell">Wed</th>
-              <th class="rv-day-cell">Thu</th>
-              <th class="rv-day-cell">Fri</th>
-              <th class="rv-day-cell">Sat</th>
-              <th class="no-print">Actions</th>
-            </tr>
-          </thead>
-          <tbody>${rowsHtml}${summaryRow}</tbody>
-        </table>
-      `;
+    if (supGrp.html) {
+      const supSummary = `
+          <tr class="rv-summary-row">
+            <td colspan="3">🛡️ Support Group Headcount by Day (${supGrp.activeShown} Active Support Shown)</td>
+            ${WEEK_DAYS.map((d) => `<td class="rv-day-cell" style="color:var(--veo-cyan-dark);">${supGrp.dayCounts[d]}</td>`).join('')}
+            <td class="no-print"></td>
+          </tr>`;
+      outHtml += `
+          <div>
+            <div style="font-size:13px; font-weight:800; color:var(--text-main); margin-bottom:6px;">🛡️ Support Group — OS, OM, Pitmaster, Lead (${supGrp.activeShown} Active)</div>
+            <table class="sh-table">${tableHead}<tbody>${supGrp.html}${supSummary}</tbody></table>
+          </div>`;
+    }
+
+    container.innerHTML = outHtml;
   }
 
   function exportRosterScheduleCSV() {
@@ -2272,7 +2569,7 @@
         <div class="spec-grid">
           <div class="spec-item"><div class="spec-label">Shift</div><div class="spec-val">${normalizeShiftName(t.shift)}</div></div>
           <div class="spec-item"><div class="spec-label">Shift Times</div><div class="spec-val">${formatShiftRangeLabel(t.start, t.end)}</div></div>
-          <div class="spec-item"><div class="spec-label">Employment Type</div><div class="spec-val">${t.employmentType || 'Full-Time'}</div></div>
+          <div class="spec-item"><div class="spec-label">Role / Type</div><div class="spec-val">${t.rosterRole || 'Tech'} • ${t.employmentType || 'Full-Time'}</div></div>
           <div class="spec-item"><div class="spec-label">Phone</div><div class="spec-val">${t.phone || '—'}</div></div>
           <div class="spec-item"><div class="spec-label">Status / HR</div><div class="spec-val">${t.status || 'Available'} • ${t.hrStatus || 'Active'}</div></div>
           <div class="spec-item"><div class="spec-label">Flagged Issue</div><div class="spec-val" style="color:${t.flagged ? 'var(--oos)' : 'inherit'};">${t.flagged || 'None'}</div></div>
@@ -2332,6 +2629,26 @@
             .join('')
         : '<div style="font-size:12px; color:var(--text-muted);">No past or present driving restrictions.</div>';
 
+    const samHtml =
+      data.samsaraHistory && data.samsaraHistory.length > 0
+        ? data.samsaraHistory
+            .map(
+              (sv) =>
+                `<div style="padding:6px 0; border-bottom:1px solid var(--border-color); font-size:12px;"><strong style="color:${sv.status === 'Active' ? 'var(--oos)' : 'var(--ready)'};">${sv.status === 'Active' ? '🚨 ACTIVE' : '✅ RESOLVED'} (${sv.dateLogged || '—'})</strong><div>Note: ${sv.note || '—'}</div>${sv.resolutionNote ? `<div style="color:var(--ready);">Resolved (${sv.dateResolved}): ${sv.resolutionNote}</div>` : ''}</div>`
+            )
+            .join('')
+        : '<div style="font-size:12px; color:var(--text-muted);">No Samsara violations recorded.</div>';
+
+    const notesHtml =
+      data.runningNotes && data.runningNotes.length > 0
+        ? data.runningNotes
+            .map(
+              (n) =>
+                `<div style="padding:6px 0; border-bottom:1px solid var(--border-color); font-size:12px;"><div style="font-size:11px; color:var(--text-muted);"><strong>${n.loggedBy || 'Dispatcher'}</strong> • ${n.timestamp}</div><div>${n.note}</div></div>`
+            )
+            .join('')
+        : '<div style="font-size:12px; color:var(--text-muted);">No running notes recorded.</div>';
+
     const attHtml =
       data.attendance && data.attendance.length > 0
         ? data.attendance
@@ -2355,6 +2672,10 @@
         <div class="spec-item" style="margin-bottom:12px; max-height:130px; overflow-y:auto;">${accHtml}</div>
         <div class="vm-section-head"><h4>🛑 Driving Restrictions — Past &amp; Present (${(data.restrictions || []).length})</h4></div>
         <div class="spec-item" style="margin-bottom:12px; max-height:130px; overflow-y:auto;">${rstHtml}</div>
+        <div class="vm-section-head"><h4>🚨 Samsara Violation History (${(data.samsaraHistory || []).length})</h4></div>
+        <div class="spec-item" style="margin-bottom:12px; max-height:130px; overflow-y:auto;">${samHtml}</div>
+        <div class="vm-section-head"><h4>📝 Running Notes (${(data.runningNotes || []).length})</h4></div>
+        <div class="spec-item" style="margin-bottom:12px; max-height:130px; overflow-y:auto;">${notesHtml}</div>
         <div class="vm-section-head"><h4>📅 Attendance Call-Offs (${(data.attendance || []).length})</h4></div>
         <div class="spec-item" style="max-height:130px; overflow-y:auto;">${attHtml}</div>
       `;

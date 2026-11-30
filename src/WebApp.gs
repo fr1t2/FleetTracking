@@ -38,6 +38,7 @@ function getDashboardState() {
     const vehicleStatusOptions = [];
     const dispatchers = [];
     const roleOptions = [];
+    const rosterRoles = [];
     const configMap = {};
 
     if (cSheet && cSheet.getLastRow() > 1) {
@@ -61,7 +62,11 @@ function getDashboardState() {
       const colAgency = findCol(['rental agenc', 'owner', 'agency'], 8);
       const colVType = findCol(['vehicle type'], 10);
       const colDisp = findCol(['dispatcher', 'manager'], 11);
-      const colRole = findCol(['role'], 12);
+      const colRosterRole = findCol(['roster role', 'employee role'], 13);
+      const colRoleIdx = headers.findIndex(
+        (h) => h.includes('role') && !h.includes('roster') && !h.includes('employee')
+      );
+      const colRole = colRoleIdx > -1 ? colRoleIdx : 12;
 
       const pushUnique = (arr, val) => {
         const clean = String(val || '').trim();
@@ -85,6 +90,7 @@ function getDashboardState() {
         if (colAgency < row.length) pushUnique(rentalAgencies, row[colAgency]);
         if (colVType < row.length) pushUnique(vehicleTypes, row[colVType]);
         if (colRole < row.length) pushUnique(roleOptions, row[colRole]);
+        if (colRosterRole < row.length) pushUnique(rosterRoles, row[colRosterRole]);
         if (colDisp < row.length) {
           const rawDisp = String(row[colDisp] || '').trim();
           if (rawDisp) {
@@ -156,6 +162,10 @@ function getDashboardState() {
       }
     } catch (e) {
       canEditSettings = false;
+    }
+
+    if (rosterRoles.length === 0) {
+      rosterRoles.push('Tech', 'OS', 'Pitmaster', 'OM', 'Lead');
     }
 
     const config = {
@@ -349,7 +359,7 @@ function getDashboardState() {
     // 3b. Fetch Tech Profiles
     const techs = [];
     if (tSheet && tSheet.getLastRow() > 1) {
-      const tCols = Math.min(Math.max(tSheet.getLastColumn ? tSheet.getLastColumn() : 20, 19), 20);
+      const tCols = Math.min(Math.max(tSheet.getLastColumn ? tSheet.getLastColumn() : 21, 19), 21);
       const tRows = tSheet.getRange(2, 1, tSheet.getLastRow() - 1, tCols).getValues();
       tRows.forEach((r) => {
         if (!r[0]) return;
@@ -419,6 +429,7 @@ function getDashboardState() {
               .trim()
               .toLowerCase() === 'yes',
           employmentType: String(r[19] || 'Full-Time').trim(),
+          rosterRole: String(r[20] || 'Tech').trim() || 'Tech',
           stagedInfo: stagedInfo,
           todayAttendance: attToday
         });
@@ -561,6 +572,49 @@ function getDashboardState() {
 
     if (typeof ensureDailyDigestTrigger_ === 'function') ensureDailyDigestTrigger_();
 
+    // 8. Fetch Samsara Violation History (Schema v8)
+    const samsaraLogs = [];
+    const samSheet = ss.getSheetByName('Samsara_Log');
+    if (samSheet && samSheet.getLastRow() > 1) {
+      const samData = samSheet.getDataRange().getValues();
+      for (let i = 1; i < samData.length; i++) {
+        const r = samData[i];
+        while (r.length < 9) r.push('');
+        if (!r[0]) continue;
+        samsaraLogs.push({
+          id: String(r[0] || '').trim(),
+          techName: String(r[1] || '').trim(),
+          status: String(r[2] || 'Active').trim(),
+          dateLogged: r[3] instanceof Date ? Utilities.formatDate(r[3], tz, 'yyyy-MM-dd hh:mm a') : String(r[3] || ''),
+          note: String(r[4] || '').trim(),
+          loggedBy: String(r[5] || '').trim(),
+          dateResolved:
+            r[6] instanceof Date ? Utilities.formatDate(r[6], tz, 'yyyy-MM-dd hh:mm a') : String(r[6] || ''),
+          resolutionNote: String(r[7] || '').trim(),
+          resolvedBy: String(r[8] || '').trim()
+        });
+      }
+    }
+
+    // 9. Fetch Tech Running Notes (Schema v8)
+    const techNotes = [];
+    const noteSheet = ss.getSheetByName('Tech_Notes_Log');
+    if (noteSheet && noteSheet.getLastRow() > 1) {
+      const nData = noteSheet.getDataRange().getValues();
+      for (let i = nData.length - 1; i >= 1; i--) {
+        const r = nData[i];
+        while (r.length < 5) r.push('');
+        if (!r[0]) continue;
+        techNotes.push({
+          id: String(r[0] || '').trim(),
+          timestamp: r[1] instanceof Date ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd hh:mm a') : String(r[1] || ''),
+          techName: String(r[2] || '').trim(),
+          note: String(r[3] || '').trim(),
+          loggedBy: String(r[4] || '').trim()
+        });
+      }
+    }
+
     return JSON.stringify({
       stateVersion: getStateVersion(),
       vehicles,
@@ -576,9 +630,12 @@ function getDashboardState() {
       shiftOptions,
       vehicleStatusOptions,
       roleOptions,
+      rosterRoles,
       dispatchers,
       config,
-      restrictions
+      restrictions,
+      samsaraLogs,
+      techNotes
     });
   } catch (err) {
     throw new Error('Backend Crash: ' + err.message);

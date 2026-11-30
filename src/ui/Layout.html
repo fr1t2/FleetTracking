@@ -127,6 +127,13 @@
         >
           🗑️ Clear
         </button>
+        <button
+          class="btn btn-outline"
+          onclick="importScheduledShiftToBullpen()"
+          title="Auto-import active Techs scheduled for the current or upcoming shift (within 1h of shift start)"
+        >
+          📥 Import Shift
+        </button>
         <button class="btn btn-primary" onclick="openStageShiftModal()">➕ Stage Shift</button>
         <button class="btn btn-outline" onclick="toggleCommandCenter()">✖ Exit Staging</button>
       </div>
@@ -364,6 +371,16 @@
       style="min-width: 190px"
       onkeyup="renderRosterView()"
     />
+    <select
+      id="rv-filter-role"
+      class="form-control"
+      onchange="renderRosterView()"
+      title="Filter by Roster Role or Group"
+    >
+      <option value="All">All Roles</option>
+      <option value="__TECH__">👷 Techs Only</option>
+      <option value="__SUPPORT__">🛡️ Support Group Only</option>
+    </select>
     <select id="rv-filter-shift" class="form-control" onchange="renderRosterView()">
       <option value="All">All Shifts</option>
       <option value="First Shift">🌅 First Shift</option>

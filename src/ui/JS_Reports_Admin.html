@@ -1190,6 +1190,10 @@
     document.getElementById('cfg-list-agencies').value = (globalState.rentalAgencies || []).join('\n');
     document.getElementById('cfg-list-vtypes').value = (globalState.vehicleTypes || []).join('\n');
     document.getElementById('cfg-list-roles').value = (globalState.roleOptions || []).join('\n');
+    if (document.getElementById('cfg-list-roster-roles'))
+      document.getElementById('cfg-list-roster-roles').value = (
+        globalState.rosterRoles || ['Tech', 'OS', 'Pitmaster', 'OM', 'Lead']
+      ).join('\n');
 
     switchSettingsTab('general');
     const dlg = document.getElementById('settings-modal');
@@ -1273,7 +1277,8 @@
         issueCategories: parseLines('cfg-list-issues'),
         rentalAgencies: parseLines('cfg-list-agencies'),
         vehicleTypes: parseLines('cfg-list-vtypes'),
-        roleOptions: parseLines('cfg-list-roles')
+        roleOptions: parseLines('cfg-list-roles'),
+        rosterRoles: parseLines('cfg-list-roster-roles')
       }
     };
 

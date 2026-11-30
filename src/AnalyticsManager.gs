@@ -772,6 +772,57 @@ function getTechProfileMetrics(techName) {
       }
     }
 
+    const samsaraHistory = [];
+    let activeSamsaraCount = 0;
+    const samSheet = ss.getSheetByName('Samsara_Log');
+    if (samSheet && samSheet.getLastRow() > 1) {
+      const sData = samSheet.getDataRange().getValues();
+      for (let i = sData.length - 1; i >= 1; i--) {
+        const r = sData[i];
+        if (!r[0]) continue;
+        if (
+          String(r[1] || '')
+            .trim()
+            .toLowerCase() !== targetLower
+        )
+          continue;
+        const st = String(r[2] || 'Active').trim();
+        if (st === 'Active') activeSamsaraCount += 1;
+        samsaraHistory.push({
+          id: String(r[0] || '').trim(),
+          status: st,
+          dateLogged: r[3] instanceof Date ? Utilities.formatDate(r[3], tz, 'yyyy-MM-dd') : String(r[3] || ''),
+          note: String(r[4] || '').trim(),
+          loggedBy: String(r[5] || '').trim(),
+          dateResolved: r[6] instanceof Date ? Utilities.formatDate(r[6], tz, 'yyyy-MM-dd') : String(r[6] || ''),
+          resolutionNote: String(r[7] || '').trim(),
+          resolvedBy: String(r[8] || '').trim()
+        });
+      }
+    }
+
+    const runningNotes = [];
+    const nSheet = ss.getSheetByName('Tech_Notes_Log');
+    if (nSheet && nSheet.getLastRow() > 1) {
+      const nData = nSheet.getDataRange().getValues();
+      for (let i = nData.length - 1; i >= 1; i--) {
+        const r = nData[i];
+        if (!r[0]) continue;
+        if (
+          String(r[2] || '')
+            .trim()
+            .toLowerCase() !== targetLower
+        )
+          continue;
+        runningNotes.push({
+          id: String(r[0] || '').trim(),
+          timestamp: r[1] instanceof Date ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd hh:mm a') : String(r[1] || ''),
+          note: String(r[3] || '').trim(),
+          loggedBy: String(r[4] || '').trim()
+        });
+      }
+    }
+
     return {
       techName: cleanTarget,
       summary: {
@@ -785,12 +836,17 @@ function getTechProfileMetrics(techName) {
         sickCount: sickCount,
         ncnsCount: ncnsCount,
         restrictionsTotal: restrictions.length,
-        activeRestrictionsCount: activeRestrictionsCount
+        activeRestrictionsCount: activeRestrictionsCount,
+        samsaraTotal: samsaraHistory.length,
+        activeSamsaraCount: activeSamsaraCount,
+        notesCount: runningNotes.length
       },
       recentShifts: recentShifts,
       accidents: accidents,
       attendance: attendance.slice(0, 30),
-      restrictions: restrictions
+      restrictions: restrictions,
+      samsaraHistory: samsaraHistory,
+      runningNotes: runningNotes
     };
   } catch (err) {
     throw new Error('Failed to load employee metrics: ' + err.message);

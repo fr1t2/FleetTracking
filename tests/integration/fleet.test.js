@@ -578,4 +578,58 @@ describe('FleetManager.gs Integration Tests', () => {
     setupGasMocks({});
     expect(() => fleet.resetVehicleUtilBaseline({ rentalId: 'EP001' })).toThrow(/Vehicles sheet not found/);
   });
+
+  test('processSamsaraAction and addTechRunningNote maintain dedicated historical ledgers & audit logs', () => {
+    const { sheets } = setupGasMocks(baseFleetSheets());
+
+    const logRes = fleet.processSamsaraAction({
+      techName: 'Alex',
+      action: 'log',
+      note: 'Speeding 12mph over on I-25',
+      loggedBy: 'Taylor Brooks (OS)'
+    });
+    expect(logRes.success).toBe(true);
+    expect(sheets.Samsara_Log.data).toHaveLength(2);
+    expect(sheets.Tech_Profiles.data[1][15]).toBe('Yes');
+    expect(sheets.Tech_Profiles.data[1][16]).toBe('Speeding 12mph over on I-25');
+
+    const resRes = fleet.processSamsaraAction({
+      techName: 'Alex',
+      action: 'resolve',
+      resolutionNote: 'Coached on highway speed limits',
+      loggedBy: 'Taylor Brooks (OS)'
+    });
+    expect(resRes.success).toBe(true);
+    expect(sheets.Samsara_Log.data[1][2]).toBe('Resolved');
+    expect(sheets.Samsara_Log.data[1][7]).toBe('Coached on highway speed limits');
+    expect(sheets.Tech_Profiles.data[1][15]).toBe('No');
+
+    fleet.processSamsaraAction({
+      techName: 'Jordan',
+      action: 'resolve',
+      resolutionNote: 'Legacy coaching completed',
+      loggedBy: 'Taylor Brooks (OS)'
+    });
+    expect(sheets.Samsara_Log.data).toHaveLength(3);
+
+    const noteRes = fleet.addTechRunningNote({
+      techName: 'Alex',
+      note: 'Strong swap pace, mentored new hire',
+      loggedBy: 'Taylor Brooks (OS)'
+    });
+    expect(noteRes.success).toBe(true);
+    expect(sheets.Tech_Notes_Log.data).toHaveLength(2);
+    expect(sheets.Tech_Notes_Log.data[1][3]).toBe('Strong swap pace, mentored new hire');
+
+    expect(() => fleet.processSamsaraAction({ techName: 'Alex', action: 'log', note: '' })).toThrow(
+      /violation note is required/
+    );
+    expect(() => fleet.processSamsaraAction({ techName: 'Alex', action: 'resolve', resolutionNote: '' })).toThrow(
+      /resolution/
+    );
+    expect(() => fleet.processSamsaraAction({ techName: 'Alex', action: 'invalid' })).toThrow(/Invalid Samsara action/);
+    expect(() => fleet.processSamsaraAction({ techName: 'Ghost', action: 'log', note: 'x' })).toThrow(/not found/);
+    expect(() => fleet.addTechRunningNote({ techName: '', note: 'x' })).toThrow(/Tech name is required/);
+    expect(() => fleet.addTechRunningNote({ techName: 'Alex', note: '' })).toThrow(/cannot be empty/);
+  });
 });

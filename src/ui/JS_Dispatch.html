@@ -466,6 +466,82 @@
       .join('');
   }
 
+  function buildFocusCheckboxesHtml(selectedCsv = '', dropdownId = 'focus-dropdown', displayId = 'focus-display-text') {
+    const list =
+      globalState && globalState.dispatchFocusOptions && globalState.dispatchFocusOptions.length > 0
+        ? [...globalState.dispatchFocusOptions]
+        : ['Battery Swap', 'Rebalance', 'Retrieval', 'Standard Route'];
+    const selectedList = String(selectedCsv || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    selectedList.forEach((sv) => {
+      if (!list.some((item) => item.toLowerCase() === sv.toLowerCase())) list.push(sv);
+    });
+    return list
+      .map((opt) => {
+        const safe = opt.replace(/"/g, '&quot;');
+        const checked = selectedList.some((sv) => sv.toLowerCase() === opt.toLowerCase()) ? 'checked' : '';
+        return `<label style="display:flex; align-items:center; gap:8px; padding:4px 2px; font-size:12.5px; cursor:pointer;"><input type="checkbox" value="${safe}" ${checked} onchange="syncFocusDropdownSelection('${dropdownId}', '${displayId}')"> <span>${opt}</span></label>`;
+      })
+      .join('');
+  }
+
+  function toggleFocusDropdown() {
+    const dd = document.getElementById('focus-dropdown');
+    if (dd) dd.style.display = dd.style.display === 'none' || !dd.style.display ? 'block' : 'none';
+  }
+
+  function toggleFocusDropdownEdit() {
+    const dd = document.getElementById('ed-focus-dropdown');
+    if (dd) dd.style.display = dd.style.display === 'none' || !dd.style.display ? 'block' : 'none';
+  }
+
+  function syncFocusDropdownSelection(dropdownId, displayId) {
+    const dd = document.getElementById(dropdownId);
+    const disp = document.getElementById(displayId);
+    if (!dd || !disp) return;
+    const vals = Array.from(dd.querySelectorAll('input[type="checkbox"]:checked')).map((cb) => cb.value);
+    disp.innerText = vals.length > 0 ? vals.join(', ') : '-- Select Tasks --';
+    disp.style.color = vals.length > 0 ? 'var(--text-main)' : 'var(--text-muted)';
+  }
+
+  function getSelectedFocusTasks(dropdownId, fallbackSelectId) {
+    const dd = document.getElementById(dropdownId);
+    if (dd) {
+      return Array.from(dd.querySelectorAll('input[type="checkbox"]:checked'))
+        .map((cb) => cb.value)
+        .join(', ');
+    }
+    const sel = document.getElementById(fallbackSelectId);
+    return sel ? sel.value : '';
+  }
+
+  function initEditFocusMultiSelect(goalsCsv) {
+    let dd = document.getElementById('ed-focus-dropdown');
+    const sel = document.getElementById('ed-focus');
+    if (!dd && sel && sel.parentNode) {
+      sel.style.display = 'none';
+      const wrap = document.createElement('div');
+      wrap.className = 'multi-select-container';
+      wrap.style.position = 'relative';
+      wrap.innerHTML = `
+          <div class="form-control" style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; user-select:none;" onclick="toggleFocusDropdownEdit()">
+            <span id="ed-focus-display-text" style="color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">-- Select Tasks --</span>
+            <span style="font-size:10px;">▼</span>
+          </div>
+          <div id="ed-focus-dropdown" style="position:absolute; top:100%; left:0; right:0; background:var(--bg-panel); border:1px solid var(--border-color); border-radius:6px; max-height:160px; overflow-y:auto; z-index:1000; display:none; padding:8px; box-shadow:0 8px 24px rgba(0,0,0,0.15);"></div>
+        `;
+      sel.parentNode.appendChild(wrap);
+      dd = document.getElementById('ed-focus-dropdown');
+    }
+    if (dd) {
+      dd.innerHTML = buildFocusCheckboxesHtml(goalsCsv || '', 'ed-focus-dropdown', 'ed-focus-display-text');
+      dd.style.display = 'none';
+      syncFocusDropdownSelection('ed-focus-dropdown', 'ed-focus-display-text');
+    }
+  }
+
   function buildFocusOptionsHtml(selectedVal = '') {
     const list =
       globalState && globalState.dispatchFocusOptions && globalState.dispatchFocusOptions.length > 0
@@ -578,8 +654,14 @@
               </div>
             </div>
             <div class="form-group">
-              <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Primary Shift Focus</label>
-              <select id="sel-focus" class="form-control">${buildFocusOptionsHtml()}</select>
+              <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Primary Shift Focus (Multi)</label>
+              <div class="multi-select-container" style="position:relative;">
+                <div class="form-control" style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; user-select:none;" onclick="toggleFocusDropdown()">
+                  <span id="focus-display-text" style="color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">-- Select Tasks --</span>
+                  <span style="font-size:10px;">▼</span>
+                </div>
+                <div id="focus-dropdown" style="position:absolute; top:100%; left:0; right:0; background:var(--bg-panel); border:1px solid var(--border-color); border-radius:6px; max-height:160px; overflow-y:auto; z-index:1000; display:none; padding:8px; box-shadow:0 8px 24px rgba(0,0,0,0.15);">${buildFocusCheckboxesHtml('', 'focus-dropdown', 'focus-display-text')}</div>
+              </div>
             </div>
             <div class="form-group">
               <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Battery Out</label>
@@ -667,9 +749,16 @@
       const cleanEnd = formatTechTime(tech.end);
       const safeTechName = (tech.name || '').replace(/'/g, "\\'");
       document.getElementById('driver-view').innerHTML = `
-          <div class="vm-section-head">
-            <h4>${tech.name}</h4>
-            <button class="btn btn-outline" style="padding:5px 10px; font-size:11.5px;" onclick="openEditTechModal('${safeTechName}')">✏️ Edit Tech</button>
+          <div class="vm-section-head" style="flex-wrap:wrap; gap:6px;">
+            <div>
+              <h4 style="margin:0;">${tech.name} <span class="fv-flag-pill fv-flag-info" style="font-size:10px; vertical-align:middle;">${tech.rosterRole || 'Tech'}</span></h4>
+            </div>
+            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              <button class="btn btn-outline" style="padding:4px 8px; font-size:11px; color:var(--oos); border-color:var(--oos);" onclick="openRestrictionManagerFor('${safeTechName}')">🛑 Restriction</button>
+              <button class="btn btn-outline" style="padding:4px 8px; font-size:11px; color:var(--warning); border-color:var(--warning);" onclick="openSamsaraManagerFor('${safeTechName}')">🚨 Samsara</button>
+              <button class="btn btn-outline" style="padding:4px 8px; font-size:11px;" onclick="openTechNotesModal('${safeTechName}')">📝 Note</button>
+              <button class="btn btn-outline" style="padding:4px 8px; font-size:11px;" onclick="openEditTechModal('${safeTechName}')">✏️ Edit</button>
+            </div>
           </div>
           <div class="spec-grid">
             <div class="spec-item"><div class="spec-label">Phone</div><div class="spec-val">${tech.phone || '—'}</div></div>
@@ -1147,11 +1236,7 @@
       edRoleEl.innerHTML = buildRoleOptionsHtml(currentRole);
       edRoleEl.value = currentRole;
     }
-    const edFocusEl = document.getElementById('ed-focus');
-    if (edFocusEl) {
-      edFocusEl.innerHTML = buildFocusOptionsHtml(dep.goals || '');
-      edFocusEl.value = dep.goals || '';
-    }
+    initEditFocusMultiSelect(dep.goals || '');
     document.getElementById('ed-battery').value = dep.battery || '';
     document.getElementById('ed-training').checked = dep.isTraining || false;
     document.getElementById('ed-ekey').value = dep.eKey || '';
@@ -1196,7 +1281,7 @@
       isTraining: document.getElementById('ed-training').checked,
       eKey: document.getElementById('ed-ekey').value,
       workZone: workZone,
-      goals: document.getElementById('ed-focus').value,
+      goals: getSelectedFocusTasks('ed-focus-dropdown', 'ed-focus'),
       batteryTarget:
         document.getElementById('ed-battery').value.trim() !== ''
           ? document.getElementById('ed-battery').value.trim()
@@ -1277,7 +1362,7 @@
       isTraining: document.getElementById('sel-training').checked,
       eKey: document.getElementById('sel-ekey').value,
       workZone: workZone,
-      goals: document.getElementById('sel-focus') ? document.getElementById('sel-focus').value : '',
+      goals: getSelectedFocusTasks('focus-dropdown', 'sel-focus'),
       batteryTarget:
         document.getElementById('sel-battery') && document.getElementById('sel-battery').value.trim() !== ''
           ? document.getElementById('sel-battery').value.trim()
@@ -1921,6 +2006,99 @@
     else tempStagedSelection.delete(cb.value);
     updateStageSaveButton();
   }
+  function parseHHMMToMins(hhmm) {
+    const m = String(hhmm || '')
+      .trim()
+      .match(/^(\d{1,2}):(\d{2})/);
+    return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : 0;
+  }
+
+  function getTargetImportShift() {
+    const cfg = globalState && globalState.config ? globalState.config : {};
+    const tz = cfg.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const shifts = getActiveConfiguredShifts();
+    const now = new Date();
+    let nowMins = 0;
+    let todayDayName = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][now.getDay()];
+    try {
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: tz,
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).formatToParts(now);
+      const hh = parseInt(parts.find((p) => p.type === 'hour')?.value || '0', 10) % 24;
+      const mm = parseInt(parts.find((p) => p.type === 'minute')?.value || '0', 10);
+      nowMins = hh * 60 + mm;
+      todayDayName = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short' }).format(now).slice(0, 3);
+    } catch (e) {
+      nowMins = now.getHours() * 60 + now.getMinutes();
+    }
+
+    for (let i = 0; i < shifts.length; i++) {
+      const sStart = parseHHMMToMins(shifts[i].start);
+      let diff = sStart - nowMins;
+      if (diff < -720) diff += 1440;
+      if (diff >= 0 && diff <= 60) {
+        return { shiftName: shifts[i].name, dayName: todayDayName, reason: 'upcoming (within 1h)' };
+      }
+    }
+
+    const cur = getCurrentMarketShift();
+    return {
+      shiftName: cur.activeShift || (shifts[0] ? shifts[0].name : 'First Shift'),
+      dayName: todayDayName,
+      reason: 'current shift'
+    };
+  }
+
+  function importScheduledShiftToBullpen() {
+    const target = getTargetImportShift();
+    const currentlyDispatched = (globalState.vehicles || [])
+      .filter((v) => v.status === 'Dispatched')
+      .map((v) => (v.driver || '').toLowerCase());
+
+    const matchingTechs = (globalState.techs || []).filter((t) => {
+      if (isTechInactive(t)) return false;
+      if (t.status !== 'Available') return false;
+      if (!isRosterTechRole(t)) return false;
+      if (normalizeShiftName(t.shift) !== target.shiftName) return false;
+      const daysSet = parseWorkDays(t.workDays);
+      if (!daysSet.has(target.dayName)) return false;
+      const tLower = (t.name || '').toLowerCase();
+      if (currentlyDispatched.some((d) => d.includes(tLower))) return false;
+      return true;
+    });
+
+    if (matchingTechs.length === 0) {
+      showAppAlert(
+        `No scheduled Techs found for ${target.shiftName} on ${target.dayName} (Support Group roles and already-dispatched drivers are excluded).`
+      );
+      return;
+    }
+
+    const names = matchingTechs.map((t) => t.name);
+    showAppConfirm(
+      `Import ${names.length} scheduled Tech${names.length === 1 ? '' : 's'} for ${target.shiftName} (${target.dayName} — ${target.reason}) into the Bullpen?\n\nSupport Group roles (OS, OM, Pitmaster, Lead) are automatically excluded.`,
+      () => {
+        const merged = Array.from(new Set([...(stagedTechs || []), ...names]));
+        stagedTechs = merged;
+        merged.forEach((name) => {
+          const techObj = (globalState.techs || []).find((t) => t.name === name);
+          if (techObj && !techObj.stagedInfo) {
+            techObj.stagedInfo = { shift: target.shiftName, status: 'Active', zone: '' };
+          }
+        });
+        renderBullpen();
+        google.script.run
+          .withFailureHandler((err) => showAppAlert('Import error: ' + err.message))
+          .saveStagedTechs({ techs: merged, shift: target.shiftName });
+      },
+      '📥 Import Scheduled Shift',
+      `Import ${names.length} Techs`
+    );
+  }
+
   function openStageShiftModal() {
     document.getElementById('stage-search').value = '';
     const stgSel = document.getElementById('stage-shift-selector');
@@ -1942,8 +2120,9 @@
     const currentlyDispatched = (globalState.vehicles || [])
       .filter((v) => v.status === 'Dispatched')
       .map((v) => v.driver || '');
+    const includeSupport = !!document.getElementById('stage-include-support')?.checked;
     let available = (globalState.techs || [])
-      .filter((t) => t.status === 'Available' && !isTechInactive(t))
+      .filter((t) => t.status === 'Available' && !isTechInactive(t) && (includeSupport || isRosterTechRole(t)))
       .sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
     let html = '';
     available.forEach((t) => {

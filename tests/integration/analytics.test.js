@@ -491,11 +491,46 @@ describe('AnalyticsManager.gs Integration Tests', () => {
       ['RST-2', 'Alex', 'Active', d5, 'Pending review', 'owner@example.com', '', '', ''],
       ['']
     ];
+    base.Samsara_Log = [
+      [
+        'ID',
+        'Tech Name',
+        'Status',
+        'Date Logged',
+        'Violation Note',
+        'Logged By',
+        'Date Resolved',
+        'Resolution Note',
+        'Resolved By'
+      ],
+      ['SAM-1', 'Alex', 'Active', d5, 'Hard braking', 'Taylor Brooks (OS)', '', '', ''],
+      [
+        'SAM-2',
+        'Alex',
+        'Resolved',
+        '2026-11-20',
+        'Speeding',
+        'Taylor Brooks (OS)',
+        d5,
+        'Coached',
+        'Taylor Brooks (OS)'
+      ],
+      ['SAM-3', 'Jordan', 'Active', d5, 'Other driver', 'Taylor Brooks (OS)', '', '', ''],
+      ['']
+    ];
+    base.Tech_Notes_Log = [
+      ['ID', 'Timestamp', 'Tech Name', 'Note', 'Logged By'],
+      ['NOTE-1', d5, 'Alex', 'Strong swap pace', 'Taylor Brooks (OS)'],
+      ['NOTE-2', '2026-11-20', 'Jordan', 'Other tech note', 'Taylor Brooks (OS)'],
+      ['']
+    ];
 
     setupGasMocks(base);
 
     const m = analytics.getTechProfileMetrics('Alex');
     expect(m.techName).toBe('Alex');
+    expect(Array.isArray(m.samsaraHistory)).toBe(true);
+    expect(Array.isArray(m.runningNotes)).toBe(true);
     expect(m.summary.totalShifts).toBe(3); // 2 primary + 1 co-driver
     expect(m.summary.primaryShifts).toBe(2);
     expect(m.summary.coDriverShifts).toBe(1);

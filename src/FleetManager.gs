@@ -743,6 +743,7 @@ function processEditTech(data) {
       checkChange(data.flagged, oldData[16], 'Flagged Issue');
       checkChange(data.needsTraining ? 'Yes' : 'No', oldData[17] || 'No', 'Needs Training');
       checkChange(data.employmentType || 'Full-Time', oldData[19] || 'Full-Time', 'Employment Type');
+      checkChange(data.rosterRole || 'Tech', oldData[20] || 'Tech', 'Roster Role');
     }
 
     sheet.getRange(row, 1).setValue(data.name);
@@ -764,6 +765,7 @@ function processEditTech(data) {
     sheet.getRange(row, 17).setValue(data.flagged);
     sheet.getRange(row, 18).setValue(data.needsTraining ? 'Yes' : 'No');
     sheet.getRange(row, 20).setValue(data.employmentType || 'Full-Time');
+    sheet.getRange(row, 21).setValue(data.rosterRole || 'Tech');
 
     const detailString =
       changes.length > 0 ? `${driverName} — ${changes.join(' | ')}` : `${driverName} — No fields changed`;
@@ -1283,6 +1285,170 @@ function resetVehicleUtilBaseline(data) {
   }
 }
 
+/**
+ * Logs a new Samsara violation or resolves/coaches an active one in Samsara_Log,
+ * keeping Tech_Profiles Col P (16) and Col Q (17) in sync with a full historical trail.
+ *
+ * @param {Object} payload { techName, action: 'log' | 'resolve', note, resolutionNote, loggedBy }
+ */
+function processSamsaraAction(payload) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const tSheet = ss.getSheetByName('Tech_Profiles');
+    if (!tSheet) throw new Error('Tech_Profiles sheet not found.');
+    const now = new Date();
+    const user = Session.getActiveUser().getEmail() || 'local-user';
+    const actor = payload.loggedBy || user;
+
+    let samSheet = ss.getSheetByName('Samsara_Log');
+    if (!samSheet) {
+      samSheet = ss.insertSheet('Samsara_Log');
+      samSheet.appendRow([
+        'Violation ID',
+        'Tech Name',
+        'Status',
+        'Date Logged',
+        'Violation Note',
+        'Logged By',
+        'Date Resolved',
+        'Resolution Note',
+        'Resolved By'
+      ]);
+    }
+
+    const tData = tSheet.getDataRange().getValues();
+    let techRow = -1;
+    for (let i = 1; i < tData.length; i++) {
+      if (
+        String(tData[i][0]).trim().toLowerCase() ===
+        String(payload.techName || '')
+          .trim()
+          .toLowerCase()
+      ) {
+        techRow = i + 1;
+        break;
+      }
+    }
+    if (techRow === -1) throw new Error('Tech profile not found: ' + payload.techName);
+
+    if (payload.action === 'log') {
+      const vioNote = String(payload.note || '').trim();
+      if (!vioNote) throw new Error('A violation note is required.');
+
+      const vioId = 'SAM-' + Utilities.getUuid().substring(0, 6).toUpperCase();
+      samSheet.appendRow([vioId, payload.techName, 'Active', now, vioNote, actor, '', '', '']);
+      tSheet.getRange(techRow, 16).setValue('Yes');
+      tSheet.getRange(techRow, 17).setValue(vioNote);
+      SpreadsheetApp.flush();
+
+      logAudit(
+        'SAMSARA_VIOLATION',
+        'Tech Profile',
+        payload.techName,
+        `${payload.techName} Samsara violation (${vioId}) | ${vioNote}`,
+        {
+          actor: actor,
+          targetName: payload.techName,
+          changes: [
+            { field: 'Samsara Violation', old: 'Clear', new: 'Active' },
+            { field: 'Violation Note', old: '—', new: vioNote }
+          ]
+        }
+      );
+      return { success: true, id: vioId };
+    } else if (payload.action === 'resolve') {
+      const resNote = String(payload.resolutionNote || '').trim();
+      if (!resNote) throw new Error('A resolution / coaching note is required to clear a Samsara violation.');
+
+      const sData = samSheet.getDataRange().getValues();
+      let updatedAny = false;
+      for (let i = sData.length - 1; i >= 1; i--) {
+        if (
+          String(sData[i][1]).trim().toLowerCase() ===
+            String(payload.techName || '')
+              .trim()
+              .toLowerCase() &&
+          String(sData[i][2]).trim() === 'Active'
+        ) {
+          samSheet.getRange(i + 1, 3).setValue('Resolved');
+          samSheet.getRange(i + 1, 7).setValue(now);
+          samSheet.getRange(i + 1, 8).setValue(resNote);
+          samSheet.getRange(i + 1, 9).setValue(actor);
+          updatedAny = true;
+        }
+      }
+      if (!updatedAny) {
+        const legacyId = 'SAM-' + Utilities.getUuid().substring(0, 6).toUpperCase();
+        const prevFlag = String(tData[techRow - 1][16] || 'Legacy Samsara Violation').trim();
+        samSheet.appendRow([legacyId, payload.techName, 'Resolved', now, prevFlag, 'Legacy', now, resNote, actor]);
+      }
+
+      tSheet.getRange(techRow, 16).setValue('No');
+      tSheet.getRange(techRow, 17).setValue('');
+      SpreadsheetApp.flush();
+
+      logAudit(
+        'SAMSARA_RESOLVED',
+        'Tech Profile',
+        payload.techName,
+        `${payload.techName} Samsara violation resolved | ${resNote}`,
+        {
+          actor: actor,
+          targetName: payload.techName,
+          changes: [
+            { field: 'Samsara Violation', old: 'Active', new: 'Resolved' },
+            { field: 'Resolution Note', old: '—', new: resNote }
+          ]
+        }
+      );
+      return { success: true };
+    }
+
+    throw new Error('Invalid Samsara action: ' + payload.action);
+  } catch (err) {
+    throw new Error('Samsara update failed: ' + err.message);
+  }
+}
+
+/**
+ * Appends a timestamped running note to Tech_Notes_Log for a technician.
+ *
+ * @param {Object} payload { techName, note, loggedBy }
+ */
+function addTechRunningNote(payload) {
+  try {
+    const techName = String(payload.techName || '').trim();
+    const noteText = String(payload.note || '').trim();
+    if (!techName) throw new Error('Tech name is required.');
+    if (!noteText) throw new Error('Note text cannot be empty.');
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const now = new Date();
+    const user = Session.getActiveUser().getEmail() || 'local-user';
+    const actor = payload.loggedBy || user;
+
+    let nSheet = ss.getSheetByName('Tech_Notes_Log');
+    if (!nSheet) {
+      nSheet = ss.insertSheet('Tech_Notes_Log');
+      nSheet.appendRow(['Note ID', 'Timestamp', 'Tech Name', 'Note', 'Logged By']);
+    }
+
+    const noteId = 'NOTE-' + Utilities.getUuid().substring(0, 6).toUpperCase();
+    nSheet.appendRow([noteId, now, techName, noteText, actor]);
+    SpreadsheetApp.flush();
+
+    logAudit('TECH_NOTE', 'Tech Profile', techName, `${techName} — Running note added: ${noteText}`, {
+      actor: actor,
+      targetName: techName,
+      changes: [{ field: 'Running Note', old: '—', new: noteText }]
+    });
+
+    return { success: true, id: noteId };
+  } catch (err) {
+    throw new Error('Failed to save tech note: ' + err.message);
+  }
+}
+
 /* istanbul ignore next */
 if (typeof module !== 'undefined') {
   module.exports = {
@@ -1303,6 +1469,8 @@ if (typeof module !== 'undefined') {
     appendServiceProgressNote,
     logAccidentReport,
     deactivateTech,
-    resetVehicleUtilBaseline
+    resetVehicleUtilBaseline,
+    processSamsaraAction,
+    addTechRunningNote
   };
 }

@@ -6,7 +6,6 @@ function checkSettingsAuth_(pin) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const cSheet = ss.getSheetByName('_Config');
 
-  // 1. Check Google Workspace Sheet Editor / Owner authorization
   try {
     const email = String(Session.getActiveUser().getEmail() || '')
       .trim()
@@ -23,11 +22,11 @@ function checkSettingsAuth_(pin) {
       if (email === owner || editors.includes(email)) {
         return { authorized: true, method: 'workspace', email: email };
       }
-      // On Workspace, if email IS visible and user is NOT an editor, deny unless valid PIN is provided
     }
-  } catch (e) {}
+  } catch (e) {
+    // Ignore Workspace email read failures in restricted contexts
+  }
 
-  // 2. Fallback: Check Settings_Admin_PIN in _Config
   let storedPin = '';
   if (cSheet && cSheet.getLastRow() > 1) {
     const rows = cSheet.getDataRange().getValues();
@@ -40,7 +39,6 @@ function checkSettingsAuth_(pin) {
   }
 
   if (!storedPin) {
-    // No PIN set and not blocked by Workspace
     return { authorized: true, method: 'open', email: '' };
   }
   if (String(pin || '').trim() === storedPin) {
@@ -69,7 +67,6 @@ function saveEnterpriseSettings(payload) {
     const actor = payload.updatedBy || user;
     const changes = [];
 
-    // 1. UPDATE KEY-VALUE SETTINGS (Cols A & B)
     const kvUpdates = payload.kv || {};
     const cData = cSheet.getDataRange().getValues();
     const keyRowMap = {};
@@ -80,7 +77,6 @@ function saveEnterpriseSettings(payload) {
     }
 
     Object.keys(kvUpdates).forEach((key) => {
-      // Never wipe Settings_Admin_PIN if left blank intentionally (only update if provided)
       if (key === 'Settings_Admin_PIN' && String(kvUpdates[key] || '').trim() === '') return;
 
       const newVal = String(kvUpdates[key] !== undefined && kvUpdates[key] !== null ? kvUpdates[key] : '').trim();
@@ -91,7 +87,6 @@ function saveEnterpriseSettings(payload) {
           changes.push(`${key}: '${keyRowMap[key].oldVal}' -> '${safeLogVal}'`);
         }
       } else if (newVal !== '') {
-        // Find first empty row in Col A (below headers)
         let insertRow = cData.length + 1;
         for (let r = 1; r < cData.length; r++) {
           if (!String(cData[r][0] || '').trim() && !String(cData[r][1] || '').trim()) {
@@ -105,15 +100,15 @@ function saveEnterpriseSettings(payload) {
       }
     });
 
-    // 2. UPDATE DROPDOWN LIST COLUMNS (Cols D, E, F, H, I, K, L)
     const lists = payload.lists || {};
     const headers = cData[0].map((h) =>
       String(h || '')
         .trim()
         .toLowerCase()
     );
-    const findCol1Based = (patterns, fallback1Based) => {
-      const idx = headers.findIndex((h) => patterns.some((p) => h.includes(p)));
+    const findCol1Based = (patterns, fallback1Based, excludePatterns) => {
+      const excl = excludePatterns || [];
+      const idx = headers.findIndex((h) => patterns.some((p) => h.includes(p)) && !excl.some((ex) => h.includes(ex)));
       return idx > -1 ? idx + 1 : fallback1Based;
     };
 
@@ -129,16 +124,19 @@ function saveEnterpriseSettings(payload) {
       { key: 'rentalAgencies', patterns: ['rental agenc', 'owner', 'agency'], fallback: 9, header: 'Rental Agencies' },
       { key: 'vehicleTypes', patterns: ['vehicle type'], fallback: 11, header: 'Vehicle Types' },
       { key: 'dispatchers', patterns: ['dispatcher', 'manager'], fallback: 12, header: 'Dispatchers' },
-      { key: 'roleOptions', patterns: ['role'], fallback: 13, header: 'Roles' }
+      { key: 'roleOptions', patterns: ['role'], fallback: 13, header: 'Roles', exclude: ['roster', 'employee'] },
+      { key: 'rosterRoles', patterns: ['roster role', 'employee role'], fallback: 14, header: 'Roster Roles' }
     ];
 
     const maxRows = Math.max(cSheet.getLastRow(), 2);
 
     listColSpecs.forEach((spec) => {
       if (!Array.isArray(lists[spec.key])) return;
-      const col = findCol1Based(spec.patterns, spec.fallback);
+      const col = findCol1Based(spec.patterns, spec.fallback, spec.exclude);
 
-      // Ensure header exists
+      if (cSheet.getMaxColumns() < col) {
+        cSheet.insertColumnsAfter(cSheet.getMaxColumns(), col - cSheet.getMaxColumns());
+      }
       if (!String(cSheet.getRange(1, col).getValue() || '').trim()) {
         cSheet.getRange(1, col).setValue(spec.header);
       }
@@ -147,7 +145,6 @@ function saveEnterpriseSettings(payload) {
         .map((v) => String(v || '').trim())
         .filter((v, idx, arr) => v && arr.findIndex((x) => x.toLowerCase() === v.toLowerCase()) === idx);
 
-      // Read old count for audit summary
       const oldVals = cSheet
         .getRange(2, col, Math.max(1, maxRows - 1), 1)
         .getValues()
@@ -165,23 +162,20 @@ function saveEnterpriseSettings(payload) {
       }
     });
 
-    // Re-sync Daily Digest Trigger if schedule/timezone changed
-    if (typeof setupDailyDigestTrigger === 'function') {
+    if (
+      typeof setupDailyDigestTrigger === 'function' &&
+      (changes.some((c) => c.startsWith('Notify_Digest_Hour:')) || changes.some((c) => c.startsWith('Timezone:')))
+    ) {
       try {
-        const scheduleChanged =
-          changes.some((c) => c.startsWith('Notify_Digest_Hour:')) || changes.some((c) => c.startsWith('Timezone:'));
-        if (scheduleChanged) {
-          setupDailyDigestTrigger();
-          PropertiesService.getScriptProperties().setProperty('DIGEST_TRIGGER_INSTALLED', 'true');
-        } else if (typeof ensureDailyDigestTrigger_ === 'function') {
-          ensureDailyDigestTrigger_();
-        }
-      } catch (e) {}
+        setupDailyDigestTrigger();
+      } catch (e) {
+        // Trigger sync is best-effort
+      }
     }
 
     SpreadsheetApp.flush();
     const auditMsg = changes.length > 0 ? `By: ${actor} | ${changes.join(' ; ')}` : `By: ${actor} | No changes`;
-    logAudit('UPDATE_SETTINGS', 'Config', '_Config', auditMsg);
+    logAudit('UPDATE_SETTINGS', 'Config', '_Config', auditMsg, { actor: actor, targetName: '_Config' });
 
     return { success: true, changesCount: changes.length };
   } catch (err) {

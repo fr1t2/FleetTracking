@@ -2,7 +2,7 @@
 
 **Document ID:** `SOP-HR-003`  
 **Audience:** Operations Managers (OM), Operations Supervisors (OS), Trainers, HR Partners  
-**Primary Tabs:** `Tech_Profiles`, `Restriction_Log`, `Attendance_Log`, `Accidents_Log`, `Deployments`, `Audit_Log`
+**Primary Tabs:** `Tech_Profiles`, `Restriction_Log`, `Samsara_Log`, `Tech_Notes_Log`, `Attendance_Log`, `Accidents_Log`, `Deployments`, `Audit_Log`
 
 ---
 
@@ -17,6 +17,7 @@ Governs the full-screen **👥 Employee Roster & Weekly Schedule** workspace, op
 Click **👥 Roster** in the topbar to open the full-screen master schedule (click **✖ Exit Roster** to return):
 
 * **Weekly Sun–Sat Schedule Matrix:** Displays every active technician's scheduled days (`ON` in green) and days off (`X` in red), with a bottom **Scheduled Headcount by Day** summary row.
+* **Technicians vs. Support Group Separation:** Employees are tagged with a configurable **Roster Role** (`Tech`, `OS`, `Pitmaster`, `OM`, `Lead` from `_Config` Col `N`). Non-Tech roles display in a dedicated **🛡️ Support Group** section with their own headcount tally and daily summary row so they never skew Tech Open Positions or Bullpen shift imports.
 * **Live Headcount & Open Positions KPI Strip:** Tracks active headcount (`Full-Time` vs. `Part-Time`), total open slots, and per-shift filled vs. target pills (e.g., `🌅 First: 18/20 (2 Open)`), automatically reflecting whichever shifts (1, 2, or 3) are enabled for your market in **⚙️ Enterprise Settings**.
 * **Show Open Positions Toggle:** Displays unfilled `⬜ OPEN POSITION #1` placeholder rows for each active shift. Click **➕ Fill** on any open row to open **Add New Tech** pre-filled with that shift.
 * **Search, Filter & Sort:** Filter by **Employee Name**, **Shift**, **Working Day** (*On Sunday* … *On Saturday*), **Employment Type** (`Full-Time` / `Part-Time`), **Flags** (`⚠️ Needs Training`, `🛑 Restricted`, `🚨 Samsara Violation`), and **Show Inactive**; sort by **Shift & Start Time**, **Name (A–Z)**, or **FT / PT First**.
@@ -62,7 +63,11 @@ Driving Restrictions prevent a technician from being dispatched as a **Primary D
 
 ---
 
-## 6. Tracking & Coaching Samsara Violations
+## 6. Dedicated Samsara Violations (`Samsara_Log`) & Running Notes (`Tech_Notes_Log`)
+
+Restrictions (**🛑**), Samsara Violations (**🚨**), and Running Notes (**📝**) are accessible in 1 click from Roster rows, Employee 360, and active Van 360 → Driver tabs. Each event stores its own dedicated note and resolution note permanently for historical review.
+
+### Coaching Samsara Violations
 
 1. Open the tech's profile → click **🚨 Manage Samsara Violations**.
 2. Select **Yes, Active Violation** and enter a concise **Flagged Issue Summary**. A red `SAMSARA VIO` badge displays in Roster, Staging, and Driver Search.

@@ -52,7 +52,7 @@ The **⚙️ Enterprise Settings** modal is protected by a two-tier authorizatio
 ### Tab 4: 📋 Dropdown Lists
 Enter **one item per line** (duplicates are automatically stripped on save):
 * **👤 Dispatchers:** Use `Full Name | Title` format (e.g., `Riley Chen | OS`).
-* **📍 Zones**, **🎯 Shift Focus Options**, **🔧 Service Issue Categories**, **🏢 Rental Agencies / Owners**, **🚐 Vehicle Types**, and **🪪 Dispatch Roles**.
+* **📍 Zones**, **🎯 Shift Focus Options**, **🔧 Service Issue Categories**, **🏢 Rental Agencies / Owners**, **🚐 Vehicle Types**, **🪪 Dispatch Roles** (Col `M`), and **🏷️ Roster Roles** (Col `N` — e.g., `Tech`, `OS`, `Pitmaster`, `OM`, `Lead`; any non-Tech role is grouped into the Roster **Support Group** and excluded from automatic Bullpen shift imports).
 
 ---
 

@@ -1,6 +1,6 @@
 <script>
   // =========================================================================
-  // VEO DISPATCH — IN-APP HELP CENTER & CONTEXTUAL DOCS (SCHEMA v6)
+  // VEO DISPATCH — IN-APP HELP CENTER & CONTEXTUAL DOCS (SCHEMA v8)
   // =========================================================================
   let activeHelpCategory = 'dispatch';
   let activeHelpContextTopic = '';
@@ -24,12 +24,12 @@
       {
         title: '2. Staging the Incoming Shift (The Bullpen)',
         tags: 'staging bullpen solo double up calloff sick ncns exit',
-        body: 'Click <strong>🚀 Staging</strong> to open the split Active Fleet + Bullpen workspace. Click <strong>➕ Stage Shift</strong> to check in scheduled techs. The header calculates live pairing math: <strong>✅ Solo OK</strong>, <strong>👥 Double-Up: X vans</strong>, or <strong>🚨 Double All • X Short</strong>. Click any staged tech to pre-assign zones or log today-only <strong>🤢 Sick</strong> / <strong>🚨 NCNS</strong> call-offs (written to <code>Attendance_Log</code> without altering permanent status). Click <strong>✖ Exit Staging</strong> anytime to return.'
+        body: 'Click <strong>🚀 Staging</strong> to open the split Active Fleet + Bullpen workspace. Click <strong>📥 Import Shift</strong> to auto-pull scheduled <strong>Techs</strong> for the current or upcoming shift (within 1 hour of shift start, automatically excluding Support Group roles), or click <strong>➕ Stage Shift</strong> to pick manually. The header calculates live pairing math: <strong>✅ Solo OK</strong>, <strong>👥 Double-Up: X vans</strong>, or <strong>🚨 Double All • X Short</strong>. Click any staged tech to pre-assign zones or log today-only <strong>🤢 Sick</strong> / <strong>🚨 NCNS</strong> call-offs (written to <code>Attendance_Log</code> without altering permanent status). Click <strong>✖ Exit Staging</strong> anytime to return.'
       },
       {
         title: '3. Dispatching a Vehicle (Desktop & Mobile)',
         tags: 'dispatch checkout drag drop touch co-driver training role ekey baseline',
-        body: '<strong>Desktop:</strong> Drag a tech from the Bullpen onto any green <code>Warehouse (Ready)</code> van. <strong>Touch/Mobile:</strong> Tap a tech → <strong>🚀 Assign to Van</strong> → tap a van. You can also click any Ready van directly. Set Primary Driver (restricted drivers are blocked unless lifted with a note), optional Co-Driver / Training Shift, Role, E-Key, Zone(s), Shift Focus, Battery Out, and the <strong>Shift Baseline</strong> counts.'
+        body: '<strong>Desktop:</strong> Drag a tech from the Bullpen onto any green <code>Warehouse (Ready)</code> van. <strong>Touch/Mobile:</strong> Tap a tech → <strong>🚀 Assign to Van</strong> → tap a van. You can also click any Ready van directly. Set Primary Driver (restricted drivers are blocked unless lifted with a note), optional Co-Driver / Training Shift, Role, E-Key, Zone(s), multi-select Primary Shift Focus tasks, Battery Out, and the <strong>Shift Baseline</strong> counts.'
       },
       {
         title: '4. Dropping Onto an Already-Dispatched Van',
@@ -93,7 +93,7 @@
       {
         title: '1. Full-Screen Employee Roster & Weekly Schedule',
         tags: 'roster weekly schedule sun sat green on red x headcount',
-        body: "Click <strong>👥 Roster</strong> in the topbar to open the full-screen <strong>Employee Roster &amp; Weekly Schedule</strong>. Every active tech's Sun–Sat schedule displays green <strong>ON</strong> and red <strong>X</strong> cells with a bottom <strong>Scheduled Headcount by Day</strong> summary row. Filter by Search, Shift, Working Day (e.g., <em>On Monday</em>), Full-Time/Part-Time, Flags, or Sort by Shift/Name/FT-PT."
+        body: "Click <strong>👥 Roster</strong> in the topbar to open the full-screen <strong>Employee Roster &amp; Weekly Schedule</strong>. Every active tech's Sun–Sat schedule displays green <strong>ON</strong> and red <strong>X</strong> cells with a bottom <strong>Scheduled Headcount by Day</strong> summary row. Employees are grouped into <strong>👷 Technicians</strong> and <strong>🛡️ Support Group</strong> (<code>OS</code>, <code>OM</code>, <code>Pitmaster</code>, <code>Lead</code> — configured in Settings → Roster Roles) with separate headcount tallies. Filter by Search, Role/Group, Shift, Working Day, FT/PT, or Flags."
       },
       {
         title: '2. Open Positions Tracking & Quick Fill',
@@ -113,7 +113,7 @@
       {
         title: '5. Driving Restrictions, Samsara Coaching & Offboarding',
         tags: 'restriction co-driver samsara coached deactivate terminate',
-        body: '<strong>Driving Restrictions</strong> block solo/primary dispatch while allowing Co-Driver shifts, logging every hold and lift to <code>Restriction_Log</code>. <strong>Samsara Violations</strong> display a red <code>SAMSARA VIO</code> badge until cleared with <strong>✅ Coached</strong>. <strong>🚫 Deactivate / Terminate</strong> hides former techs from active views while preserving 100% of past shifts and metrics.'
+        body: '<strong>Driving Restrictions</strong> block solo/primary dispatch while allowing Co-Driver shifts, logging every hold and lift to <code>Restriction_Log</code>. <strong>Samsara Violations</strong> (<code>Samsara_Log</code>) and <strong>Running Notes</strong> (<code>Tech_Notes_Log</code>) each have dedicated notes, resolution history, and 1-click buttons directly on Roster rows, Employee 360, and active Van 360 Driver tabs. <strong>🚫 Deactivate / Terminate</strong> hides former techs from active views while preserving 100% of past shifts and metrics.'
       }
     ],
     reports: [
