@@ -178,26 +178,26 @@
       nowMins = now.getHours() * 60 + now.getMinutes();
     }
 
-    const toMins = (str) => {
-      const [h, m] = String(str || '00:00')
-        .split(':')
-        .map((n) => parseInt(n, 10) || 0);
-      return h * 60 + m;
+    const toMins = (hhmm) => {
+      const parts = String(hhmm || '00:00').split(':');
+      return (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
     };
 
-    let activeShift = shifts[0].name;
-    for (const s of shifts) {
-      const startM = toMins(s.start);
-      const endM = toMins(s.end);
-      if (startM < endM) {
-        if (nowMins >= startM && nowMins < endM) {
-          activeShift = s.name;
-          break;
-        }
-      } else {
-        if (nowMins >= startM || nowMins < endM) {
-          activeShift = s.name;
-          break;
+    let activeShift = shifts[0] ? shifts[0].name : 'First Shift';
+    let smallestElapsed = Infinity;
+
+    for (let i = 0; i < shifts.length; i++) {
+      const sh = shifts[i];
+      const s = toMins(sh.start);
+      const e = toMins(sh.end);
+      const inWindow = s <= e ? nowMins >= s && nowMins < e : nowMins >= s || nowMins < e;
+
+      if (inWindow) {
+        let elapsed = nowMins - s;
+        if (elapsed < 0) elapsed += 1440;
+        if (elapsed < smallestElapsed) {
+          smallestElapsed = elapsed;
+          activeShift = sh.name;
         }
       }
     }
