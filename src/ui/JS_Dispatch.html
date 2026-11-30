@@ -2035,6 +2035,7 @@
       nowMins = now.getHours() * 60 + now.getMinutes();
     }
 
+    // 1. Prefer any active shift starting within the next 60 minutes
     for (let i = 0; i < shifts.length; i++) {
       const sStart = parseHHMMToMins(shifts[i].start);
       let diff = sStart - nowMins;
@@ -2042,6 +2043,27 @@
       if (diff >= 0 && diff <= 60) {
         return { shiftName: shifts[i].name, dayName: todayDayName, reason: 'upcoming (within 1h)' };
       }
+    }
+
+    // 2. If two shifts overlap (e.g., Shift 2 ends 22:00, Shift 3 starts 21:00),
+    //    pick the active shift that started most recently
+    let bestShift = null;
+    let smallestElapsed = Infinity;
+    for (let i = 0; i < shifts.length; i++) {
+      const sStart = parseHHMMToMins(shifts[i].start);
+      const sEnd = parseHHMMToMins(shifts[i].end);
+      const inWindow = sStart <= sEnd ? nowMins >= sStart && nowMins < sEnd : nowMins >= sStart || nowMins < sEnd;
+      if (inWindow) {
+        let elapsed = nowMins - sStart;
+        if (elapsed < 0) elapsed += 1440;
+        if (elapsed < smallestElapsed) {
+          smallestElapsed = elapsed;
+          bestShift = shifts[i].name;
+        }
+      }
+    }
+    if (bestShift) {
+      return { shiftName: bestShift, dayName: todayDayName, reason: 'current shift' };
     }
 
     const cur = getCurrentMarketShift();
