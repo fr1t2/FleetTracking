@@ -1,9 +1,16 @@
 [
-  {
+ /* {
     "name": "Denver Dev / Staging",
     "env": "staging",
     "scriptId": "1x2NlXn7VPLyOc7nf4UwkI2Iy_R293zxqy_PwGDmtqV78mvsUCLhYwLX3",
     "deploymentId": "AKfycbzh-peDZ4JDOJ1BBivjM65QR1kuGKd8JQTm0O3QQOGuNhG_FsFOQYv0e2jHT7X54pqC2Q"
+  },
+  */
+  {
+    "name": "Denver Dev / Staging",
+    "env": "staging",
+    "scriptId": "AKfycbyWVfefh3srGbOVu8UPMsOJFymiiRZj3fPNWKKB6zZ5ER-aQySST1FRyHp2jk4IkdU",
+    "deploymentId": "AKfycbyWVfefh3srGbOVu8UPMsOJFymiiRZj3fPNWKKB6zZ5ER-aQySST1FRyHp2jk4IkdU"
   },
   {
     "name": "Salt Lake Dev / Staging",
