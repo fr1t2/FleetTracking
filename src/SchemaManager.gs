@@ -22,7 +22,7 @@
  * ============================================================================
  */
 
-const CURRENT_SCHEMA_VERSION = 9;
+const CURRENT_SCHEMA_VERSION = 10;
 
 /**
  * Called automatically at the start of getDashboardState() in WebApp.gs.
@@ -249,6 +249,13 @@ function ensureSchemaUpToDate_() {
     // ------------------------------------------------------------------------
     if (lockedCurrent < 9) {
       ensureConfigKey_(ss, 'HQ_Locked_Fields', '[]');
+    }
+
+    // ------------------------------------------------------------------------
+    // STANZA v10: VEO Command HQ Real-Time Push Bridge (Optional Master ID)
+    // ------------------------------------------------------------------------
+    if (lockedCurrent < 10) {
+      ensureConfigKey_(ss, 'HQ_Master_Sheet_ID', '');
     }
 
     SpreadsheetApp.flush();

@@ -342,6 +342,7 @@ function updateDeploymentRecord(data) {
 
     SpreadsheetApp.flush();
     logAudit('EDIT_SHIFT', 'Deployment', data.id, `By: ${actor} | ${deltas.join(' ; ') || 'Notes/Baseline updated'}`);
+    if (typeof pushVehicleStatusToHQ_ === 'function') pushVehicleStatusToHQ_(ss, data.rentalId);
     return { success: true };
   } catch (err) {
     throw new Error('Update failed: ' + err.toString());

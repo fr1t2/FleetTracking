@@ -107,6 +107,7 @@
     }
   ],
   "globals": {
-    "getHqLockedFields_": "readonly"
+    "getHqLockedFields_": "readonly",
+    "pushVehicleStatusToHQ_": "readonly"
   }
 }

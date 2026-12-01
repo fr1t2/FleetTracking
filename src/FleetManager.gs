@@ -156,6 +156,7 @@ function logNewServiceNeed(data) {
     if (!data.suppressEmail && typeof notifyServiceEvent === 'function') {
       notifyServiceEvent(data, incidentId);
     }
+    if (typeof pushVehicleStatusToHQ_ === 'function') pushVehicleStatusToHQ_(ss, data.rentalId);
     return { success: true, incidentId: incidentId };
   } catch (err) {
     throw new Error('Log service failed: ' + err.message);
@@ -260,6 +261,7 @@ function closeServiceIssue(data) {
       targetName: vanLabel,
       changes: resChanges
     });
+    if (typeof pushVehicleStatusToHQ_ === 'function') pushVehicleStatusToHQ_(ss, data.rentalId);
     return { success: true };
   } catch (err) {
     throw new Error('Close ticket failed: ' + err.message);
@@ -617,6 +619,7 @@ function updateVehicleDetails(formData) {
       changes: structuredChanges
     });
 
+    if (typeof pushVehicleStatusToHQ_ === 'function') pushVehicleStatusToHQ_(ss, formData.rentalId);
     return { success: true, message: `Vehicle ${formData.rentalId} updated successfully.` };
   } catch (err) {
     throw new Error('Failed to update vehicle details: ' + err.message);
