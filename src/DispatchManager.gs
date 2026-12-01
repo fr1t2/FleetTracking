@@ -160,6 +160,7 @@ function processDispatchCheckout(data) {
       deployId,
       `By: ${dispLabel} | Tech: ${data.assignedTech} | Van: ${data.rentalId}`
     );
+    if (typeof pushVehicleStatusToHQ_ === 'function') pushVehicleStatusToHQ_(ss, data.rentalId);
     return { success: true, message: 'Van Dispatched successfully.' };
   } catch (err) {
     throw new Error(err.message || err.toString());
@@ -219,6 +220,7 @@ function endShift(payload) {
       payload.deploymentId,
       `By: ${payload.endedBy || user} | Returned: ${payload.rentalId} | BattIn: ${payload.batteriesIn || '0'} | ${payload.endShiftChecklist || ''}`
     );
+    if (typeof pushVehicleStatusToHQ_ === 'function') pushVehicleStatusToHQ_(ss, payload.rentalId);
     return { success: true };
   } catch (err) {
     throw new Error(err.message || 'End shift failed.');

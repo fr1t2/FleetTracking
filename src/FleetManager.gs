@@ -4,7 +4,6 @@ function processCheckInVehicle(data) {
     const vSheet = ss.getSheetByName('Vehicles');
     const now = new Date();
     const user = Session.getActiveUser().getEmail() || 'local-user';
-
     if (!data.rentalId && !data.cleanName) {
       throw new Error('No vehicle identifier provided.');
     }
@@ -76,6 +75,7 @@ function processCheckInVehicle(data) {
       targetName: `${foundVanName} (${data.rentalId})`,
       changes: checkInChanges
     });
+    if (typeof pushVehicleStatusToHQ_ === 'function') pushVehicleStatusToHQ_(ss, data.rentalId);
     return { success: true, message: 'Van is back in the Warehouse.' };
   } catch (err) {
     throw new Error('Check-in failed: ' + err.message);
@@ -695,6 +695,7 @@ function unretireVehicle(data) {
       }
     );
     if (typeof notifyFleetEvent === 'function') notifyFleetEvent('REACTIVATED', data);
+    if (typeof pushVehicleStatusToHQ_ === 'function') pushVehicleStatusToHQ_(ss, data.rentalId);
     return { success: true };
   } catch (err) {
     throw new Error('Un-retire failed: ' + err.message);
