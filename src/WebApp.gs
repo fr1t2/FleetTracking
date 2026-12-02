@@ -266,6 +266,7 @@ function getDashboardState() {
         baselineDate: cfgStr('Util_Baseline_Date', '')
       },
       hasAdminPin: cfgStr('Settings_Admin_PIN', '') !== '',
+      shiftLateBufferMins: cfgNum('Shift_Late_Buffer_Mins', 0),
       canEditSettings: canEditSettings
     };
 

@@ -2038,37 +2038,22 @@
     }
   }
 
-  /* Subtle Blinking Handoff Indicator (keeps normal card borders/accents) */
-  @keyframes handoffPulse {
-    0%,
-    100% {
-      opacity: 1;
-    }
-    50% {
-      opacity: 0.3;
-    }
+  /* Incoming Shift Top Accent & Late Shift Indicator */
+  .van-card.st-dispatched.st-incoming {
+    border-top-color: var(--warning);
   }
-  .handoff-blink {
+  .late-pill {
     display: inline-flex;
     align-items: center;
     gap: 3px;
     font-size: 10px;
     font-weight: 800;
-    padding: 1px 6px;
+    padding: 2px 6px;
     border-radius: 999px;
-    line-height: 1.25;
+    background: rgba(255, 59, 48, 0.16);
+    border: 1px solid rgba(255, 59, 48, 0.45);
+    color: var(--oos);
     white-space: nowrap;
-    animation: handoffPulse 1.4s ease-in-out infinite;
-  }
-  .handoff-blink.incoming {
-    background: rgba(217, 119, 6, 0.16);
-    color: var(--warning, #f59e0b);
-    border: 1px solid rgba(217, 119, 6, 0.45);
-  }
-  .handoff-blink.outgoing {
-    background: rgba(6, 182, 212, 0.16);
-    color: var(--veo-cyan, #00e5ff);
-    border: 1px solid rgba(6, 182, 212, 0.45);
   }
   .card-shift-meta {
     font-size: 11px;
@@ -2095,10 +2080,5 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
     margin-bottom: 12px;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .handoff-blink {
-      animation: none;
-    }
   }
 </style>

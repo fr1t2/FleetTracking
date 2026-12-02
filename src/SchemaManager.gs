@@ -22,7 +22,7 @@
  * ============================================================================
  */
 
-const CURRENT_SCHEMA_VERSION = 10;
+const CURRENT_SCHEMA_VERSION = 11;
 
 /**
  * Called automatically at the start of getDashboardState() in WebApp.gs.
@@ -256,6 +256,14 @@ function ensureSchemaUpToDate_() {
     // ------------------------------------------------------------------------
     if (lockedCurrent < 10) {
       ensureConfigKey_(ss, 'HQ_Master_Sheet_ID', '');
+    }
+
+    // ------------------------------------------------------------------------
+    // STANZA v11: Admin PIN Default & Configurable Shift Late Buffer Minutes
+    // ------------------------------------------------------------------------
+    if (lockedCurrent < 11) {
+      ensureConfigKey_(ss, 'Settings_Admin_PIN', '');
+      ensureConfigKey_(ss, 'Shift_Late_Buffer_Mins', '0');
     }
 
     SpreadsheetApp.flush();

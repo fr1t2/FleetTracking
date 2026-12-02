@@ -59,7 +59,7 @@ describe('SchemaManager.gs Integration Tests', () => {
     expect(sheets.Samsara_Log).toBeDefined();
     expect(sheets.Tech_Notes_Log).toBeDefined();
     expect(sheets._Config.data[0][13]).toBe('Roster Roles');
-    expect(propsStore.SCHEMA_VERSION).toBe('10');
+    expect(propsStore.SCHEMA_VERSION).toBe('11');
 
     // Fast-exit on second run
     LockService.getScriptLock.mockClear();
@@ -68,7 +68,7 @@ describe('SchemaManager.gs Integration Tests', () => {
 
     // resetSchemaVersion re-runs idempotently
     schema.resetSchemaVersion();
-    expect(propsStore.SCHEMA_VERSION).toBe('10');
+    expect(propsStore.SCHEMA_VERSION).toBe('11');
   });
 
   test('helpers handle missing sheets, empty defaults, double-checked lock, and error paths', () => {

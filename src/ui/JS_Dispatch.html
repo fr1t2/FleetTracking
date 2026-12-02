@@ -20,7 +20,6 @@
     return (hasAll ? ['All Zones'] : []).concat(normal, oz);
   }
 
-  // --- LIVE SHIFT METRICS & BULLPEN PAIRING MATH ---
   function parseMinutesSafe_(hhmm) {
     if (typeof parseHHMMToMins === 'function') return parseHHMMToMins(hhmm);
     const m = String(hhmm || '')
@@ -82,28 +81,53 @@
     return label;
   }
 
-  function classifyVanShiftHandoff_(v, dep) {
+  function getShiftStatusFlags_(v, dep) {
     const win = getUpcomingShiftWindow_();
     const depShift = (dep && dep.shift) || (v && v.shift) || '';
     const shiftText = formatShiftWindowText_(depShift, dep && dep.customStart, dep && dep.customEnd);
-    if (!win.inHandoffWindow || !win.upcomingShift) {
-      return { state: 'normal', cardClass: '', badgeHtml: '', shiftText };
+
+    const isIncoming =
+      !!(win.inHandoffWindow && win.upcomingShift) &&
+      normalizeShiftSafe_(depShift) !== normalizeShiftSafe_(win.upcomingShift.name);
+
+    const shifts = typeof getActiveConfiguredShifts === 'function' ? getActiveConfiguredShifts() : [];
+    const shiftCfg = shifts.find((s) => normalizeShiftSafe_(s.name) === normalizeShiftSafe_(depShift));
+    const rawEnd = (dep && dep.customEnd) || (shiftCfg && shiftCfg.end) || '';
+
+    let isLate = false;
+    if (rawEnd) {
+      const cfg = globalState && globalState.config ? globalState.config : {};
+      const tz = cfg.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const bufferMins = parseInt(cfg.shiftLateBufferMins, 10) || 0;
+      const now = new Date();
+      let nowMins = now.getHours() * 60 + now.getMinutes();
+      try {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: tz,
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        }).formatToParts(now);
+        const hh = parseInt((parts.find((p) => p.type === 'hour') || {}).value || '0', 10) % 24;
+        const mm = parseInt((parts.find((p) => p.type === 'minute') || {}).value || '0', 10);
+        nowMins = hh * 60 + mm;
+      } catch (e) {
+        // Fallback to local clock
+      }
+
+      const endMins = parseMinutesSafe_(rawEnd);
+      const thresholdMins = (endMins + bufferMins + 1440) % 1440;
+      const deltaFromThreshold = (nowMins - thresholdMins + 1440) % 1440;
+      if (deltaFromThreshold >= 0 && deltaFromThreshold < 720) {
+        isLate = true;
+      }
     }
-    const isOutgoing = normalizeShiftSafe_(depShift) === normalizeShiftSafe_(win.upcomingShift.name);
-    if (isOutgoing) {
-      return {
-        state: 'outgoing',
-        cardClass: '',
-        badgeHtml:
-          '<span class="handoff-blink outgoing" title="Within 1h of next shift start — outgoing shift">⚡ Outgoing</span>',
-        shiftText
-      };
-    }
+
     return {
-      state: 'incoming',
-      cardClass: '',
-      badgeHtml:
-        '<span class="handoff-blink incoming" title="Within 1h of next shift start — ending/incoming shift">⏳ Incoming</span>',
+      isIncoming,
+      isLate,
+      cardClass: isIncoming ? 'st-incoming' : '',
+      lateBadgeHtml: isLate ? '<span class="late-pill" title="Past shift end threshold">Late</span>' : '',
       shiftText
     };
   }
@@ -147,8 +171,6 @@
     let batteriesOut = 0;
     let allZonesCount = 0;
     const zoneSet = new Set();
-    const activeDepShifts = new Set();
-    let incomingVansCount = 0;
 
     dispatchedVans.forEach((v) => {
       const dep = deployments.find((d) => d.rentalId === v.rentalId && d.status === 'Dispatched');
@@ -163,10 +185,6 @@
           .map((s) => s.trim())
           .filter(Boolean).length;
       }
-
-      const dShift = (dep && dep.shift) || v.shift || '';
-      if (dShift) activeDepShifts.add(dShift);
-      if (classifyVanShiftHandoff_(v, dep).state === 'incoming') incomingVansCount++;
 
       const rawZone = dep && dep.zone ? dep.zone : v.zone || '';
       if (rawZone && rawZone !== '—') {
@@ -187,7 +205,6 @@
     const specificZones = sortZoneList(Array.from(zoneSet).filter((z) => z.toLowerCase() !== 'all zones'));
     const coveredStandardCount = specificZones.filter((z) => !isOzZone(z)).length;
 
-    const bullpenShifts = new Set();
     const activeBullpenCount = (stagedTechs || []).filter((name) => {
       const t = techs.find((x) => x.name === name);
       if (!t) return false;
@@ -197,13 +214,34 @@
           : t.todayAttendance
             ? t.todayAttendance.status
             : null;
-      if (absentStatus) return false;
-      const tShift = (t.stagedInfo && t.stagedInfo.shift) || t.shift || '';
-      if (tShift) bullpenShifts.add(tShift);
-      return true;
+      return !absentStatus;
     }).length;
 
     const win = getUpcomingShiftWindow_();
+    const activeDepShifts = new Set();
+    let incomingVansCount = 0;
+    dispatchedVans.forEach((v) => {
+      const dep = deployments.find((d) => d.rentalId === v.rentalId && d.status === 'Dispatched');
+      const dShift = (dep && dep.shift) || v.shift || '';
+      if (dShift) activeDepShifts.add(dShift);
+      if (getShiftStatusFlags_(v, dep).isIncoming) incomingVansCount++;
+    });
+
+    const bullpenShifts = new Set();
+    (stagedTechs || []).forEach((name) => {
+      const t = techs.find((x) => x.name === name);
+      if (!t) return;
+      const absentStatus =
+        t.stagedInfo && t.stagedInfo.status && t.stagedInfo.status !== 'Active'
+          ? t.stagedInfo.status
+          : t.todayAttendance
+            ? t.todayAttendance.status
+            : null;
+      if (absentStatus) return;
+      const tShift = (t.stagedInfo && t.stagedInfo.shift) || t.shift || '';
+      if (tShift) bullpenShifts.add(tShift);
+    });
+
     const readyCount = readyVans.length;
     const expectedReturningCount = win.inHandoffWindow ? incomingVansCount : 0;
     const effectiveAvailableVans = readyCount + expectedReturningCount;
@@ -293,32 +331,31 @@
     let pairingPill = '';
     if (m.activeBullpenCount > 0) {
       if (m.shortageTechs > 0) {
-        pairingPill = `<span class="kpi-pill kpi-pill-danger" title="Max 2 techs per vehicle. Even doubling all ${m.effectiveAvailableVans} available vans leaves ${m.shortageTechs} tech(s) without a ride.">Double All (${m.effectiveAvailableVans}) • ${m.shortageTechs} Short</span>`;
+        pairingPill = `<span class="kpi-pill kpi-pill-danger" title="Max 2 techs per vehicle. Even doubling all ${m.readyVans} ready vans leaves ${m.shortageTechs} tech(s) without a ride.">🚨 Double All (${m.readyVans}) • ${m.shortageTechs} Short</span>`;
       } else if (m.doubleUpVans > 0) {
-        const soloVans = m.effectiveAvailableVans - m.doubleUpVans;
-        pairingPill = `<span class="kpi-pill kpi-pill-warn" title="${m.doubleUpVans} van(s) need 2 techs and ${soloVans} van(s) run solo so all ${m.activeBullpenCount} bullpen techs have a ride.">Double-Up: ${m.doubleUpVans} van${m.doubleUpVans === 1 ? '' : 's'}</span>`;
+        const soloVans = m.readyVans - m.doubleUpVans;
+        pairingPill = `<span class="kpi-pill kpi-pill-warn" title="${m.doubleUpVans} van(s) need 2 techs and ${soloVans} van(s) run solo so all ${m.activeBullpenCount} bullpen techs have a ride.">👥 Double-Up: ${m.doubleUpVans} van${m.doubleUpVans === 1 ? '' : 's'}</span>`;
       } else {
-        pairingPill = `<span class="kpi-pill kpi-pill-ok" title="Enough available vehicles for every bullpen tech to drive solo.">Solo OK (${m.effectiveAvailableVans - m.activeBullpenCount} spare)</span>`;
+        pairingPill = `<span class="kpi-pill kpi-pill-ok" title="Enough ready vehicles for every bullpen tech to drive solo.">✅ Solo OK (${m.readyVans - m.activeBullpenCount} spare)</span>`;
       }
     }
+
+    const fleetPillsHtml = `
+            <span class="kpi-pill" title="Dispatched vans out of total in-service fleet (Ready + Dispatched)">🚐 Vans: ${m.vansOut}/${m.inServiceVans} Out</span>
+            <span class="kpi-pill" title="Total drivers + co-drivers currently dispatched in the field">👥 Field: ${m.techsInField}</span>
+            <span class="kpi-pill" title="Total Battery Out across active shifts">🔋 Batt Out: ${m.batteriesOut}</span>
+            <span class="kpi-pill ${fh.pillClass}" title="Fleet Health across ${fh.activeCount} active vans (${fh.oosCount} OOS, ${fh.minorTicketCount} open minor tickets)">❤️ Health: ${fh.score}%</span>
+            <button type="button" class="kpi-pill kpi-pill-cyan kpi-zones-btn" onclick="openZoneCoverageModal()" title="Click to view active zone coverage breakdown">📍 Zones: ${m.coveredStandardCount}/${m.totalStandardZones}</button>
+        `;
 
     const outShiftLabel = m.activeDepShifts.length ? m.activeDepShifts.join(', ') : 'None';
     const bpShiftLabel = m.bullpenShifts.length ? m.bullpenShifts.join(', ') : 'None';
     const handoffNote =
       m.expectedReturningCount > 0 ? ` (+${m.expectedReturningCount} incoming <=1h = ${m.effectiveAvailableVans})` : '';
-
-    const fleetPillsHtml = `
-            <span class="kpi-pill" title="Dispatched vans out of total in-service fleet (Ready + Dispatched)">Vans: ${m.vansOut}/${m.inServiceVans} Out</span>
-            <span class="kpi-pill" title="Total drivers + co-drivers currently dispatched in the field">Field: ${m.techsInField}</span>
-            <span class="kpi-pill" title="Total Battery Out across active shifts">Batt Out: ${m.batteriesOut}</span>
-            <span class="kpi-pill ${fh.pillClass}" title="Fleet Health across ${fh.activeCount} active vans (${fh.oosCount} OOS, ${fh.minorTicketCount} open minor tickets)">Health: ${fh.score}%</span>
-            <button type="button" class="kpi-pill kpi-pill-cyan kpi-zones-btn" onclick="openZoneCoverageModal()" title="Click to view active zone coverage breakdown">Zones: ${m.coveredStandardCount}/${m.totalStandardZones}</button>
-        `;
-
     const bullpenPillsHtml = `
-            <span class="kpi-pill" title="Active bullpen techs waiting vs Ready vehicles (plus incoming vans within 1h of next shift)">${m.activeBullpenCount} Tech${m.activeBullpenCount === 1 ? '' : 's'} vs ${m.readyVans} Ready${handoffNote}</span>
-            <span class="kpi-pill" title="Shift of active deployments currently out">Out Shift: ${outShiftLabel}</span>
-            <span class="kpi-pill" title="Assigned shift of staged bullpen drivers">Bullpen Shift: ${bpShiftLabel}</span>
+            <span class="kpi-pill" title="Active bullpen techs waiting vs Ready vehicles (plus incoming vans within 1h of next shift)">📋 ${m.activeBullpenCount} Tech${m.activeBullpenCount === 1 ? '' : 's'} vs ${m.readyVans} Ready${handoffNote}</span>
+            <span class="kpi-pill" title="Shift of active deployments currently out">🚚 Out Shift: ${outShiftLabel}</span>
+            <span class="kpi-pill" title="Assigned shift of staged bullpen drivers">⏱️ Bullpen Shift: ${bpShiftLabel}</span>
             ${pairingPill}
         `;
 
@@ -505,12 +542,12 @@
 
       let subText = '';
       let zoneRightSide = '';
-      let handoffCardClass = '';
 
+      let handoffCardClass = '';
       if (v.status === 'Dispatched') {
         const dep = (globalState.deployments || []).find((d) => d.rentalId === v.rentalId && d.status === 'Dispatched');
-        const handoff = classifyVanShiftHandoff_(v, dep);
-        handoffCardClass = handoff.cardClass;
+        const flags = getShiftStatusFlags_(v, dep);
+        handoffCardClass = flags.cardClass;
         const roleVal = dep && dep.role ? dep.role : 'Technician';
         const isRover = roleVal.toLowerCase() === 'rover';
         const rolePill = `<span class="role-pill ${isRover ? 'role-rover' : 'role-tech'}" title="Shift Role: ${roleVal}">${isRover ? '🧭' : '🔧'} ${roleVal}</span>`;
@@ -525,7 +562,7 @@
             ? ` <span style="font-size:11px; color:var(--text-muted); font-weight:600;">+ ${dep.coDriver}</span>`
             : '';
 
-        subText = `<div><div style="font-weight:700; color:var(--dispatched);">${primaryDriver}${coDriverHtml}</div><div class="card-shift-meta"><span>${handoff.shiftText}</span>${handoff.badgeHtml}</div><div class="card-tag-row">${rolePill}${taskPill}</div></div>`;
+        subText = `<div><div style="font-weight:700; color:var(--dispatched);">👤 ${primaryDriver}${coDriverHtml}</div><div class="card-shift-meta"><span>🕒 ${flags.shiftText}</span>${flags.lateBadgeHtml}</div><div class="card-tag-row">${rolePill}${taskPill}</div></div>`;
 
         let rawZone = v.zone || '';
         let displayZone = '';
@@ -770,7 +807,6 @@
               <div id="codriver-result-card" style="position:absolute; top:100%; left:0; right:0; z-index:1000; max-height:200px; overflow-y:auto; background:var(--bg-panel); border-radius:6px; box-shadow:0 8px 24px rgba(0,0,0,0.15); display:none; border:1px solid var(--border-color); padding:4px;"></div>
             </div>
           </div>
-
           <div class="form-grid-4">
             <div class="form-group">
               <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Shift</label>
@@ -799,7 +835,6 @@
               <input type="text" id="sel-shift-end" class="form-control" placeholder="e.g. 13:30 or 12:00 (partial)">
             </div>
           </div>
-        
           <div class="form-grid-3">
             <div class="form-group">
               <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Zone(s)</label>
@@ -1153,12 +1188,7 @@
             ? `<span class="d-badge" style="background:rgba(255,204,0,0.25); color:var(--text-main);" title="Flagged: Needs Training">⚠️ NEEDS TRN</span>`
             : '';
           return `
-            <div class="driver-card" onmousedown="selectDriver('${String(match.name || '')
-              .replace(/\\/g, '\\\\')
-              .replace(
-                /'/g,
-                "\\'"
-              )}', '${type}')" style="margin:0 0 6px 0; border:1px solid var(--border-color); box-shadow:none;">
+            <div class="driver-card" onmousedown="selectDriver('${match.name}', '${type}')" style="margin:0 0 6px 0; border:1px solid var(--border-color); box-shadow:none;">
               <div style="display:flex; justify-content:space-between;">
                 <strong>${match.name}</strong>
                 <div><span class="d-badge ${match.passedTest ? 'b-pass' : 'b-fail'}" title="Drive Test: ${match.passedTest ? 'Pass' : 'Fail'}">Test: ${match.passedTest ? 'PASS' : 'FAIL'}</span>${trnAlert}${vioAlert}</div>
@@ -1175,12 +1205,7 @@
     if (q.length > 0) {
       const walkInName = rawValue + ' (Walk-In)';
       html += `
-            <div class="driver-card" onmousedown="selectDriver('${String(walkInName || '')
-              .replace(/\\/g, '\\\\')
-              .replace(
-                /'/g,
-                "\\'"
-              )}', '${type}')" style="margin:6px 0 6px 0; border:1px dashed var(--warning); background:rgba(255, 204, 0, 0.1); box-shadow:none;">
+            <div class="driver-card" onmousedown="selectDriver('${walkInName}', '${type}')" style="margin:6px 0 6px 0; border:1px dashed var(--warning); background:rgba(255, 204, 0, 0.1); box-shadow:none;">
               <div style="display:flex; justify-content:space-between; align-items:center;">
                 <strong>➕ Dispatch "${rawValue}"</strong>
                 <span class="d-badge" style="background:var(--warning); color:#000; font-weight:900;">WALK-IN</span>
@@ -1380,12 +1405,7 @@
       h += matches
         .map(
           (match) => `
-            <div class="driver-card" onmousedown="selectDriverEdit('${String(match.name || '')
-              .replace(/\\/g, '\\\\')
-              .replace(
-                /'/g,
-                "\\'"
-              )}', '${type}')" style="margin:0 0 6px 0; border:1px solid var(--border-color); box-shadow:none;">
+            <div class="driver-card" onmousedown="selectDriverEdit('${match.name}', '${type}')" style="margin:0 0 6px 0; border:1px solid var(--border-color); box-shadow:none;">
               <div style="display:flex; justify-content:space-between;"><strong style="font-size:14px;">${match.name}</strong></div>
               ${getTechBadgesHTML(match)}
             </div>
@@ -1397,12 +1417,7 @@
     }
     if (q.length > 0) {
       const walkInName = rawValue + ' (Walk-In)';
-      h += `<div class="driver-card" onmousedown="selectDriverEdit('${String(walkInName || '')
-        .replace(/\\/g, '\\\\')
-        .replace(
-          /'/g,
-          "\\'"
-        )}', '${type}')" style="margin:6px 0 6px 0; border:1px dashed var(--warning); background:rgba(255, 204, 0, 0.1); box-shadow:none;"><div style="display:flex; justify-content:space-between; align-items:center;"><strong>➕ Assign "${rawValue}"</strong><span class="d-badge" style="background:var(--warning); color:#000; font-weight:900;">WALK-IN</span></div></div>`;
+      h += `<div class="driver-card" onmousedown="selectDriverEdit('${walkInName}', '${type}')" style="margin:6px 0 6px 0; border:1px dashed var(--warning); background:rgba(255, 204, 0, 0.1); box-shadow:none;"><div style="display:flex; justify-content:space-between; align-items:center;"><strong>➕ Assign "${rawValue}"</strong><span class="d-badge" style="background:var(--warning); color:#000; font-weight:900;">WALK-IN</span></div></div>`;
     }
     if (type === 'codriver')
       h =
@@ -1647,19 +1662,6 @@
       vm.close();
     }
 
-    // Remove dispatched tech(s) from Bullpen first so metrics & bullpen render in one pass
-    const assignedNames = new Set(
-      [payload.assignedTech, payload.coDriver].map((n) => String(n || '').trim()).filter(Boolean)
-    );
-    if (Array.isArray(stagedTechs) && assignedNames.size > 0) {
-      for (let i = stagedTechs.length - 1; i >= 0; i--) {
-        if (assignedNames.has(String(stagedTechs[i] || '').trim())) {
-          stagedTechs.splice(i, 1);
-        }
-      }
-    }
-
-    // Free any prior van held by this primary driver in local state
     (globalState.vehicles || []).forEach((v) => {
       if (v.status === 'Dispatched' && v.driver === tech && v.rentalId !== rentalId) {
         v.status = 'Warehouse (Ready)';
@@ -1672,27 +1674,21 @@
       }
     });
 
-    // Apply optimistic vehicle & deployment state
-    const v = (globalState.vehicles || []).find((x) => x.rentalId === rentalId);
+    const v = globalState.vehicles.find((x) => x.rentalId === rentalId);
     if (v) {
       v.status = 'Dispatched';
       v.driver = payload.coDriver ? `${payload.assignedTech} & ${payload.coDriver}` : payload.assignedTech;
       v.zone = payload.workZone;
     }
-
-    globalState.deployments = (globalState.deployments || []).filter(
-      (d) => !(d._optimistic && d.rentalId === rentalId)
-    );
     globalState.deployments.unshift({
       id: 'temp-' + Date.now(),
-      _optimistic: true,
       rentalId: rentalId,
       tech: payload.assignedTech,
       coDriver: payload.coDriver,
+      zone: payload.workZone,
       shift: payload.shift,
       customStart: payload.customStart,
       customEnd: payload.customEnd,
-      zone: payload.workZone,
       goals: payload.goals,
       status: 'Dispatched',
       role: payload.role,
@@ -1710,16 +1706,16 @@
       departureTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
-    // Single immediate UI update while backend saves
     renderGrid();
-    renderBullpen();
-    setWorking(true, 'Saving dispatch...');
+    [payload.assignedTech, payload.coDriver].filter(Boolean).forEach((name) => {
+      const idx = stagedTechs.indexOf(name);
+      if (idx > -1) stagedTechs.splice(idx, 1);
+    });
+    if (isCommandCenter) renderBullpen();
 
+    setWorking(true, 'Dispatching van...');
     google.script.run
-      .withSuccessHandler(() => {
-        setWorking(false);
-        loadData();
-      })
+      .withSuccessHandler(loadData)
       .withFailureHandler((err) => {
         setWorking(false);
         showAppAlert('Error: ' + err.message);
@@ -2483,50 +2479,27 @@
       const isOOS = !!absentStatus;
       const cardStyle = isOOS ? 'background: var(--bg-main); border: 1px dashed var(--oos); opacity: 0.8;' : '';
       const statusBanner = isOOS
-        ? `<div style="background: var(--oos); color: #fff; font-weight: 800; font-size: 11px; padding: 4px 8px; border-radius: 4px; text-align: center; margin-top: 6px;">${absentStatus === 'Sick' ? 'CALLED OFF - SICK' : absentStatus.toUpperCase()}</div>`
+        ? `<div style="background: var(--oos); color: #fff; font-weight: 800; font-size: 11px; padding: 4px 8px; border-radius: 4px; text-align: center; margin-top: 6px;">${absentStatus === 'Sick' ? '🤢 CALLED OFF - SICK' : '🚨 ' + absentStatus.toUpperCase()}</div>`
         : '';
-      const safeName = String(t.name || '').replace(/"/g, '&quot;');
-      const safeNameJs = String(t.name || '')
-        .replace(/\\/g, '\\\\')
-        .replace(/'/g, "\\'");
+      const safeName = t.name.replace(/"/g, '&quot;');
       const headerBadge = isOOS
         ? `<span style="font-size:10px; color:var(--text-muted);">Click to Revert</span>`
-        : `<span class="drag-handle" style="font-size:10px; background:var(--bg-main); padding:4px 8px; border-radius:4px; color:var(--text-muted); touch-action:none; cursor:grab;">Drag</span>`;
-
-      const shiftLine = `<div class="bullpen-shift-tag">${formatShiftWindowText_((t.stagedInfo && t.stagedInfo.shift) || t.shift || '', t.start, t.end)}</div>`;
-      const activeVan = (globalState.vehicles || []).find((v) => {
-        if (v.status !== 'Dispatched') return false;
-        const dep = (globalState.deployments || []).find((d) => d.rentalId === v.rentalId && d.status === 'Dispatched');
-        const primary = (dep && dep.tech) || v.driver || '';
-        const co = (dep && dep.coDriver) || '';
-        return primary === t.name || co === t.name || primary.split('&').some((p) => p.trim() === t.name);
-      });
-      const activeDep = activeVan
-        ? (globalState.deployments || []).find((d) => d.rentalId === activeVan.rentalId && d.status === 'Dispatched')
-        : null;
-      const activeHandoff = activeVan ? classifyVanShiftHandoff_(activeVan, activeDep) : null;
-      const vanStateText = isOOS
-        ? `Status: ${absentStatus}`
-        : activeVan
-          ? `Van: ${activeVan.cleanName} (Dispatched${activeDep && activeDep.shift ? ' • ' + activeDep.shift : ''}${activeHandoff && activeHandoff.state === 'incoming' ? ' • Returning Soon' : ''})`
-          : `Status: ${t.status || 'Available'}`;
-      const vanStateLine = `<div class="bullpen-van-state">${vanStateText}</div>`;
-
+        : `<span class="drag-handle" style="font-size:10px; background:var(--bg-main); padding:4px 8px; border-radius:4px; color:var(--text-muted); touch-action:none; cursor:grab;">☰ Drag</span>`;
       const zoneBadge =
         !isOOS && t.stagedInfo && t.stagedInfo.zone
-          ? `<div style="color:var(--veo-cyan-dark); font-weight:800; font-size:11px; margin-bottom:6px;">Zone: ${t.stagedInfo.zone}</div>`
+          ? `<div style="color:var(--veo-cyan-dark); font-weight:800; font-size:11px; margin-bottom:6px;">📍 Zone: ${t.stagedInfo.zone}</div>`
           : '';
       const badgeHTML = isOOS ? '' : getTechBadgesHTML(t);
       const dragAttr = !isOOS
         ? `draggable="true" data-draggable="true" data-tech-name="${safeName}" ondragstart="drag(event)" ondragend="dragEnd(event)"`
         : `data-draggable="false"`;
       html += `
-                <div class="bullpen-card" style="${cardStyle}" ${dragAttr} onclick="clickTechInBullpen('${safeNameJs}')">
+                <div class="bullpen-card" style="${cardStyle}" ${dragAttr} onclick="clickTechInBullpen('${t.name.replace(/'/g, "\\'")}')">
                     <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
                         <strong style="font-size:14px; color:${isOOS ? 'var(--text-muted)' : 'var(--text-main)'};">${t.name}</strong>
                         ${headerBadge}
                     </div>
-                    ${shiftLine}${vanStateLine}${statusBanner}${zoneBadge}${badgeHTML}
+                    ${statusBanner}${zoneBadge}${badgeHTML}
                 </div>
             `;
     });
@@ -2581,8 +2554,8 @@
       let ccHandoffClass = '';
       if (v.status === 'Dispatched') {
         const dep = (globalState.deployments || []).find((d) => d.rentalId === v.rentalId && d.status === 'Dispatched');
-        const handoff = classifyVanShiftHandoff_(v, dep);
-        ccHandoffClass = handoff.cardClass;
+        const flags = getShiftStatusFlags_(v, dep);
+        ccHandoffClass = flags.cardClass;
         const primaryDriver = dep ? dep.tech : v.driver;
         const coDriverHtml = dep && dep.coDriver ? ` & ${dep.coDriver}` : '';
         const roleVal = dep && dep.role ? dep.role : 'Technician';
@@ -2592,7 +2565,7 @@
           dep && dep.goals
             ? `<span class="task-pill" title="Primary Shift Focus: ${dep.goals}">🎯 ${dep.goals}</span>`
             : '';
-        subText = `<div><div style="font-weight:700; color:var(--dispatched); font-size:12px; margin-top:6px;">👤 ${primaryDriver}${coDriverHtml}</div><div class="card-shift-meta"><span>${handoff.shiftText}</span>${handoff.badgeHtml}</div><div class="card-tag-row">${rolePill}${taskPill}</div></div>`;
+        subText = `<div><div style="font-weight:700; color:var(--dispatched); font-size:12px; margin-top:6px;">👤 ${primaryDriver}${coDriverHtml}</div><div class="card-shift-meta"><span>🕒 ${flags.shiftText}</span>${flags.lateBadgeHtml}</div><div class="card-tag-row">${rolePill}${taskPill}</div></div>`;
       } else {
         subText = `<div style="font-size:11px; color:var(--text-muted); margin-top:8px;">Drop Tech Here</div>`;
       }
@@ -2612,7 +2585,7 @@
       let displayZone = v.zone && v.zone !== '—' ? v.zone : '';
 
       html += `
-            <div class="van-card compact-van-card ${bClass} ${ccHandoffClass} droppable-van"
+            <div class="van-card compact-van-card ${bClass} droppable-van"
                  data-rental-id="${v.rentalId}"
                  onclick="clickVanInCommandCenter('${v.rentalId}')"
                  ondrop="drop(event, '${v.rentalId}')"
