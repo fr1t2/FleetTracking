@@ -2559,8 +2559,11 @@
       let ribbon =
         String(v.safeToDrive) === 'true' ? `<div class="ribbon-warning" title="${safeCcTip}">MAINT</div>` : '';
       let subText = '';
+      let ccHandoffClass = '';
       if (v.status === 'Dispatched') {
         const dep = (globalState.deployments || []).find((d) => d.rentalId === v.rentalId && d.status === 'Dispatched');
+        const handoff = classifyVanShiftHandoff_(v, dep);
+        ccHandoffClass = handoff.cardClass;
         const primaryDriver = dep ? dep.tech : v.driver;
         const coDriverHtml = dep && dep.coDriver ? ` & ${dep.coDriver}` : '';
         const roleVal = dep && dep.role ? dep.role : 'Technician';
@@ -2570,7 +2573,7 @@
           dep && dep.goals
             ? `<span class="task-pill" title="Primary Shift Focus: ${dep.goals}">🎯 ${dep.goals}</span>`
             : '';
-        subText = `<div><div style="font-weight:700; color:var(--dispatched); font-size:12px; margin-top:6px;">👤 ${primaryDriver}${coDriverHtml}</div><div class="card-tag-row">${rolePill}${taskPill}</div></div>`;
+        subText = `<div><div style="font-weight:700; color:var(--dispatched); font-size:12px; margin-top:6px;">👤 ${primaryDriver}${coDriverHtml}</div><div class="card-shift-meta"><span>${handoff.shiftText}</span>${handoff.badgeHtml}</div><div class="card-tag-row">${rolePill}${taskPill}</div></div>`;
       } else {
         subText = `<div style="font-size:11px; color:var(--text-muted); margin-top:8px;">Drop Tech Here</div>`;
       }
@@ -2590,7 +2593,7 @@
       let displayZone = v.zone && v.zone !== '—' ? v.zone : '';
 
       html += `
-            <div class="van-card compact-van-card ${bClass} droppable-van"
+            <div class="van-card compact-van-card ${bClass} ${ccHandoffClass} droppable-van"
                  data-rental-id="${v.rentalId}"
                  onclick="clickVanInCommandCenter('${v.rentalId}')"
                  ondrop="drop(event, '${v.rentalId}')"
