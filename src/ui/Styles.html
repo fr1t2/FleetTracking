@@ -2038,35 +2038,37 @@
     }
   }
 
-  /* Shift Handoff, Incoming / Outgoing Van States & Dispatch Shift Time Controls */
-  .van-card.van-incoming {
-    border-color: var(--warning, #d97706);
-    box-shadow: 0 0 0 1px rgba(217, 119, 6, 0.25);
+  /* Subtle Blinking Handoff Indicator (keeps normal card borders/accents) */
+  @keyframes handoffPulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.3;
+    }
   }
-  .van-card.van-outgoing {
-    border-color: var(--veo-cyan, #06b6d4);
-    box-shadow: 0 0 0 1px rgba(6, 182, 212, 0.3);
-  }
-  .shift-handoff-badge {
+  .handoff-blink {
     display: inline-flex;
     align-items: center;
     gap: 3px;
     font-size: 10px;
     font-weight: 800;
-    padding: 2px 6px;
+    padding: 1px 6px;
     border-radius: 999px;
-    line-height: 1.2;
+    line-height: 1.25;
     white-space: nowrap;
+    animation: handoffPulse 1.4s ease-in-out infinite;
   }
-  .shift-handoff-badge.incoming {
-    background: rgba(217, 119, 6, 0.14);
-    color: var(--warning, #b45309);
-    border: 1px solid rgba(217, 119, 6, 0.35);
+  .handoff-blink.incoming {
+    background: rgba(217, 119, 6, 0.16);
+    color: var(--warning, #f59e0b);
+    border: 1px solid rgba(217, 119, 6, 0.45);
   }
-  .shift-handoff-badge.outgoing {
-    background: rgba(6, 182, 212, 0.14);
-    color: var(--veo-cyan-dark, #0e7490);
-    border: 1px solid rgba(6, 182, 212, 0.35);
+  .handoff-blink.outgoing {
+    background: rgba(6, 182, 212, 0.16);
+    color: var(--veo-cyan, #00e5ff);
+    border: 1px solid rgba(6, 182, 212, 0.45);
   }
   .card-shift-meta {
     font-size: 11px;
@@ -2082,10 +2084,21 @@
     color: var(--text-muted);
     margin-top: 2px;
   }
+  .bullpen-van-state {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
   .dispatch-shift-times-row {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
     margin-bottom: 12px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .handoff-blink {
+      animation: none;
+    }
   }
 </style>

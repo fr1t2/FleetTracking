@@ -93,17 +93,17 @@
     if (isOutgoing) {
       return {
         state: 'outgoing',
-        cardClass: 'van-outgoing',
+        cardClass: '',
         badgeHtml:
-          '<span class="shift-handoff-badge outgoing" title="Within 1h of next shift start — outgoing shift">Outgoing</span>',
+          '<span class="handoff-blink outgoing" title="Within 1h of next shift start — outgoing shift">⚡ Outgoing</span>',
         shiftText
       };
     }
     return {
       state: 'incoming',
-      cardClass: 'van-incoming',
+      cardClass: '',
       badgeHtml:
-        '<span class="shift-handoff-badge incoming" title="Within 1h of next shift start — ending/incoming shift">Incoming</span>',
+        '<span class="handoff-blink incoming" title="Within 1h of next shift start — ending/incoming shift">⏳ Incoming</span>',
       shiftText
     };
   }
@@ -584,9 +584,13 @@
     if (isCommandCenter) renderCommandCenter();
   }
 
-  function switchTab(tab) {
+  function switchTab(tab, evt) {
     document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
-    event.currentTarget.classList.add('active');
+    const targetBtn =
+      (evt && evt.currentTarget) ||
+      (typeof window !== 'undefined' && window.event && window.event.currentTarget) ||
+      null;
+    if (targetBtn) targetBtn.classList.add('active');
     document.querySelectorAll('.tab-content').forEach((c) => c.classList.remove('active'));
     document.getElementById('tab-' + tab).classList.add('active');
   }
@@ -1149,7 +1153,12 @@
             ? `<span class="d-badge" style="background:rgba(255,204,0,0.25); color:var(--text-main);" title="Flagged: Needs Training">⚠️ NEEDS TRN</span>`
             : '';
           return `
-            <div class="driver-card" onmousedown="selectDriver('${match.name}', '${type}')" style="margin:0 0 6px 0; border:1px solid var(--border-color); box-shadow:none;">
+            <div class="driver-card" onmousedown="selectDriver('${String(match.name || '')
+              .replace(/\\/g, '\\\\')
+              .replace(
+                /'/g,
+                "\\'"
+              )}', '${type}')" style="margin:0 0 6px 0; border:1px solid var(--border-color); box-shadow:none;">
               <div style="display:flex; justify-content:space-between;">
                 <strong>${match.name}</strong>
                 <div><span class="d-badge ${match.passedTest ? 'b-pass' : 'b-fail'}" title="Drive Test: ${match.passedTest ? 'Pass' : 'Fail'}">Test: ${match.passedTest ? 'PASS' : 'FAIL'}</span>${trnAlert}${vioAlert}</div>
@@ -1166,7 +1175,12 @@
     if (q.length > 0) {
       const walkInName = rawValue + ' (Walk-In)';
       html += `
-            <div class="driver-card" onmousedown="selectDriver('${walkInName}', '${type}')" style="margin:6px 0 6px 0; border:1px dashed var(--warning); background:rgba(255, 204, 0, 0.1); box-shadow:none;">
+            <div class="driver-card" onmousedown="selectDriver('${String(walkInName || '')
+              .replace(/\\/g, '\\\\')
+              .replace(
+                /'/g,
+                "\\'"
+              )}', '${type}')" style="margin:6px 0 6px 0; border:1px dashed var(--warning); background:rgba(255, 204, 0, 0.1); box-shadow:none;">
               <div style="display:flex; justify-content:space-between; align-items:center;">
                 <strong>➕ Dispatch "${rawValue}"</strong>
                 <span class="d-badge" style="background:var(--warning); color:#000; font-weight:900;">WALK-IN</span>
@@ -1366,7 +1380,12 @@
       h += matches
         .map(
           (match) => `
-            <div class="driver-card" onmousedown="selectDriverEdit('${match.name}', '${type}')" style="margin:0 0 6px 0; border:1px solid var(--border-color); box-shadow:none;">
+            <div class="driver-card" onmousedown="selectDriverEdit('${String(match.name || '')
+              .replace(/\\/g, '\\\\')
+              .replace(
+                /'/g,
+                "\\'"
+              )}', '${type}')" style="margin:0 0 6px 0; border:1px solid var(--border-color); box-shadow:none;">
               <div style="display:flex; justify-content:space-between;"><strong style="font-size:14px;">${match.name}</strong></div>
               ${getTechBadgesHTML(match)}
             </div>
@@ -1378,7 +1397,12 @@
     }
     if (q.length > 0) {
       const walkInName = rawValue + ' (Walk-In)';
-      h += `<div class="driver-card" onmousedown="selectDriverEdit('${walkInName}', '${type}')" style="margin:6px 0 6px 0; border:1px dashed var(--warning); background:rgba(255, 204, 0, 0.1); box-shadow:none;"><div style="display:flex; justify-content:space-between; align-items:center;"><strong>➕ Assign "${rawValue}"</strong><span class="d-badge" style="background:var(--warning); color:#000; font-weight:900;">WALK-IN</span></div></div>`;
+      h += `<div class="driver-card" onmousedown="selectDriverEdit('${String(walkInName || '')
+        .replace(/\\/g, '\\\\')
+        .replace(
+          /'/g,
+          "\\'"
+        )}', '${type}')" style="margin:6px 0 6px 0; border:1px dashed var(--warning); background:rgba(255, 204, 0, 0.1); box-shadow:none;"><div style="display:flex; justify-content:space-between; align-items:center;"><strong>➕ Assign "${rawValue}"</strong><span class="d-badge" style="background:var(--warning); color:#000; font-weight:900;">WALK-IN</span></div></div>`;
     }
     if (type === 'codriver')
       h =
@@ -2442,11 +2466,33 @@
       const statusBanner = isOOS
         ? `<div style="background: var(--oos); color: #fff; font-weight: 800; font-size: 11px; padding: 4px 8px; border-radius: 4px; text-align: center; margin-top: 6px;">${absentStatus === 'Sick' ? 'CALLED OFF - SICK' : absentStatus.toUpperCase()}</div>`
         : '';
-      const safeName = t.name.replace(/"/g, '&quot;');
+      const safeName = String(t.name || '').replace(/"/g, '&quot;');
+      const safeNameJs = String(t.name || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'");
       const headerBadge = isOOS
         ? `<span style="font-size:10px; color:var(--text-muted);">Click to Revert</span>`
         : `<span class="drag-handle" style="font-size:10px; background:var(--bg-main); padding:4px 8px; border-radius:4px; color:var(--text-muted); touch-action:none; cursor:grab;">Drag</span>`;
+
       const shiftLine = `<div class="bullpen-shift-tag">${formatShiftWindowText_((t.stagedInfo && t.stagedInfo.shift) || t.shift || '', t.start, t.end)}</div>`;
+      const activeVan = (globalState.vehicles || []).find((v) => {
+        if (v.status !== 'Dispatched') return false;
+        const dep = (globalState.deployments || []).find((d) => d.rentalId === v.rentalId && d.status === 'Dispatched');
+        const primary = (dep && dep.tech) || v.driver || '';
+        const co = (dep && dep.coDriver) || '';
+        return primary === t.name || co === t.name || primary.split('&').some((p) => p.trim() === t.name);
+      });
+      const activeDep = activeVan
+        ? (globalState.deployments || []).find((d) => d.rentalId === activeVan.rentalId && d.status === 'Dispatched')
+        : null;
+      const activeHandoff = activeVan ? classifyVanShiftHandoff_(activeVan, activeDep) : null;
+      const vanStateText = isOOS
+        ? `Status: ${absentStatus}`
+        : activeVan
+          ? `Van: ${activeVan.cleanName} (Dispatched${activeDep && activeDep.shift ? ' • ' + activeDep.shift : ''}${activeHandoff && activeHandoff.state === 'incoming' ? ' • Returning Soon' : ''})`
+          : `Status: ${t.status || 'Available'}`;
+      const vanStateLine = `<div class="bullpen-van-state">${vanStateText}</div>`;
+
       const zoneBadge =
         !isOOS && t.stagedInfo && t.stagedInfo.zone
           ? `<div style="color:var(--veo-cyan-dark); font-weight:800; font-size:11px; margin-bottom:6px;">Zone: ${t.stagedInfo.zone}</div>`
@@ -2456,12 +2502,12 @@
         ? `draggable="true" data-draggable="true" data-tech-name="${safeName}" ondragstart="drag(event)" ondragend="dragEnd(event)"`
         : `data-draggable="false"`;
       html += `
-                <div class="bullpen-card" style="${cardStyle}" ${dragAttr} onclick="clickTechInBullpen('${t.name.replace(/'/g, "\\'")}')">
+                <div class="bullpen-card" style="${cardStyle}" ${dragAttr} onclick="clickTechInBullpen('${safeNameJs}')">
                     <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
                         <strong style="font-size:14px; color:${isOOS ? 'var(--text-muted)' : 'var(--text-main)'};">${t.name}</strong>
                         ${headerBadge}
                     </div>
-                    ${shiftLine}${statusBanner}${zoneBadge}${badgeHTML}
+                    ${shiftLine}${vanStateLine}${statusBanner}${zoneBadge}${badgeHTML}
                 </div>
             `;
     });
