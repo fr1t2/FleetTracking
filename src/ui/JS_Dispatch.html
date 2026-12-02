@@ -123,13 +123,9 @@
   }
 
   function getShiftStatusFlags_(v, dep) {
-    const win = getUpcomingShiftWindow_();
     const depShift = (dep && dep.shift) || (v && v.shift) || '';
     const shiftText = formatShiftWindowText_(depShift, dep && dep.customStart, dep && dep.customEnd);
-
-    const isIncoming =
-      !!(win.inHandoffWindow && win.upcomingShift) &&
-      normalizeShiftSafe_(depShift) !== normalizeShiftSafe_(win.upcomingShift.name);
+    const isIncoming = isShiftIncomingNow_(depShift, dep && dep.customEnd);
 
     const shifts = typeof getActiveConfiguredShifts === 'function' ? getActiveConfiguredShifts() : [];
     const shiftCfg = shifts.find((s) => normalizeShiftSafe_(s.name) === normalizeShiftSafe_(depShift));
@@ -138,24 +134,8 @@
     let isLate = false;
     if (rawEnd) {
       const cfg = globalState && globalState.config ? globalState.config : {};
-      const tz = cfg.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
       const bufferMins = parseInt(cfg.shiftLateBufferMins, 10) || 0;
-      const now = new Date();
-      let nowMins = now.getHours() * 60 + now.getMinutes();
-      try {
-        const parts = new Intl.DateTimeFormat('en-GB', {
-          timeZone: tz,
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false
-        }).formatToParts(now);
-        const hh = parseInt((parts.find((p) => p.type === 'hour') || {}).value || '0', 10) % 24;
-        const mm = parseInt((parts.find((p) => p.type === 'minute') || {}).value || '0', 10);
-        nowMins = hh * 60 + mm;
-      } catch (e) {
-        // Fallback to local clock
-      }
-
+      const nowMins = getMarketNowMinutes_();
       const endMins = parseMinutesSafe_(rawEnd);
       const thresholdMins = (endMins + bufferMins + 1440) % 1440;
       const deltaFromThreshold = (nowMins - thresholdMins + 1440) % 1440;
@@ -164,11 +144,15 @@
       }
     }
 
+    const useYellowAccent = isIncoming || isLate;
+    const incomingBadge = isIncoming ? '<span class="incoming-tag" title="Incoming shift">Incoming</span>' : '';
+    const lateBadge = isLate ? '<span class="late-pill" title="Past shift end threshold">Late</span>' : '';
+
     return {
       isIncoming,
       isLate,
-      cardClass: isIncoming ? 'st-incoming' : '',
-      lateBadgeHtml: isLate ? '<span class="late-pill" title="Past shift end threshold">Late</span>' : '',
+      cardClass: useYellowAccent ? 'st-incoming' : '',
+      lateBadgeHtml: `${incomingBadge}${lateBadge}`,
       shiftText
     };
   }
@@ -208,24 +192,56 @@
     const readyVans = vehicles.filter((v) => v.status === 'Warehouse (Ready)');
     const inServiceVans = dispatchedVans.length + readyVans.length;
 
+    const curShiftObj = typeof getCurrentMarketShift === 'function' ? getCurrentMarketShift() : {};
+    const curMarketShift = normalizeShiftSafe_(curShiftObj.activeShift || '');
+
     let techsInField = 0;
     let batteriesOut = 0;
     let allZonesCount = 0;
+    let incomingVansCount = 0;
+    let lastShiftDispatchedCount = 0;
     const zoneSet = new Set();
+    const activeDepShifts = new Set();
+    const currentlyOutDrivers = new Set();
 
     dispatchedVans.forEach((v) => {
       const dep = deployments.find((d) => d.rentalId === v.rentalId && d.status === 'Dispatched');
+      const primary = (dep && dep.tech ? dep.tech : v.driver || '').trim();
+      const coDriver = (dep && dep.coDriver ? dep.coDriver : '').trim();
+
       if (dep) {
-        if (dep.tech && dep.tech.trim() && dep.tech !== '—') techsInField++;
-        if (dep.coDriver && dep.coDriver.trim() && dep.coDriver !== '—') techsInField++;
+        if (primary && primary !== '—') {
+          techsInField++;
+          primary.split('&').forEach((n) => {
+            const clean = n.trim().toLowerCase();
+            if (clean && clean !== '—') currentlyOutDrivers.add(clean);
+          });
+        }
+        if (coDriver && coDriver !== '—') {
+          techsInField++;
+          currentlyOutDrivers.add(coDriver.toLowerCase());
+        }
         const b = parseInt(dep.battery, 10);
         if (!isNaN(b) && b > 0) batteriesOut += b;
-      } else if (v.driver && v.driver !== '—') {
-        techsInField += v.driver
+      } else if (primary && primary !== '—') {
+        const parts = primary
           .split('&')
           .map((s) => s.trim())
-          .filter(Boolean).length;
+          .filter(Boolean);
+        techsInField += parts.length;
+        parts.forEach((n) => currentlyOutDrivers.add(n.toLowerCase()));
       }
+
+      const dShift = (dep && dep.shift) || v.shift || '';
+      if (dShift) activeDepShifts.add(dShift);
+
+      const flags = getShiftStatusFlags_(v, dep);
+      const isFromLastShift =
+        flags.isIncoming ||
+        (curMarketShift && normalizeShiftSafe_(dShift) && normalizeShiftSafe_(dShift) !== curMarketShift);
+
+      if (flags.isIncoming) incomingVansCount++;
+      if (isFromLastShift) lastShiftDispatchedCount++;
 
       const rawZone = dep && dep.zone ? dep.zone : v.zone || '';
       if (rawZone && rawZone !== '—') {
@@ -246,7 +262,16 @@
     const specificZones = sortZoneList(Array.from(zoneSet).filter((z) => z.toLowerCase() !== 'all zones'));
     const coveredStandardCount = specificZones.filter((z) => !isOzZone(z)).length;
 
+    const bullpenShifts = new Set();
     const activeBullpenCount = (stagedTechs || []).filter((name) => {
+      if (
+        currentlyOutDrivers.has(
+          String(name || '')
+            .trim()
+            .toLowerCase()
+        )
+      )
+        return false;
       const t = techs.find((x) => x.name === name);
       if (!t) return false;
       const absentStatus =
@@ -255,36 +280,15 @@
           : t.todayAttendance
             ? t.todayAttendance.status
             : null;
-      return !absentStatus;
+      if (absentStatus) return false;
+      const tShift = (t.stagedInfo && t.stagedInfo.shift) || t.shift || '';
+      if (tShift) bullpenShifts.add(tShift);
+      return true;
     }).length;
 
     const win = getUpcomingShiftWindow_();
-    const activeDepShifts = new Set();
-    let incomingVansCount = 0;
-    dispatchedVans.forEach((v) => {
-      const dep = deployments.find((d) => d.rentalId === v.rentalId && d.status === 'Dispatched');
-      const dShift = (dep && dep.shift) || v.shift || '';
-      if (dShift) activeDepShifts.add(dShift);
-      if (getShiftStatusFlags_(v, dep).isIncoming) incomingVansCount++;
-    });
-
-    const bullpenShifts = new Set();
-    (stagedTechs || []).forEach((name) => {
-      const t = techs.find((x) => x.name === name);
-      if (!t) return;
-      const absentStatus =
-        t.stagedInfo && t.stagedInfo.status && t.stagedInfo.status !== 'Active'
-          ? t.stagedInfo.status
-          : t.todayAttendance
-            ? t.todayAttendance.status
-            : null;
-      if (absentStatus) return;
-      const tShift = (t.stagedInfo && t.stagedInfo.shift) || t.shift || '';
-      if (tShift) bullpenShifts.add(tShift);
-    });
-
     const readyCount = readyVans.length;
-    const expectedReturningCount = win.inHandoffWindow ? incomingVansCount : 0;
+    const expectedReturningCount = win.inHandoffWindow ? incomingVansCount : lastShiftDispatchedCount;
     const effectiveAvailableVans = readyCount + expectedReturningCount;
     const maxSeats = effectiveAvailableVans * 2;
     let doubleUpVans = 0;
@@ -303,6 +307,7 @@
       vansOut: dispatchedVans.length,
       readyVans: readyCount,
       incomingVansCount,
+      lastShiftDispatchedCount,
       expectedReturningCount,
       effectiveAvailableVans,
       inHandoffWindow: win.inHandoffWindow,
