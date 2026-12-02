@@ -33,12 +33,10 @@
     return String(s || '').trim();
   }
 
-  function getUpcomingShiftWindow_() {
-    const shifts = typeof getActiveConfiguredShifts === 'function' ? getActiveConfiguredShifts() : [];
+  function getMarketNowMinutes_() {
     const cfg = globalState && globalState.config ? globalState.config : {};
     const tz = cfg.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
     const now = new Date();
-    let nowMins = now.getHours() * 60 + now.getMinutes();
     try {
       const parts = new Intl.DateTimeFormat('en-GB', {
         timeZone: tz,
@@ -48,10 +46,15 @@
       }).formatToParts(now);
       const hh = parseInt((parts.find((p) => p.type === 'hour') || {}).value || '0', 10) % 24;
       const mm = parseInt((parts.find((p) => p.type === 'minute') || {}).value || '0', 10);
-      nowMins = hh * 60 + mm;
+      return hh * 60 + mm;
     } catch (e) {
-      // Fallback to local clock
+      return now.getHours() * 60 + now.getMinutes();
     }
+  }
+
+  function getUpcomingShiftWindow_() {
+    const shifts = typeof getActiveConfiguredShifts === 'function' ? getActiveConfiguredShifts() : [];
+    const nowMins = getMarketNowMinutes_();
 
     for (let i = 0; i < shifts.length; i++) {
       const sStart = parseMinutesSafe_(shifts[i].start);
@@ -66,6 +69,44 @@
     const curName = cur.activeShift || (shifts[0] ? shifts[0].name : 'First Shift');
     const matched = shifts.find((s) => s.name === curName) || shifts[0] || { name: curName, start: '', end: '' };
     return { inHandoffWindow: false, upcomingShift: matched, minutesUntilStart: null };
+  }
+
+  function isShiftIncomingNow_(shiftName, customEnd) {
+    const shifts = typeof getActiveConfiguredShifts === 'function' ? getActiveConfiguredShifts() : [];
+    const shiftCfg = shifts.find((s) => normalizeShiftSafe_(s.name) === normalizeShiftSafe_(shiftName));
+    const win = getUpcomingShiftWindow_();
+
+    // 1. Within 1 hour before an upcoming shift starts -> non-upcoming shifts are incoming
+    if (win.inHandoffWindow && win.upcomingShift) {
+      if (normalizeShiftSafe_(shiftName) !== normalizeShiftSafe_(win.upcomingShift.name)) {
+        return true;
+      }
+    }
+
+    // 2. Within 60 minutes after this shift's end time while another shift is staged/active
+    const rawEnd = customEnd || (shiftCfg && shiftCfg.end) || '';
+    if (rawEnd) {
+      const nowMins = getMarketNowMinutes_();
+      const endMins = parseMinutesSafe_(rawEnd);
+      const minsSinceEnd = (nowMins - endMins + 1440) % 1440;
+      if (minsSinceEnd >= 0 && minsSinceEnd <= 60) {
+        const bullpenHasOtherShift = (stagedTechs || []).some((name) => {
+          const t = (globalState && globalState.techs ? globalState.techs : []).find((x) => x.name === name);
+          const bpShift = (t && ((t.stagedInfo && t.stagedInfo.shift) || t.shift)) || '';
+          return bpShift && normalizeShiftSafe_(bpShift) !== normalizeShiftSafe_(shiftName);
+        });
+        const curMarket = typeof getCurrentMarketShift === 'function' ? getCurrentMarketShift() : {};
+        const marketIsOtherShift =
+          curMarket &&
+          curMarket.activeShift &&
+          normalizeShiftSafe_(curMarket.activeShift) !== normalizeShiftSafe_(shiftName);
+        if (bullpenHasOtherShift || marketIsOtherShift) {
+          return true;
+        }
+      }
+    }
+
+    return false;
   }
 
   function formatShiftWindowText_(shiftName, customStart, customEnd) {

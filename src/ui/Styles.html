@@ -2038,9 +2038,23 @@
     }
   }
 
-  /* Incoming Shift Top Accent & Late Shift Indicator */
-  .van-card.st-dispatched.st-incoming {
+  /* Incoming Shift Top Accent (Yellow) */
+  .van-card.st-dispatched.st-incoming,
+  .van-card.compact-van-card.st-dispatched.st-incoming {
     border-top-color: var(--warning);
+  }
+  .incoming-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(255, 204, 0, 0.18);
+    border: 1px solid rgba(255, 204, 0, 0.55);
+    color: var(--warning);
+    white-space: nowrap;
   }
   .late-pill {
     display: inline-flex;
