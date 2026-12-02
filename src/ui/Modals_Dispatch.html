@@ -610,14 +610,14 @@
           border: 1px solid var(--border-color);
           border-radius: 8px;
           padding: 12px;
-          margin-bottom: 14px;
+          margin-bottom: 10px;
           display: flex;
           flex-direction: column;
           gap: 8px;
         "
       >
         <label style="font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase"
-          >End-of-Shift Check-In</label
+          >End-of-Shift Check-In (Required)</label
         >
         <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer">
           <input type="checkbox" id="es_tools" style="transform: scale(1.15)" /> 🧰 Tools / Tool Bag Returned
@@ -625,15 +625,39 @@
         <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer">
           <input type="checkbox" id="es_clean" style="transform: scale(1.15)" /> 🧹 Van Clean &amp; Trash Removed
         </label>
+      </div>
+
+      <div
+        style="
+          background: rgba(255, 59, 48, 0.06);
+          border: 1px dashed rgba(255, 59, 48, 0.45);
+          border-radius: 8px;
+          padding: 10px 12px;
+          margin-bottom: 14px;
+        "
+      >
+        <div
+          style="
+            font-size: 10.5px;
+            font-weight: 800;
+            color: var(--oos);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-bottom: 6px;
+          "
+        >
+          Only If Needed
+        </div>
         <label
           style="
             display: flex;
             align-items: center;
             gap: 8px;
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 700;
             color: var(--oos);
             cursor: pointer;
+            margin: 0;
           "
         >
           <input type="checkbox" id="es_report_issue" style="transform: scale(1.15)" /> 🔧 Report a Van Issue after
@@ -653,7 +677,7 @@
 
       <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none">
         <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
-        <button class="btn btn-dark" type="submit">Complete Shift</button>
+        <button class="btn btn-success" type="submit">Complete Shift</button>
       </div>
     </form>
   </div>
