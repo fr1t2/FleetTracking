@@ -517,23 +517,29 @@
     border-bottom: 2px solid var(--border-color);
   }
   .cc-bottom-pane {
-    flex: 1;
+    flex: 1.15;
+    min-height: 215px;
     background: var(--bg-panel);
-    padding: 16px 24px;
-    overflow-x: auto;
+    padding: 14px 24px 18px 24px;
+    overflow: auto;
     display: flex;
     flex-direction: column;
   }
   .bullpen-track {
     display: flex;
-    gap: 16px;
+    align-items: stretch;
+    gap: 14px;
     overflow-x: auto;
-    padding: 8px 0;
+    overflow-y: visible;
+    padding: 8px 4px 12px 4px;
     flex: 1;
   }
   .bullpen-card {
+    flex: 0 0 250px;
     min-width: 250px;
-    max-width: 250px;
+    max-width: 260px;
+    height: auto;
+    min-height: fit-content;
     background: var(--bg-modal-head);
     border: 1px solid var(--border-color);
     border-radius: 8px;
@@ -542,6 +548,7 @@
     box-shadow: var(--shadow);
     transition: 0.2s;
   }
+
   .bullpen-card:active {
     cursor: grabbing;
   }
@@ -832,9 +839,10 @@
       padding: 8px;
     }
     .cc-bottom-pane {
-      flex: 0.9;
-      padding: 8px 10px;
-      overflow-x: hidden;
+      flex: 1.05;
+      min-height: 175px;
+      padding: 8px 10px 12px 10px;
+      overflow: auto;
     }
     .cc-pane-header {
       margin-bottom: 8px;
@@ -863,12 +871,14 @@
       scroll-snap-type: x proximity;
     }
     .bullpen-card {
-      min-width: 142px;
-      max-width: 152px;
+      flex: 0 0 156px;
+      min-width: 156px;
+      max-width: 168px;
+      height: auto;
+      min-height: fit-content;
       padding: 8px;
       border-radius: 8px;
       scroll-snap-align: start;
-      overflow: hidden;
     }
     .bullpen-card strong {
       font-size: 12.5px !important;
