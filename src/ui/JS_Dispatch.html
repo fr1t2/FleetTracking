@@ -1647,6 +1647,19 @@
       vm.close();
     }
 
+    // Remove dispatched tech(s) from Bullpen first so metrics & bullpen render in one pass
+    const assignedNames = new Set(
+      [payload.assignedTech, payload.coDriver].map((n) => String(n || '').trim()).filter(Boolean)
+    );
+    if (Array.isArray(stagedTechs) && assignedNames.size > 0) {
+      for (let i = stagedTechs.length - 1; i >= 0; i--) {
+        if (assignedNames.has(String(stagedTechs[i] || '').trim())) {
+          stagedTechs.splice(i, 1);
+        }
+      }
+    }
+
+    // Free any prior van held by this primary driver in local state
     (globalState.vehicles || []).forEach((v) => {
       if (v.status === 'Dispatched' && v.driver === tech && v.rentalId !== rentalId) {
         v.status = 'Warehouse (Ready)';
@@ -1659,14 +1672,20 @@
       }
     });
 
-    const v = globalState.vehicles.find((x) => x.rentalId === rentalId);
+    // Apply optimistic vehicle & deployment state
+    const v = (globalState.vehicles || []).find((x) => x.rentalId === rentalId);
     if (v) {
       v.status = 'Dispatched';
       v.driver = payload.coDriver ? `${payload.assignedTech} & ${payload.coDriver}` : payload.assignedTech;
       v.zone = payload.workZone;
     }
+
+    globalState.deployments = (globalState.deployments || []).filter(
+      (d) => !(d._optimistic && d.rentalId === rentalId)
+    );
     globalState.deployments.unshift({
       id: 'temp-' + Date.now(),
+      _optimistic: true,
       rentalId: rentalId,
       tech: payload.assignedTech,
       coDriver: payload.coDriver,
@@ -1691,16 +1710,16 @@
       departureTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
 
+    // Single immediate UI update while backend saves
     renderGrid();
-    [payload.assignedTech, payload.coDriver].filter(Boolean).forEach((name) => {
-      const idx = stagedTechs.indexOf(name);
-      if (idx !== -1) stagedTechs.splice(idx, 1);
-    });
     renderBullpen();
-    setWorking(true);
+    setWorking(true, 'Saving dispatch...');
 
     google.script.run
-      .withSuccessHandler(loadData)
+      .withSuccessHandler(() => {
+        setWorking(false);
+        loadData();
+      })
       .withFailureHandler((err) => {
         setWorking(false);
         showAppAlert('Error: ' + err.message);
