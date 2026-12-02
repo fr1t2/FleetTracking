@@ -20,12 +20,16 @@
     return (hasAll ? ['All Zones'] : []).concat(normal, oz);
   }
 
-  function parseMinutesSafe_(hhmm) {
-    if (typeof parseHHMMToMins === 'function') return parseHHMMToMins(hhmm);
-    const m = String(hhmm || '')
-      .trim()
-      .match(/^(\d{1,2}):(\d{2})/);
-    return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : 0;
+  function parseMinutesSafe_(timeStr) {
+    const clean = String(timeStr || '').trim();
+    const m = clean.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
+    if (!m) return 0;
+    let hh = parseInt(m[1], 10);
+    const mm = parseInt(m[2], 10);
+    const mer = m[3] ? m[3].toUpperCase() : '';
+    if (mer === 'PM' && hh < 12) hh += 12;
+    if (mer === 'AM' && hh === 12) hh = 0;
+    return (hh % 24) * 60 + mm;
   }
 
   function normalizeShiftSafe_(s) {
@@ -122,21 +126,44 @@
     return label;
   }
 
-  function getShiftStatusFlags_(v, dep) {
+  function resolveDeploymentShiftTimes_(v, dep) {
     const depShift = (dep && dep.shift) || (v && v.shift) || '';
-    const shiftText = formatShiftWindowText_(depShift, dep && dep.customStart, dep && dep.customEnd);
-    const isIncoming = isShiftIncomingNow_(depShift, dep && dep.customEnd);
-
     const shifts = typeof getActiveConfiguredShifts === 'function' ? getActiveConfiguredShifts() : [];
     const shiftCfg = shifts.find((s) => normalizeShiftSafe_(s.name) === normalizeShiftSafe_(depShift));
-    const rawEnd = (dep && dep.customEnd) || (shiftCfg && shiftCfg.end) || '';
+
+    const rawDriver = String((dep && dep.tech) || (v && v.driver) || '').trim();
+    const primaryDriverName = rawDriver.split('&')[0].trim().toLowerCase();
+    const tech = primaryDriverName
+      ? (globalState && globalState.techs ? globalState.techs : []).find(
+          (t) =>
+            String(t.name || '')
+              .trim()
+              .toLowerCase() === primaryDriverName
+        )
+      : null;
+
+    const techStart = tech ? String(tech.start || tech.shiftStart || '').trim() : '';
+    const techEnd = tech ? String(tech.end || tech.shiftEnd || '').trim() : '';
+
+    const effectiveStart =
+      String((dep && dep.customStart) || '').trim() || techStart || String((shiftCfg && shiftCfg.start) || '').trim();
+    const effectiveEnd =
+      String((dep && dep.customEnd) || '').trim() || techEnd || String((shiftCfg && shiftCfg.end) || '').trim();
+
+    return { depShift, effectiveStart, effectiveEnd };
+  }
+
+  function getShiftStatusFlags_(v, dep) {
+    const { depShift, effectiveStart, effectiveEnd } = resolveDeploymentShiftTimes_(v, dep);
+    const shiftText = formatShiftWindowText_(depShift, effectiveStart, effectiveEnd);
+    const isIncoming = isShiftIncomingNow_(depShift, effectiveEnd);
 
     let isLate = false;
-    if (rawEnd) {
+    if (effectiveEnd) {
       const cfg = globalState && globalState.config ? globalState.config : {};
       const bufferMins = parseInt(cfg.shiftLateBufferMins, 10) || 0;
       const nowMins = getMarketNowMinutes_();
-      const endMins = parseMinutesSafe_(rawEnd);
+      const endMins = parseMinutesSafe_(effectiveEnd);
       const thresholdMins = (endMins + bufferMins + 1440) % 1440;
       const deltaFromThreshold = (nowMins - thresholdMins + 1440) % 1440;
       if (deltaFromThreshold >= 0 && deltaFromThreshold < 720) {
