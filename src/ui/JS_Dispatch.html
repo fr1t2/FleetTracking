@@ -2525,12 +2525,36 @@
       const isOOS = !!absentStatus;
       const cardStyle = isOOS ? 'background: var(--bg-main); border: 1px dashed var(--oos); opacity: 0.8;' : '';
       const statusBanner = isOOS
-        ? `<div style="background: var(--oos); color: #fff; font-weight: 800; font-size: 11px; padding: 4px 8px; border-radius: 4px; text-align: center; margin-top: 6px;">${absentStatus === 'Sick' ? '🤢 CALLED OFF - SICK' : '🚨 ' + absentStatus.toUpperCase()}</div>`
+        ? `<div style="background: var(--oos); color: #fff; font-weight: 800; font-size: 11px; padding: 4px 8px; border-radius: 4px; text-align: center; margin-top: 6px;">${absentStatus === 'Sick' ? 'CALLED OFF - SICK' : absentStatus.toUpperCase()}</div>`
         : '';
-      const safeName = t.name.replace(/"/g, '&quot;');
+      const safeName = String(t.name || '').replace(/"/g, '&quot;');
+      const safeNameJs = String(t.name || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'");
       const headerBadge = isOOS
         ? `<span style="font-size:10px; color:var(--text-muted);">Click to Revert</span>`
         : `<span class="drag-handle" style="font-size:10px; background:var(--bg-main); padding:4px 8px; border-radius:4px; color:var(--text-muted); touch-action:none; cursor:grab;">☰ Drag</span>`;
+      const shiftLine = `<div class="bullpen-shift-tag">${formatShiftWindowText_((t.stagedInfo && t.stagedInfo.shift) || t.shift || '', t.start, t.end)}</div>`;
+      const activeVan = (globalState.vehicles || []).find((v) => {
+        if (v.status !== 'Dispatched') return false;
+        const dep = (globalState.deployments || []).find((d) => d.rentalId === v.rentalId && d.status === 'Dispatched');
+        const primary = (dep && dep.tech) || v.driver || '';
+        const co = (dep && dep.coDriver) || '';
+        return primary === t.name || co === t.name || primary.split('&').some((p) => p.trim() === t.name);
+      });
+      const activeDep = activeVan
+        ? (globalState.deployments || []).find((d) => d.rentalId === activeVan.rentalId && d.status === 'Dispatched')
+        : null;
+      const activeFlags = activeVan ? getShiftStatusFlags_(activeVan, activeDep) : null;
+      const bpIncomingClass = !isOOS && activeFlags && activeFlags.cardClass ? ` ${activeFlags.cardClass}` : '';
+      const vanStateClass =
+        !isOOS && activeFlags ? (activeFlags.isLate ? ' is-late' : activeFlags.isIncoming ? ' is-incoming' : '') : '';
+      const vanStateText = isOOS
+        ? `Status: ${absentStatus}`
+        : activeVan
+          ? `Van: ${activeVan.cleanName} (Dispatched${activeDep && activeDep.shift ? ' • ' + activeDep.shift : ''}${activeFlags && activeFlags.isIncoming ? ' • Incoming' : ''}${activeFlags && activeFlags.isLate ? ' • Late' : ''})`
+          : `Status: ${t.status || 'Available'}`;
+      const vanStateLine = `<div class="bullpen-van-state${vanStateClass}">${vanStateText}</div>`;
       const zoneBadge =
         !isOOS && t.stagedInfo && t.stagedInfo.zone
           ? `<div style="color:var(--veo-cyan-dark); font-weight:800; font-size:11px; margin-bottom:6px;">📍 Zone: ${t.stagedInfo.zone}</div>`
@@ -2540,12 +2564,12 @@
         ? `draggable="true" data-draggable="true" data-tech-name="${safeName}" ondragstart="drag(event)" ondragend="dragEnd(event)"`
         : `data-draggable="false"`;
       html += `
-                <div class="bullpen-card" style="${cardStyle}" ${dragAttr} onclick="clickTechInBullpen('${t.name.replace(/'/g, "\\'")}')">
+                <div class="bullpen-card${bpIncomingClass}" style="${cardStyle}" ${dragAttr} onclick="clickTechInBullpen('${safeNameJs}')">
                     <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
                         <strong style="font-size:14px; color:${isOOS ? 'var(--text-muted)' : 'var(--text-main)'};">${t.name}</strong>
                         ${headerBadge}
                     </div>
-                    ${statusBanner}${zoneBadge}${badgeHTML}
+                    ${shiftLine}${vanStateLine}${statusBanner}${zoneBadge}${badgeHTML}
                 </div>
             `;
     });
@@ -2631,7 +2655,7 @@
       let displayZone = v.zone && v.zone !== '—' ? v.zone : '';
 
       html += `
-            <div class="van-card compact-van-card ${bClass} droppable-van"
+            <div class="van-card compact-van-card ${bClass} ${ccHandoffClass} droppable-van"
                  data-rental-id="${v.rentalId}"
                  onclick="clickVanInCommandCenter('${v.rentalId}')"
                  ondrop="drop(event, '${v.rentalId}')"
