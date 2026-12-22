@@ -12,9 +12,9 @@
     let desktop = '<div class="tech-badges-desktop">';
     desktop +=
       '<div style="display:grid; grid-template-columns: 1fr 1fr; gap:4px; font-size:11px; margin-top:8px; color:var(--text-muted);">';
-    desktop += `<div title="Drive Test: ${t.passedTest ? 'Pass' : 'Fail'}">${t.passedTest ? '✅' : 'âŒ'} Drive test</div>`;
-    desktop += `<div title="Coast Fuel Card: ${t.coastEnrolled ? 'Pass (Enrolled)' : 'Fail (Not Enrolled)'}">${t.coastEnrolled ? '💳' : 'âŒ'} Coast</div>`;
-    desktop += `<div title="EVGo Access: ${t.evgo ? 'Pass (Enabled)' : 'Fail (Not Enabled)'}">${t.evgo ? '🔋' : 'âŒ'} EvGo</div>`;
+    desktop += `<div title="Drive Test: ${t.passedTest ? 'Pass' : 'Fail'}">${t.passedTest ? '✅' : '❌'} Drive test</div>`;
+    desktop += `<div title="Coast Fuel Card: ${t.coastEnrolled ? 'Pass (Enrolled)' : 'Fail (Not Enrolled)'}">${t.coastEnrolled ? '💳' : '❌'} Coast</div>`;
+    desktop += `<div title="EVGo Access: ${t.evgo ? 'Pass (Enabled)' : 'Fail (Not Enabled)'}">${t.evgo ? '🔋' : '❌'} EvGo</div>`;
     if (t.goFast) desktop += `<div title="Go-Fast Certified: Pass">⚡ Go-Fast</div>`;
     if (t.trainer) desktop += `<div title="Certified Trainer: Pass">🎓 Trainer</div>`;
     if (t.needsTraining)
@@ -37,7 +37,7 @@
     desktop += '</div>';
 
     let mobile = '<div class="tech-badges-mobile">';
-    mobile += `<span class="mb-pill ${t.passedTest ? 'mb-pill-ok' : 'mb-pill-bad'}" title="Drive Test: ${t.passedTest ? 'Pass' : 'Fail'}">🚗${t.passedTest ? '✅' : 'âŒ'}</span>`;
+    mobile += `<span class="mb-pill ${t.passedTest ? 'mb-pill-ok' : 'mb-pill-bad'}" title="Drive Test: ${t.passedTest ? 'Pass' : 'Fail'}">🚗${t.passedTest ? '✅' : '❌'}</span>`;
     if (t.coastEnrolled)
       mobile += `<span class="mb-pill mb-pill-ok" title="Coast Fuel Card: Pass (Enrolled)">💳</span>`;
     if (t.evgo) mobile += `<span class="mb-pill mb-pill-ok" title="EVGo Access: Pass (Enabled)">🔋</span>`;
@@ -522,7 +522,7 @@
     if (!techName) return;
     document.getElementById('tn_tech_name').value = techName;
     const titleEl = document.getElementById('tn_title');
-    if (titleEl) titleEl.innerText = `ðŸ“ Running Notes — ${techName}`;
+    if (titleEl) titleEl.innerText = `📝 Running Notes — ${techName}`;
     document.getElementById('tn_new_note').value = '';
     renderTechNotesList(techName);
     const modal = document.getElementById('tech-notes-modal');
@@ -965,7 +965,7 @@
     const healthEl = document.getElementById('mf-health-pill');
     if (healthEl) {
       healthEl.className = `kpi-pill ${fh.pillClass}`;
-      healthEl.innerText = `â¤️ Health: ${fh.score}%`;
+      healthEl.innerText = `❤️ Health: ${fh.score}%`;
       healthEl.title = `${fh.activeCount} active vans | ${fh.oosCount} OOS | ${fh.minorTicketCount} open minor tickets`;
     }
 
@@ -1018,7 +1018,7 @@
     const v = (globalState.vehicles || []).find((x) => x.rentalId === rentalId);
     if (!v) return;
     document.getElementById('fva-rental-id').value = v.rentalId;
-    document.getElementById('fva-title').innerText = `ðŸš ${v.cleanName}`;
+    document.getElementById('fva-title').innerText = `🚐 ${v.cleanName}`;
     document.getElementById('fva-meta').innerText =
       `ID: ${v.rentalId} | Type: ${v.type || 'Cargo Van'} | Status: ${v.status}`;
     const isRetired = v.status === 'Decommissioned';
@@ -1939,7 +1939,7 @@
     } else {
       document.body.classList.remove('fleet-view-active');
       if (btn) {
-        btn.innerText = 'ðŸš Fleet';
+        btn.innerText = '🚐 Fleet';
         btn.classList.replace('btn-primary', 'btn-outline');
       }
     }
@@ -2012,14 +2012,14 @@
     const pmClass = s.pmOverdueCount > 0 ? 'kpi-pill-danger' : s.pmDueSoonCount > 0 ? 'kpi-pill-warn' : 'kpi-pill-ok';
 
     strip.innerHTML = `
-        <span class="kpi-pill">ðŸš Active: ${s.activeFleet} (${s.dispatched} Out / ${s.ready} Ready / ${s.oos} OOS)</span>
+        <span class="kpi-pill">🚐 Active: ${s.activeFleet} (${s.dispatched} Out / ${s.ready} Ready / ${s.oos} OOS)</span>
         <span class="kpi-pill kpi-pill-cyan">📈 Avg Util (${metrics.window.days}d): ${s.avgUtilizationPct}%</span>
-        <span class="kpi-pill ${healthClass}">â¤️ Fleet Health: ${s.fleetHealthPct}%</span>
+        <span class="kpi-pill ${healthClass}">❤️ Fleet Health: ${s.fleetHealthPct}%</span>
         <span class="kpi-pill">🔧 Avg MTTR: ${s.avgMttrDays !== null ? s.avgMttrDays + 'd' : '—'}</span>
         <span class="kpi-pill ${pmClass}">🗓️ PM Compliance: ${s.pmCompliancePct}%${s.pmOverdueCount > 0 ? ' (' + s.pmOverdueCount + ' Overdue)' : ''}</span>
         ${s.idleRentalCount > 0 ? `<span class="kpi-pill kpi-pill-warn">💸 Idle Rentals: ${s.idleRentalCount}</span>` : ''}
-        ${s.expiringDocsCount > 0 ? `<span class="kpi-pill kpi-pill-danger">â° Expiring ≤30d: ${s.expiringDocsCount}</span>` : ''}
-        ${s.lemonCount > 0 ? `<span class="kpi-pill kpi-pill-danger">ðŸ‹ Repeat Issues: ${s.lemonCount}</span>` : ''}
+        ${s.expiringDocsCount > 0 ? `<span class="kpi-pill kpi-pill-danger">⏰ Expiring ≤30d: ${s.expiringDocsCount}</span>` : ''}
+        ${s.lemonCount > 0 ? `<span class="kpi-pill kpi-pill-danger">🍋 Repeat Issues: ${s.lemonCount}</span>` : ''}
       `;
   }
 
@@ -2098,10 +2098,10 @@
         flags.push('<span class="fv-flag-pill fv-flag-warn" title="Rental used < 30% in window">💸 Idle Rental</span>');
       if (v.lemonFlag)
         flags.push(
-          `<span class="fv-flag-pill fv-flag-danger" title="${v.tickets90d} service tickets in 90 days">ðŸ‹ ${v.tickets90d} Tix/90d</span>`
+          `<span class="fv-flag-pill fv-flag-danger" title="${v.tickets90d} service tickets in 90 days">🍋 ${v.tickets90d} Tix/90d</span>`
         );
       if (v.plateExpiringSoon)
-        flags.push(`<span class="fv-flag-pill fv-flag-danger">â° Plate ${v.plateExpDate}</span>`);
+        flags.push(`<span class="fv-flag-pill fv-flag-danger">⏰ Plate ${v.plateExpDate}</span>`);
       if (v.contractExpiringSoon)
         flags.push(`<span class="fv-flag-pill fv-flag-warn">📄 Lease ${v.contractEndDate}</span>`);
 
@@ -2209,7 +2209,7 @@
         globalState.rosterRoles && globalState.rosterRoles.length > 0
           ? globalState.rosterRoles
           : ['Tech', 'OS', 'Pitmaster', 'OM', 'Lead'];
-      const roleOpts = cfgRoles.map((r) => `<option value="${r.replace(/"/g, '&quot;')}">ðŸ·️ ${r}</option>`).join('');
+      const roleOpts = cfgRoles.map((r) => `<option value="${r.replace(/"/g, '&quot;')}">🏷️ ${r}</option>`).join('');
       roleSel.innerHTML = `<option value="All">All Roles</option><option value="__TECH__">👷 Techs Only</option><option value="__SUPPORT__">🛡️ Support Group Only</option>${roleOpts}`;
       const validVals = ['All', '__TECH__', '__SUPPORT__', ...cfgRoles];
       roleSel.value = validVals.includes(prevRole) ? prevRole : 'All';
@@ -2372,11 +2372,11 @@
         if (t.trainer) badges.push('<span class="fv-flag-pill fv-flag-info" title="Certified Trainer">🎓</span>');
         if (notesArr.length > 0)
           badges.push(
-            `<span class="fv-flag-pill" title="Latest note: ${latestNote.note.replace(/"/g, '&quot;')}">ðŸ“ ${notesArr.length}</span>`
+            `<span class="fv-flag-pill" title="Latest note: ${latestNote.note.replace(/"/g, '&quot;')}">📝 ${notesArr.length}</span>`
           );
 
         const notePreview = latestNote
-          ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:2px; max-width:260px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${latestNote.note.replace(/"/g, '&quot;')}">ðŸ“ ${latestNote.note}</div>`
+          ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:2px; max-width:260px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${latestNote.note.replace(/"/g, '&quot;')}">📝 ${latestNote.note}</div>`
           : '';
 
         const dayCells = WEEK_DAYS.map((d) => {
@@ -2400,8 +2400,8 @@
               <td class="no-print" onclick="event.stopPropagation();" style="white-space:nowrap;">
                 <button type="button" class="btn btn-outline" style="padding:3px 6px; font-size:11px; color:var(--oos); border-color:var(--oos);" title="Driving Restriction" onclick="openRestrictionManagerFor('${safeName}')">🛑</button>
                 <button type="button" class="btn btn-outline" style="padding:3px 6px; font-size:11px; color:var(--warning); border-color:var(--warning);" title="Samsara Violation" onclick="openSamsaraManagerFor('${safeName}')">🚨</button>
-                <button type="button" class="btn btn-outline" style="padding:3px 6px; font-size:11px;" title="Running Notes" onclick="openTechNotesModal('${safeName}')">ðŸ“</button>
-                <button type="button" class="btn btn-outline" style="padding:3px 7px; font-size:11px;" title="Edit Profile" onclick="openEditTechModal('${safeName}')">âœ️</button>
+                <button type="button" class="btn btn-outline" style="padding:3px 6px; font-size:11px;" title="Running Notes" onclick="openTechNotesModal('${safeName}')">📝</button>
+                <button type="button" class="btn btn-outline" style="padding:3px 7px; font-size:11px;" title="Edit Profile" onclick="openEditTechModal('${safeName}')">✏️</button>
               </td>
             </tr>
           `;
@@ -2721,7 +2721,7 @@
         <div class="spec-item" style="margin-bottom:12px; max-height:130px; overflow-y:auto;">${rstHtml}</div>
         <div class="vm-section-head"><h4>🚨 Samsara Violation History (${(data.samsaraHistory || []).length})</h4></div>
         <div class="spec-item" style="margin-bottom:12px; max-height:130px; overflow-y:auto;">${samHtml}</div>
-        <div class="vm-section-head"><h4>ðŸ“ Running Notes (${(data.runningNotes || []).length})</h4></div>
+        <div class="vm-section-head"><h4>📝 Running Notes (${(data.runningNotes || []).length})</h4></div>
         <div class="spec-item" style="margin-bottom:12px; max-height:130px; overflow-y:auto;">${notesHtml}</div>
         <div class="vm-section-head"><h4>📅 Attendance Call-Offs (${(data.attendance || []).length})</h4></div>
         <div class="spec-item" style="max-height:130px; overflow-y:auto;">${attHtml}</div>

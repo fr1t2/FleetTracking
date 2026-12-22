@@ -165,7 +165,7 @@
               <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
                 <span class="kpi-pill kpi-pill-cyan">📈 Avg Utilization: ${s.avgUtilizationPct}%</span>
                 <span class="kpi-pill">🚀 Total Shifts: ${s.totalShifts}</span>
-                <span class="kpi-pill">â±️ Hours Out: ${s.totalHoursOut}h</span>
+                <span class="kpi-pill">⏱️ Hours Out: ${s.totalHoursOut}h</span>
                 <span class="kpi-pill">🔋 Batteries Moved: ${s.totalBatteries}</span>
                 ${s.idleRentalCount > 0 ? `<span class="kpi-pill kpi-pill-warn">💸 Idle Rentals (&lt;${payload.window.idleThresholdPct ?? 30}%): ${s.idleRentalCount}</span>` : ''}
               </div>`;
@@ -203,11 +203,11 @@
           : '';
       summaryPills = `
               <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
-                <span class="kpi-pill">â¤️ Fleet Health: ${s.fleetHealthPct}%</span>
+                <span class="kpi-pill">❤️ Fleet Health: ${s.fleetHealthPct}%</span>
                 <span class="kpi-pill">🔴 OOS Now: ${s.oos}</span>
-                <span class="kpi-pill">â±️ Total OOS Downtime: ${s.totalDowntimeDays}d</span>
+                <span class="kpi-pill">⏱️ Total OOS Downtime: ${s.totalDowntimeDays}d</span>
                 <span class="kpi-pill kpi-pill-cyan">🔧 Avg MTTR: ${s.avgMttrDays !== null ? s.avgMttrDays + 'd' : '—'}</span>
-                ${s.lemonCount > 0 ? `<span class="kpi-pill kpi-pill-danger">ðŸ‹ Repeat Offenders (≥3/90d): ${s.lemonCount}</span>` : ''}
+                ${s.lemonCount > 0 ? `<span class="kpi-pill kpi-pill-danger">🍋 Repeat Offenders (≥3/90d): ${s.lemonCount}</span>` : ''}
               </div>${agencyHtml}`;
       tableHtml =
         `<table class="sh-table"><thead><tr><th>Van</th><th>Agency</th><th>Status</th><th>Health</th><th>Open / Closed Tix</th><th>90d Tix</th><th>OOS Downtime</th><th>Avg MTTR</th><th>Alert</th></tr></thead><tbody>` +
@@ -222,7 +222,7 @@
                 <td>${v.tickets90d}</td>
                 <td>${v.downtimeDays}d</td>
                 <td>${v.mttrDays !== null ? v.mttrDays + 'd' : '—'}</td>
-                <td>${v.lemonFlag ? '<span class="d-badge b-fail">ðŸ‹ REPEAT</span>' : '—'}</td>
+                <td>${v.lemonFlag ? '<span class="d-badge b-fail">🍋 REPEAT</span>' : '—'}</td>
               </tr>`
           )
           .join('') +
@@ -267,7 +267,7 @@
       summaryPills = `
               <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
                 ${ownSummary}
-                <span class="kpi-pill ${s.expiringDocsCount > 0 ? 'kpi-pill-danger' : 'kpi-pill-ok'}">â° Expiring ≤30d: ${s.expiringDocsCount}</span>
+                <span class="kpi-pill ${s.expiringDocsCount > 0 ? 'kpi-pill-danger' : 'kpi-pill-ok'}">⏰ Expiring ≤30d: ${s.expiringDocsCount}</span>
               </div>`;
       tableHtml =
         `<table class="sh-table"><thead><tr><th>Van</th><th>Ownership / Agency</th><th>Powertrain / Model</th><th>Plate &amp; Exp</th><th>Contract End</th><th>Odometer</th><th>Samsara / Coast</th></tr></thead><tbody>` +
@@ -280,7 +280,7 @@
                 <td>${v.plate || '—'}<div style="font-size:10.5px; color:${v.plateExpiringSoon ? 'var(--oos); font-weight:800;' : 'var(--text-muted);'}">Exp: ${v.plateExpDate}</div></td>
                 <td style="color:${v.contractExpiringSoon ? 'var(--oos); font-weight:800;' : 'inherit'};">${v.contractEndDate}</td>
                 <td>${v.odometer ? Number(v.odometer).toLocaleString() : '—'}</td>
-                <td>${v.samsaraActive ? '📡✅' : '📡âŒ'} ${v.coastEnrolled ? '💳✅' : '💳âŒ'}</td>
+                <td>${v.samsaraActive ? '📡✅' : '📡❌'} ${v.coastEnrolled ? '💳✅' : '💳❌'}</td>
               </tr>`
           )
           .join('') +
@@ -432,8 +432,8 @@
                             <span style="font-size:10px; color:var(--text-muted); white-space:nowrap;">${d.timeOut} – ${d.timeIn}</span>
                         </div>
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px; gap:6px; flex-wrap:wrap;">
-                            <span style="font-weight:700;">ðŸš ${d.vehicle} <span style="font-weight:normal; color:var(--text-muted);">(${d.rentalId})</span></span>
-                            <span style="font-weight:800; color:var(--veo-cyan-dark);">ðŸ“ ${d.zone || '—'}</span>
+                            <span style="font-weight:700;">🚐 ${d.vehicle} <span style="font-weight:normal; color:var(--text-muted);">(${d.rentalId})</span></span>
+                            <span style="font-weight:800; color:var(--veo-cyan-dark);">📍 ${d.zone || '—'}</span>
                         </div>
                         ${focusLine ? `<div style="margin-top:4px; font-size:11px;">${focusLine}</div>` : ''}
                         ${targetsLine}${dispByLine}${progHtml}${instrHtml}${checkInHtml}
@@ -582,7 +582,7 @@
     const entityIcon = (ent) => {
       const e = String(ent || '').toLowerCase();
       if (e.includes('tech')) return '👤';
-      if (e.includes('vehicle')) return 'ðŸš';
+      if (e.includes('vehicle')) return '🚐';
       if (e.includes('deploy')) return '🚀';
       if (e.includes('incident')) return '🔧';
       if (e.includes('accident')) return '🚨';

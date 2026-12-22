@@ -513,11 +513,11 @@
     }
 
     const fleetPillsHtml = `
-            <span class="kpi-pill" title="Dispatched vans out of total in-service fleet (Ready + Dispatched)">ðŸš Vans: ${m.vansOut}/${m.inServiceVans} Out</span>
+            <span class="kpi-pill" title="Dispatched vans out of total in-service fleet (Ready + Dispatched)">🚐 Vans: ${m.vansOut}/${m.inServiceVans} Out</span>
             <span class="kpi-pill" title="Total drivers + co-drivers currently dispatched in the field">👥 Field: ${m.techsInField}</span>
             <span class="kpi-pill" title="Total Battery Out across active shifts">🔋 Batt Out: ${m.batteriesOut}</span>
-            <span class="kpi-pill ${fh.pillClass}" title="Fleet Health across ${fh.activeCount} active vans (${fh.oosCount} OOS, ${fh.minorTicketCount} open minor tickets)">â¤️ Health: ${fh.score}%</span>
-            <button type="button" class="kpi-pill kpi-pill-cyan kpi-zones-btn" onclick="openZoneCoverageModal()" title="Click to view active zone coverage breakdown">ðŸ“ Zones: ${m.coveredStandardCount}/${m.totalStandardZones}</button>
+            <span class="kpi-pill ${fh.pillClass}" title="Fleet Health across ${fh.activeCount} active vans (${fh.oosCount} OOS, ${fh.minorTicketCount} open minor tickets)">❤️ Health: ${fh.score}%</span>
+            <button type="button" class="kpi-pill kpi-pill-cyan kpi-zones-btn" onclick="openZoneCoverageModal()" title="Click to view active zone coverage breakdown">📍 Zones: ${m.coveredStandardCount}/${m.totalStandardZones}</button>
         `;
 
     const outShiftLabel = m.activeDepShifts.length ? m.activeDepShifts.join(', ') : 'None';
@@ -527,7 +527,7 @@
     const bullpenPillsHtml = `
             <span class="kpi-pill" title="Active bullpen techs waiting vs Ready vehicles (plus incoming vans within 1h of next shift)">📋 ${m.activeBullpenCount} Tech${m.activeBullpenCount === 1 ? '' : 's'} vs ${m.readyVans} Ready${handoffNote}</span>
             <span class="kpi-pill" title="Shift of active deployments currently out">🚚 Out Shift: ${outShiftLabel}</span>
-            <span class="kpi-pill" title="Assigned shift of staged bullpen drivers">â±️ Bullpen Shift: ${bpShiftLabel}</span>
+            <span class="kpi-pill" title="Assigned shift of staged bullpen drivers">⏱️ Bullpen Shift: ${bpShiftLabel}</span>
             ${pairingPill}
         `;
 
@@ -604,9 +604,9 @@
     );
 
     document.getElementById('zc-summary').innerHTML = `
-            <span class="kpi-pill kpi-pill-cyan">ðŸ“ Covered: ${m.coveredStandardCount}/${m.totalStandardZones}</span>
+            <span class="kpi-pill kpi-pill-cyan">📍 Covered: ${m.coveredStandardCount}/${m.totalStandardZones}</span>
             ${m.allZonesCount > 0 ? `<span class="kpi-pill" style="color:#af52de; border-color:rgba(175,82,222,0.4); background:rgba(175,82,222,0.12);">🧭 All Zones: ${m.allZonesCount}</span>` : ''}
-            <span class="kpi-pill">ðŸš Active Vans: ${dispatchedVans.length}</span>
+            <span class="kpi-pill">🚐 Active Vans: ${dispatchedVans.length}</span>
             <span class="kpi-pill">⚪ Open Zones: ${uncoveredZones.length}</span>
         `;
 
@@ -756,7 +756,7 @@
       const isCoast = v.coast && v.coast.toString().trim().toLowerCase() === 'yes';
       const coastBadge = isCoast
         ? `<span style="font-size:10px; padding:3px 6px; border-radius:4px; background:rgba(52,199,89,0.15); color:var(--ready); font-weight:800;" title="Coast Active">💳 ✅</span>`
-        : `<span style="font-size:10px; padding:3px 6px; border-radius:4px; background:rgba(255,59,48,0.15); color:var(--danger); font-weight:800;" title="Not Enrolled in Coast">💳 âŒ</span>`;
+        : `<span style="font-size:10px; padding:3px 6px; border-radius:4px; background:rgba(255,59,48,0.15); color:var(--danger); font-weight:800;" title="Not Enrolled in Coast">💳 ❌</span>`;
 
       const hasSamsaraSerial = v.samsaraSerial && v.samsaraSerial.trim() !== '';
       const openSamsaraTicket = (globalState.incidents || []).some(
@@ -764,10 +764,10 @@
       );
       const samsaraBadge =
         !hasSamsaraSerial || openSamsaraTicket
-          ? `<span style="font-size:10px; padding:3px 6px; border-radius:4px; background:rgba(255,59,48,0.15); color:var(--danger); font-weight:800;" title="Samsara Issue or Missing">📡 âŒ</span>`
+          ? `<span style="font-size:10px; padding:3px 6px; border-radius:4px; background:rgba(255,59,48,0.15); color:var(--danger); font-weight:800;" title="Samsara Issue or Missing">📡 ❌</span>`
           : `<span style="font-size:10px; padding:3px 6px; border-radius:4px; background:rgba(52,199,89,0.15); color:var(--ready); font-weight:800;" title="Samsara Active">📡 ✅</span>`;
 
-      html += `
+      return `
           <div class="van-card ${bClass} ${handoffCardClass}" onclick="openVanModal('${v.rentalId}')">
             ${ribbon}
             <div class="van-card-top">
@@ -1189,7 +1189,7 @@
             ${notesHtml}${baselineHtml}${progressionHtml}
           </div>
         `;
-      footerHtml += `<button class="btn btn-outline" type="button" onclick="openEditDispatchModal('${dep ? dep.id : ''}')">âœ️ Edit Shift</button>`;
+      footerHtml += `<button class="btn btn-outline" type="button" onclick="openEditDispatchModal('${dep ? dep.id : ''}')">✏️ Edit Shift</button>`;
       footerHtml += `<button class="btn btn-dark" type="button" onclick="openEndShiftModal('${dep ? dep.id : ''}', '${rentalId}')">🛑 End Shift</button>`;
     } else if (v.status === 'Decommissioned') {
       dHtml = `<div style="padding:20px; background:var(--bg-modal-head); border:1px dashed var(--border-color); color:var(--text-muted); border-radius:8px; font-weight:600;">🛑 This vehicle is currently <strong>Retired (Decommissioned)</strong>.<br><span style="font-size:12px; font-weight:normal;">Review and verify all vehicle details before bringing it back into active warehouse inventory.</span></div>`;
@@ -1213,8 +1213,8 @@
             <div style="display:flex; gap:5px; flex-wrap:wrap;">
               <button class="btn btn-outline" style="padding:4px 8px; font-size:11px; color:var(--oos); border-color:var(--oos);" onclick="openRestrictionManagerFor('${safeTechName}')">🛑 Restriction</button>
               <button class="btn btn-outline" style="padding:4px 8px; font-size:11px; color:var(--warning); border-color:var(--warning);" onclick="openSamsaraManagerFor('${safeTechName}')">🚨 Samsara</button>
-              <button class="btn btn-outline" style="padding:4px 8px; font-size:11px;" onclick="openTechNotesModal('${safeTechName}')">ðŸ“ Note</button>
-              <button class="btn btn-outline" style="padding:4px 8px; font-size:11px;" onclick="openEditTechModal('${safeTechName}')">âœ️ Edit</button>
+              <button class="btn btn-outline" style="padding:4px 8px; font-size:11px;" onclick="openTechNotesModal('${safeTechName}')">📝 Note</button>
+              <button class="btn btn-outline" style="padding:4px 8px; font-size:11px;" onclick="openEditTechModal('${safeTechName}')">✏️ Edit</button>
             </div>
           </div>
           <div class="spec-grid">
@@ -1224,7 +1224,7 @@
             <div class="spec-item"><div class="spec-label">Work Days</div><div class="spec-val">${tech.workDays || '—'}</div></div>
             <div class="spec-item"><div class="spec-label">HR Status</div><div class="spec-val">${tech.hrStatus || '—'}</div></div>
             <div class="spec-item"><div class="spec-label">Current Status</div><div class="spec-val">${tech.status || 'Available'}</div></div>
-            <div class="spec-item"><div class="spec-label">Drive Test</div><div class="spec-val">${tech.passedTest ? '✅ Pass' : 'âŒ Fail'}</div></div>
+            <div class="spec-item"><div class="spec-label">Drive Test</div><div class="spec-val">${tech.passedTest ? '✅ Pass' : '❌ Fail'}</div></div>
             <div class="spec-item"><div class="spec-label">Go-Fast Tech</div><div class="spec-val">${tech.goFast ? '⚡ Yes' : 'No'}</div></div>
             <div class="spec-item"><div class="spec-label">Coast Card</div><div class="spec-val">${tech.coastEnrolled ? '💳 Yes' : 'No'}</div></div>
             <div class="spec-item"><div class="spec-label">EVGo Enabled</div><div class="spec-val">${tech.evgo ? '🔋 Yes' : 'No'}</div></div>
@@ -1244,7 +1244,7 @@
     const isCoastEnrolled = v.coast && v.coast.toString().trim().toLowerCase() === 'yes';
     const coastStr = isCoastEnrolled
       ? `<span style="color:var(--ready);">✅ Enrolled</span>`
-      : `<span style="color:var(--danger);">âŒ Not Enrolled</span>`;
+      : `<span style="color:var(--danger);">❌ Not Enrolled</span>`;
     const gpsLinkHtml = `<a href="${v.samsaraLink}" target="_blank" rel="noopener noreferrer" style="color:var(--veo-cyan-dark); font-size:11px; text-decoration:none;">🔗 View Samsara</a>`;
     const samsaraStr = v.samsaraSerial
       ? `${v.samsaraSerial}<br>${gpsLinkHtml}`
@@ -1265,7 +1265,7 @@
           <h4>Vehicle Specifications</h4>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="btn btn-outline" style="padding:5px 9px; font-size:11px;" onclick="resetUtilBaselinePrompt('${v.rentalId}')" title="Set or clear this van's post-change Utilization Baseline Date">🔄 Util Baseline${v.utilBaselineDate ? ': ' + v.utilBaselineDate : ''}</button>
-            <button class="btn btn-outline" style="padding:5px 10px; font-size:11.5px;" onclick="openEditVehicleModal('${v.rentalId}')">âœ️ Edit Specs</button>
+            <button class="btn btn-outline" style="padding:5px 10px; font-size:11.5px;" onclick="openEditVehicleModal('${v.rentalId}')">✏️ Edit Specs</button>
           </div>
         </div>
         <div class="spec-grid">
@@ -2870,7 +2870,7 @@
       const vanStateLine = `<div class="bullpen-van-state${vanStateClass}">${vanStateText}</div>`;
       const zoneBadge =
         !isOOS && t.stagedInfo && t.stagedInfo.zone
-          ? `<div style="color:var(--veo-cyan-dark); font-weight:800; font-size:11px; margin-bottom:6px;">ðŸ“ Zone: ${t.stagedInfo.zone}</div>`
+          ? `<div style="color:var(--veo-cyan-dark); font-weight:800; font-size:11px; margin-bottom:6px;">📍 Zone: ${t.stagedInfo.zone}</div>`
           : '';
       const badgeHTML = isOOS ? '' : getTechBadgesHTML(t);
       const dragAttr = !isOOS
@@ -2966,7 +2966,7 @@
       );
       const samsaraBadge =
         !hasSamsaraSerial || openSamsaraTicket
-          ? `<span style="font-size:10px; padding:2px 4px; border-radius:4px; background:rgba(255,59,48,0.15); color:var(--danger);" title="Samsara Issue">📡 âŒ</span>`
+          ? `<span style="font-size:10px; padding:2px 4px; border-radius:4px; background:rgba(255,59,48,0.15); color:var(--danger);" title="Samsara Issue">📡 ❌</span>`
           : `<span style="font-size:10px; padding:2px 4px; border-radius:4px; background:rgba(52,199,89,0.15); color:var(--ready);" title="Samsara Active">📡</span>`;
       let displayZone = formatZoneRouteDisplay_(
         (ccDep && ccDep.zone) || v.zone,

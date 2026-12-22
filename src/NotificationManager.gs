@@ -149,7 +149,7 @@ function notifyFleetEvent(eventType, data) {
     RETIRED: { icon: '🛑', title: 'Vehicle Retired', color: '#FF3B30' },
     REACTIVATED: { icon: '🔄', title: 'Vehicle Returned to Service', color: '#00B8CC' }
   };
-  const meta = labels[eventType] || { icon: 'ðŸš', title: 'Fleet Update', color: '#00B8CC' };
+  const meta = labels[eventType] || { icon: '🚐', title: 'Fleet Update', color: '#00B8CC' };
   const vanLabel = data.vanName || data.cleanName || data.rentalId;
   const subject = `${meta.icon} ${meta.title}: ${vanLabel} (${data.rentalId})`;
 
@@ -326,7 +326,7 @@ function sendScheduledFleetReports(options) {
     if (rec.sections.has('expiry')) {
       actionableCount += expiryItems.length;
       blocks.push(`
-        <h3 style="margin:14px 0 6px; color:#FF3B30;">â° Expiring Plates &amp; Contracts ≤ 30 Days (${expiryItems.length})</h3>
+        <h3 style="margin:14px 0 6px; color:#FF3B30;">⏰ Expiring Plates &amp; Contracts ≤ 30 Days (${expiryItems.length})</h3>
         ${expiryItems.length ? `<ul style="margin:0; padding-left:18px;">${expiryItems.join('')}</ul>` : '<p style="margin:0; color:#5f6368;">No plates or contracts expiring in the next 30 days.</p>'}
       `);
     }
@@ -472,7 +472,7 @@ function sendDailyDigestEmail() {
         }
         if (rec.sections.has('fleet')) {
           blocks.push(`
-            <h3 style="margin:14px 0 6px; color:#00B8CC;">ðŸš Fleet Additions &amp; Retirements (Last 24h: ${fleetChanges.length})</h3>
+            <h3 style="margin:14px 0 6px; color:#00B8CC;">🚐 Fleet Additions &amp; Retirements (Last 24h: ${fleetChanges.length})</h3>
             ${fleetChanges.length ? `<ul style="margin:0; padding-left:18px;">${fleetChanges.join('')}</ul>` : '<p style="margin:0; color:#5f6368;">No vehicles added or retired in the last 24 hours.</p>'}
           `);
         }

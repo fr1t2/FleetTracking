@@ -65,7 +65,7 @@
 
     <div class="topbar-actions">
       <button class="btn btn-outline" onclick="toggleRosterView()" id="rv-toggle-btn">👥 Roster</button>
-      <button class="btn btn-outline" onclick="toggleFleetView()" id="fv-toggle-btn">ðŸš Fleet</button>
+      <button class="btn btn-outline" onclick="toggleFleetView()" id="fv-toggle-btn">🚐 Fleet</button>
       <button class="btn btn-primary" onclick="toggleCommandCenter()" id="cc-toggle-btn">🚀 Staging</button>
     </div>
   </div>
@@ -112,7 +112,7 @@
       ↕️ Split
     </button>
     <button type="button" class="cc-mobile-tab" id="cc-tab-fleet" onclick="setCommandCenterMobileTab('fleet')">
-      ðŸš Fleet
+      🚐 Fleet
     </button>
     <button type="button" class="cc-mobile-tab" id="cc-tab-bullpen" onclick="setCommandCenterMobileTab('bullpen')">
       👥 Bullpen (<span id="cc-bullpen-count">0</span>)
@@ -181,7 +181,7 @@
 <div id="fleet-view">
   <div class="fv-toolbar">
     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
-      <h2 style="margin: 0; font-size: 20px; font-weight: 800">ðŸš Fleet Command View</h2>
+      <h2 style="margin: 0; font-size: 20px; font-weight: 800">🚐 Fleet Command View</h2>
       <button type="button" class="help-btn" onclick="openHelpModal('fleet-view')" title="Fleet View Help">?</button>
       <span id="fv-window-badge" class="kpi-pill kpi-pill-cyan">Window: 30d</span>
     </div>
@@ -236,7 +236,7 @@
       type="text"
       id="fv-search"
       class="form-control"
-      placeholder="ðŸ” Search van, ID, agency..."
+      placeholder="🔍 Search van, ID, agency..."
       style="min-width: 190px"
       onkeyup="renderFleetViewTable()"
     />
@@ -396,7 +396,7 @@
       type="text"
       id="rv-search"
       class="form-control"
-      placeholder="ðŸ” Search employee..."
+      placeholder="🔍 Search employee..."
       style="min-width: 190px"
       onkeyup="renderRosterView()"
     />

@@ -7,7 +7,7 @@
 
   const HELP_CATEGORIES = [
     { id: 'dispatch', label: '🚀 Dispatch & Staging' },
-    { id: 'fleet', label: 'ðŸš Fleet & EV/ICE PM' },
+    { id: 'fleet', label: '🚐 Fleet & EV/ICE PM' },
     { id: 'roster', label: '👥 Roster & Schedule' },
     { id: 'reports', label: '📊 Reports & Audit Log' },
     { id: 'settings', label: '⚙️ Settings & Alerts' },
@@ -39,12 +39,12 @@
       {
         title: '5. Mid-Shift Edits & Shift Progression',
         tags: 'edit shift progression primary lock zone change',
-        body: 'Click any Dispatched van → <strong>âœ️ Edit Shift</strong> to update Zones, Focus, Co-Driver, Role, Battery Out, Shift Baseline, or Notes. <strong>Primary Driver is locked</strong> mid-shift for accountability; end the shift first if a new primary driver takes over. Every change is automatically timestamped in the <strong>Shift Progression</strong> timeline.'
+        body: 'Click any Dispatched van → <strong>✏️ Edit Shift</strong> to update Zones, Focus, Co-Driver, Role, Battery Out, Shift Baseline, or Notes. <strong>Primary Driver is locked</strong> mid-shift for accountability; end the shift first if a new primary driver takes over. Every change is automatically timestamped in the <strong>Shift Progression</strong> timeline.'
       },
       {
         title: '6. Active Zone Coverage',
         tags: 'zones uncovered coverage pill',
-        body: 'Click the <strong>ðŸ“ Zones: X/Y</strong> KPI pill to view a sorted table of every covered zone, van, driver, focus, and role—plus a live list of <strong>Uncovered Standard Zones</strong> at the bottom.'
+        body: 'Click the <strong>📍 Zones: X/Y</strong> KPI pill to view a sorted table of every covered zone, van, driver, focus, and role—plus a live list of <strong>Uncovered Standard Zones</strong> at the bottom.'
       },
       {
         title: '7. Ending a Shift (2-Step Safety Check-In)',
@@ -56,12 +56,12 @@
       {
         title: '1. Full-Screen Fleet Command View',
         tags: 'fleet command view filters idle rental lemon expiring retired',
-        body: 'Click <strong>ðŸš Fleet</strong> in the topbar to enter the full-screen <strong>Fleet Command View</strong>. Filter by Search, Time Window (<code>7/30/60/90d</code>), Status, Powertrain (<code>ICE</code> / <code>EV</code> / <code>Hybrid</code>), Ownership (<code>Rental</code> / <code>Leased</code> / <code>Owned</code>), and PM Status. Check <strong>Show Retired</strong> to inspect or reactivate retired units. Click any row for Vehicle 360 or <strong>⚙️ Manage</strong> for quick actions.'
+        body: 'Click <strong>🚐 Fleet</strong> in the topbar to enter the full-screen <strong>Fleet Command View</strong>. Filter by Search, Time Window (<code>7/30/60/90d</code>), Status, Powertrain (<code>ICE</code> / <code>EV</code> / <code>Hybrid</code>), Ownership (<code>Rental</code> / <code>Leased</code> / <code>Owned</code>), and PM Status. Check <strong>Show Retired</strong> to inspect or reactivate retired units. Click any row for Vehicle 360 or <strong>⚙️ Manage</strong> for quick actions.'
       },
       {
         title: '2. How to Add a New Van',
         tags: 'add new van onboard powertrain ownership contract odometer',
-        body: 'In <strong>ðŸš Fleet</strong>, click <strong>➕ Add New Van</strong>. Enter required fields: <strong>Van Name</strong>, <strong>Van ID</strong> (immutable after creation), and <strong>License Plate</strong>. Select <strong>Powertrain</strong> (drives EV vs. ICE maintenance rules), <strong>Ownership Type</strong> (Rentals under 30% utilization are flagged as Idle Rentals), <strong>Contract/Lease End</strong> (30-day expiry alerts), <strong>Odometer</strong>, Samsara Serial/Link, and Coast enrollment. Saving places the van in <code>Warehouse (Ready)</code>.'
+        body: 'In <strong>🚐 Fleet</strong>, click <strong>➕ Add New Van</strong>. Enter required fields: <strong>Van Name</strong>, <strong>Van ID</strong> (immutable after creation), and <strong>License Plate</strong>. Select <strong>Powertrain</strong> (drives EV vs. ICE maintenance rules), <strong>Ownership Type</strong> (Rentals under 30% utilization are flagged as Idle Rentals), <strong>Contract/Lease End</strong> (30-day expiry alerts), <strong>Odometer</strong>, Samsara Serial/Link, and Coast enrollment. Saving places the van in <code>Warehouse (Ready)</code>.'
       },
       {
         title: '3. Powertrain-Aware PM (EV vs. ICE) & Cleaning Logs',
@@ -76,7 +76,7 @@
       {
         title: '5. Service Tickets, Progress Notes & Closing',
         tags: 'service ticket oos progress note shop appointment close',
-        body: "Open a van's <strong>Service</strong> tab → <strong>➕ Service</strong> (or <strong>ðŸš Fleet → 🔧 Log Service</strong>). Set Category, Weight, Issue, Description, and OOS status. While open, append timestamped shop/parts updates with <strong>💬 Add Note</strong>. Entering final resolution notes and clicking <strong>✅ Close Ticket</strong> returns the van to <code>Warehouse (Ready)</code> if no other OOS tickets remain."
+        body: "Open a van's <strong>Service</strong> tab → <strong>➕ Service</strong> (or <strong>🚐 Fleet → 🔧 Log Service</strong>). Set Category, Weight, Issue, Description, and OOS status. While open, append timestamped shop/parts updates with <strong>💬 Add Note</strong>. Entering final resolution notes and clicking <strong>✅ Close Ticket</strong> returns the van to <code>Warehouse (Ready)</code> if no other OOS tickets remain."
       },
       {
         title: '6. Reporting Vehicle Accidents',
@@ -86,7 +86,7 @@
       {
         title: '7. Retiring & Reactivating Vehicles',
         tags: 'retire decommission unretire reactivate checklist',
-        body: '<strong>Retiring:</strong> All 4 checklist items (<strong>Samsara Removed</strong>, <strong>Assets Removed</strong>, <strong>Fleet Ops Notified</strong>, <strong>Cleaned</strong>) plus a Reason are mandatory. <strong>Reactivating:</strong> Open <strong>ðŸš Fleet</strong> → check <strong>Show Retired</strong> → select the van → <strong>🔄 Verify &amp; Bring Back to Service</strong>, update specs, complete the re-entry checklist, and save.'
+        body: '<strong>Retiring:</strong> All 4 checklist items (<strong>Samsara Removed</strong>, <strong>Assets Removed</strong>, <strong>Fleet Ops Notified</strong>, <strong>Cleaned</strong>) plus a Reason are mandatory. <strong>Reactivating:</strong> Open <strong>🚐 Fleet</strong> → check <strong>Show Retired</strong> → select the van → <strong>🔄 Verify &amp; Bring Back to Service</strong>, update specs, complete the re-entry checklist, and save.'
       }
     ],
     roster: [
@@ -135,7 +135,7 @@
       {
         title: '4. Downtime, MTTR by Agency & Repeat Issues',
         tags: 'downtime mttr agency enterprise penske lemon repeat',
-        body: '<strong>🔧 Downtime &amp; MTTR</strong> tracks Fleet Health, open/closed tickets, OOS downtime days, average repair turnaround (<strong>MTTR</strong>) per van and <strong>grouped by Rental Agency</strong>, and flags chronic vehicles with <strong>≥ 3 tickets in 90 days (ðŸ‹ REPEAT)</strong>.'
+        body: '<strong>🔧 Downtime &amp; MTTR</strong> tracks Fleet Health, open/closed tickets, OOS downtime days, average repair turnaround (<strong>MTTR</strong>) per van and <strong>grouped by Rental Agency</strong>, and flags chronic vehicles with <strong>≥ 3 tickets in 90 days (🍋 REPEAT)</strong>.'
       },
       {
         title: '5. PM & Cleaning Compliance + Assets & Leases',
@@ -190,8 +190,8 @@
               <div class="hc-badge-item"><strong>🛑 Restricted</strong> Co-Driver Only hold</div>
               <div class="hc-badge-item"><strong>🚨 Samsara</strong> Active safety violation</div>
               <div class="hc-badge-item"><strong>💸 Idle Rental</strong> Rental &lt; 30% used</div>
-              <div class="hc-badge-item"><strong>ðŸ‹ Repeat</strong> ≥ 3 service tickets / 90d</div>
-              <div class="hc-badge-item"><strong>â° Plate / 📄 Lease</strong> Expiring ≤ 30d</div>
+              <div class="hc-badge-item"><strong>🍋 Repeat</strong> ≥ 3 service tickets / 90d</div>
+              <div class="hc-badge-item"><strong>⏰ Plate / 📄 Lease</strong> Expiring ≤ 30d</div>
               <div class="hc-badge-item"><strong>📡✅ / 💳✅</strong> Samsara / Coast active</div>
             </div>
           `
@@ -217,31 +217,31 @@
     },
     'van-modal': {
       category: 'dispatch',
-      title: 'ðŸš Vehicle 360 Modal Help',
+      title: '🚐 Vehicle 360 Modal Help',
       cards: [HELP_ARTICLES.dispatch[2], HELP_ARTICLES.dispatch[4], HELP_ARTICLES.fleet[2]]
     },
-    'edit-dispatch': { category: 'dispatch', title: 'âœ️ Edit Active Shift Help', cards: [HELP_ARTICLES.dispatch[4]] },
+    'edit-dispatch': { category: 'dispatch', title: '✏️ Edit Active Shift Help', cards: [HELP_ARTICLES.dispatch[4]] },
     'end-shift': { category: 'dispatch', title: '🛑 End Shift Help', cards: [HELP_ARTICLES.dispatch[6]] },
     'fleet-view': {
       category: 'fleet',
-      title: 'ðŸš Fleet Command View Help',
+      title: '🚐 Fleet Command View Help',
       cards: [HELP_ARTICLES.fleet[0], HELP_ARTICLES.fleet[2], HELP_ARTICLES.fleet[3]]
     },
     'fleet-hub': {
       category: 'fleet',
-      title: 'ðŸš Fleet Roster Hub Help',
+      title: '🚐 Fleet Roster Hub Help',
       cards: [HELP_ARTICLES.fleet[0], HELP_ARTICLES.fleet[3]]
     },
     'van-add': { category: 'fleet', title: '➕ Add New Van Help', cards: [HELP_ARTICLES.fleet[1]] },
     'van-edit': {
       category: 'fleet',
-      title: 'âœ️ Edit Vehicle Specs Help',
+      title: '✏️ Edit Vehicle Specs Help',
       cards: [HELP_ARTICLES.fleet[1], HELP_ARTICLES.fleet[2]]
     },
     'retire-van': { category: 'fleet', title: '🛑 Retire Vehicle Help', cards: [HELP_ARTICLES.fleet[6]] },
     'log-service': {
       category: 'fleet',
-      title: 'ðŸ“ Log Maintenance Help',
+      title: '📝 Log Maintenance Help',
       cards: [HELP_ARTICLES.fleet[3], HELP_ARTICLES.fleet[4]]
     },
     'log-accident': { category: 'fleet', title: '🚨 Report Accident Help', cards: [HELP_ARTICLES.fleet[5]] },
