@@ -456,7 +456,7 @@ function getDashboardState() {
       const startRow = Math.max(1, dData.length - 200);
       for (let i = startRow; i < dData.length; i++) {
         const r = dData[i];
-        while (r.length < 33) r.push('');
+        while (r.length < 36) r.push('');
         if (!r[0]) continue;
         let depDate =
           r[1] instanceof Date ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd') : String(r[1] || '').split(' ')[0];
@@ -494,7 +494,9 @@ function getDashboardState() {
           dispatchedBy: String(r[30] || '').trim(),
           changeLog: String(r[31] || '').trim(),
           endShiftChecklist: String(r[32] || '').trim(),
-          targetZone: String(r[33] || '').trim()
+          targetZone: String(r[33] || '').trim(),
+          customStart: r[34] instanceof Date ? Utilities.formatDate(r[34], tz, 'HH:mm') : String(r[34] || '').trim(),
+          customEnd: r[35] instanceof Date ? Utilities.formatDate(r[35], tz, 'HH:mm') : String(r[35] || '').trim()
         });
       }
     }

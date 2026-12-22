@@ -22,7 +22,7 @@
  * ============================================================================
  */
 
-const CURRENT_SCHEMA_VERSION = 12;
+const CURRENT_SCHEMA_VERSION = 13;
 
 /**
  * Called automatically at the start of getDashboardState() in WebApp.gs.
@@ -272,6 +272,14 @@ function ensureSchemaUpToDate_() {
     if (lockedCurrent < 12) {
       ensureColumnHeader_(ss, 'Deployments', 34, 'Target Zone'); // Col AH (34)
       ensureColumnHeader_(ss, 'Vehicles', 34, 'Target Zone'); // Col AH (34)
+    }
+
+    // ------------------------------------------------------------------------
+    // STANZA v13: Per-Shift Custom Start / End Overrides on Deployments
+    // ------------------------------------------------------------------------
+    if (lockedCurrent < 13) {
+      ensureColumnHeader_(ss, 'Deployments', 35, 'Custom Start'); // Col AI (35)
+      ensureColumnHeader_(ss, 'Deployments', 36, 'Custom End'); // Col AJ (36)
     }
 
     SpreadsheetApp.flush();

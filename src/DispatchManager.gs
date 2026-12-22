@@ -116,8 +116,10 @@ function processDispatchCheckout(data) {
     rowData[31] = initialLog; // Col AF (31): Shift Change Log
     rowData[32] = ''; // Col AG (32): End Shift Checklist
     rowData[33] = data.targetZone || ''; // Col AH (33): Target Zone (Rebalance)
+    rowData[34] = data.customStart || ''; // Col AI (34): Custom Shift Start Override
+    rowData[35] = data.customEnd || ''; // Col AJ (35): Custom Shift End Override
 
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0; i < 36; i++) {
       if (rowData[i] === undefined) rowData[i] = '';
     }
     deploySheet.appendRow(rowData);
@@ -266,7 +268,7 @@ function updateDeploymentRecord(data) {
 
         dRow = i + 1;
         const oldRow = dData[i];
-        while (oldRow.length < 34) oldRow.push('');
+        while (oldRow.length < 36) oldRow.push('');
 
         primaryTech = String(oldRow[5] || '').trim();
         const oldZone = String(oldRow[6] || '').trim();
@@ -275,6 +277,10 @@ function updateDeploymentRecord(data) {
         const oldCo = String(oldRow[14] || '').trim();
         const oldRole = String(oldRow[29] || 'Technician').trim();
         const oldTargetZone = String(oldRow[33] || '').trim();
+        const oldCustomStart =
+          oldRow[34] instanceof Date ? Utilities.formatDate(oldRow[34], tz, 'HH:mm') : String(oldRow[34] || '').trim();
+        const oldCustomEnd =
+          oldRow[35] instanceof Date ? Utilities.formatDate(oldRow[35], tz, 'HH:mm') : String(oldRow[35] || '').trim();
 
         if (data.shift !== undefined) deploySheet.getRange(dRow, 3).setValue(data.shift);
         if (data.workZone !== undefined) deploySheet.getRange(dRow, 7).setValue(data.workZone);
@@ -303,6 +309,8 @@ function updateDeploymentRecord(data) {
         if (data.tgtTK !== undefined) deploySheet.getRange(dRow, 29).setValue(data.tgtTK);
         if (data.role !== undefined) deploySheet.getRange(dRow, 30).setValue(data.role);
         if (data.targetZone !== undefined) deploySheet.getRange(dRow, 34).setValue(data.targetZone);
+        if (data.customStart !== undefined) deploySheet.getRange(dRow, 35).setValue(data.customStart);
+        if (data.customEnd !== undefined) deploySheet.getRange(dRow, 36).setValue(data.customEnd);
 
         // Build Shift Change Progression delta
         const newZone = String(data.workZone || '').trim();
@@ -311,12 +319,21 @@ function updateDeploymentRecord(data) {
         const newRole = String(data.role || oldRole).trim();
         const newBatt = String(data.batteryTarget || '').trim();
         const newTargetZone = data.targetZone !== undefined ? String(data.targetZone || '').trim() : oldTargetZone;
+        const newCustomStart = data.customStart !== undefined ? String(data.customStart || '').trim() : oldCustomStart;
+        const newCustomEnd = data.customEnd !== undefined ? String(data.customEnd || '').trim() : oldCustomEnd;
 
         if (newZone !== oldZone) deltas.push(`Zone: ${oldZone || 'None'} → ${newZone || 'None'}`);
         if (newGoals !== oldGoals) deltas.push(`Focus: ${oldGoals || 'None'} → ${newGoals || 'None'}`);
         if (newCo !== oldCo) deltas.push(`Co-Driver: ${oldCo || 'None'} → ${newCo || 'None'}`);
         if (newRole !== oldRole) deltas.push(`Role: ${oldRole} → ${newRole}`);
         if (newBatt !== oldBatt) deltas.push(`Batt Out: ${oldBatt || '0'} → ${newBatt || '0'}`);
+        if (newTargetZone !== oldTargetZone)
+          deltas.push(`Target Zone: ${oldTargetZone || 'None'} → ${newTargetZone || 'None'}`);
+        if (newCustomStart !== oldCustomStart || newCustomEnd !== oldCustomEnd) {
+          deltas.push(
+            `Shift Override: ${oldCustomStart || '—'}–${oldCustomEnd || '—'} → ${newCustomStart || '—'}–${newCustomEnd || '—'}`
+          );
+        }
 
         if (deltas.length > 0) {
           const timeStampShort = Utilities.formatDate(now, tz, 'HH:mm');
@@ -578,7 +595,7 @@ function deleteDeploymentPermanent(data) {
       if (String(dData[i][0] || '').trim() === targetId) {
         dRow = i + 1;
         const r = dData[i].slice();
-        while (r.length < 34) r.push('');
+        while (r.length < 36) r.push('');
         const fmtVal = (v, fmt) =>
           v instanceof Date ? Utilities.formatDate(v, tz, fmt) : String(v === undefined || v === null ? '' : v);
         snapshot = {
@@ -615,7 +632,9 @@ function deleteDeploymentPermanent(data) {
           dispatchedBy: String(r[30] || '').trim(),
           changeLog: String(r[31] || '').trim(),
           endShiftChecklist: String(r[32] || '').trim(),
-          targetZone: String(r[33] || '').trim()
+          targetZone: String(r[33] || '').trim(),
+          customStart: r[34] instanceof Date ? Utilities.formatDate(r[34], tz, 'HH:mm') : String(r[34] || '').trim(),
+          customEnd: r[35] instanceof Date ? Utilities.formatDate(r[35], tz, 'HH:mm') : String(r[35] || '').trim()
         };
         break;
       }
@@ -625,16 +644,21 @@ function deleteDeploymentPermanent(data) {
 
     deploySheet.deleteRow(dRow);
 
-    if (snapshot.status === 'Dispatched' && vehicleSheet) {
+    const targetRentalLower = (snapshot.rentalId || String((data && data.rentalId) || '').trim()).toLowerCase();
+    if (snapshot.status.toLowerCase() === 'dispatched' && vehicleSheet && targetRentalLower) {
       const vData = vehicleSheet.getDataRange().getValues();
       for (let j = 1; j < vData.length; j++) {
         if (
           String(vData[j][1] || '')
             .trim()
-            .toLowerCase() === snapshot.rentalId.toLowerCase()
+            .toLowerCase() === targetRentalLower
         ) {
           const row = j + 1;
-          if (String(vData[j][9] || '').trim() === 'Dispatched') {
+          if (
+            String(vData[j][9] || '')
+              .trim()
+              .toLowerCase() === 'dispatched'
+          ) {
             vehicleSheet.getRange(row, 10).setValue('Warehouse (Ready)');
             vehicleSheet.getRange(row, 13).clearContent();
             vehicleSheet.getRange(row, 14).clearContent();
@@ -752,7 +776,9 @@ function recoverDeletedShift(data) {
       parsed.dispatchedBy || actor,
       parsed.changeLog || '',
       parsed.endShiftChecklist || '',
-      parsed.targetZone || ''
+      parsed.targetZone || '',
+      parsed.customStart || '',
+      parsed.customEnd || ''
     ];
     deploySheet.appendRow(rowData);
 

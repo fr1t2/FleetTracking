@@ -1801,6 +1801,10 @@
         .toLowerCase() === 'yes'
         ? 'Yes'
         : 'No';
+    const edStartEl = document.getElementById('ed-shift-start');
+    const edEndEl = document.getElementById('ed-shift-end');
+    if (edStartEl) edStartEl.value = dep.customStart || '';
+    if (edEndEl) edEndEl.value = dep.customEnd || '';
     document.getElementById('ed-notes').value = dep.dispatchNotes || '';
 
     const tgt = dep.targets || {};
@@ -1839,6 +1843,10 @@
       assignedTech: tech,
       coDriver: document.getElementById('ed-selected-codriver').value,
       shift: document.getElementById('ed-shift').value,
+      customStart: document.getElementById('ed-shift-start')
+        ? document.getElementById('ed-shift-start').value.trim()
+        : '',
+      customEnd: document.getElementById('ed-shift-end') ? document.getElementById('ed-shift-end').value.trim() : '',
       isTraining: document.getElementById('ed-training').checked,
       eKey: document.getElementById('ed-ekey').value,
       workZone: workZone,
@@ -1879,6 +1887,8 @@
       d.goals = payload.goals;
       d.battery = payload.batteryTarget;
       d.shift = payload.shift;
+      d.customStart = payload.customStart;
+      d.customEnd = payload.customEnd;
       d.isTraining = payload.isTraining;
       d.eKey = payload.eKey;
       d.role = payload.role;
@@ -1931,6 +1941,17 @@
           vm.close();
         }
         modalStack = [];
+
+        const dIdx = (globalState.deployments || []).findIndex((x) => x.id === depId);
+        if (dIdx > -1) globalState.deployments.splice(dIdx, 1);
+        const vObj = (globalState.vehicles || []).find((x) => x.rentalId === rentalId);
+        if (vObj) {
+          vObj.status = 'Warehouse (Ready)';
+          vObj.driver = '—';
+          vObj.zone = '—';
+          vObj.targetZone = '';
+        }
+        renderGrid();
 
         setWorking(true, 'Deleting shift...');
         google.script.run

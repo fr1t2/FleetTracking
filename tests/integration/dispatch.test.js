@@ -446,6 +446,8 @@ describe('DispatchManager.gs Integration Tests', () => {
       shift: 'First Shift',
       workZone: '2C',
       targetZone: 'DEN OZ Group 1',
+      customStart: '08:00',
+      customEnd: '12:30',
       goals: 'Rebalance',
       eKey: 'Yes',
       batteryTarget: 8,
@@ -455,6 +457,8 @@ describe('DispatchManager.gs Integration Tests', () => {
     const depRow = sheets.Deployments.data[sheets.Deployments.data.length - 1];
     expect(depRow[16]).toBe('Yes');
     expect(depRow[33]).toBe('DEN OZ Group 1');
+    expect(depRow[34]).toBe('08:00');
+    expect(depRow[35]).toBe('12:30');
     expect(sheets.Vehicles.data[1][33]).toBe('DEN OZ Group 1');
 
     const newDepId = depRow[0];
