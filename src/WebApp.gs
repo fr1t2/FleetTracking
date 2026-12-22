@@ -285,7 +285,7 @@ function getDashboardState() {
 
       for (let i = 1; i < vData.length; i++) {
         const r = vData[i];
-        while (r.length < 33) r.push('');
+        while (r.length < 34) r.push('');
         if (!r[0] && !r[1]) continue;
 
         let rawLink = '';
@@ -314,15 +314,15 @@ function getDashboardState() {
           makeModel: String(r[3] || ''),
           vin: String(r[4] || ''),
           plate: String(r[5] || ''),
-          plateExpDate: fmtDate(r[6], '—'),
+          plateExpDate: fmtDate(r[6], 'â€”'),
           samsaraSerial: String(r[7] || '').trim(),
           samsaraLink: rawLink,
           status: String(r[9] || 'Warehouse (Ready)').trim(),
-          pickupDate: fmtDate(r[10], '—'),
+          pickupDate: fmtDate(r[10], 'â€”'),
           serviceNum: String(r[11] || ''),
-          zone: String(r[12] || '—'),
-          driver: String(r[13] || '—'),
-          lastService: r[14] instanceof Date ? Utilities.formatDate(r[14], tz, 'yyyy-MM-dd') : '—',
+          zone: String(r[12] || 'â€”'),
+          driver: String(r[13] || 'â€”'),
+          lastService: r[14] instanceof Date ? Utilities.formatDate(r[14], tz, 'yyyy-MM-dd') : 'â€”',
           notes: String(r[15] || ''),
           addons: String(r[18] || ''),
           coast: String(r[19] || 'No'),
@@ -333,12 +333,13 @@ function getDashboardState() {
           retiredNotes: String(r[24] || '').trim(),
           powertrain: String(r[25] || 'ICE').trim(),
           ownershipType: String(r[26] || 'Rental').trim(),
-          contractEndDate: fmtDate(r[27], '—'),
+          contractEndDate: fmtDate(r[27], 'â€”'),
           odometer: rawOdo,
           lastTireRotation: fmtDate(r[29], 'N/A'),
           lastCleanedDate: fmtDate(r[30], 'N/A'),
           lastCleanedBy: String(r[31] || '').trim(),
           utilBaselineDate: fmtDate(r[32], ''),
+          targetZone: String(r[33] || '').trim(),
           safeToDrive: 'false'
         });
       }
@@ -459,7 +460,7 @@ function getDashboardState() {
         if (!r[0]) continue;
         let depDate =
           r[1] instanceof Date ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd') : String(r[1] || '').split(' ')[0];
-        let timeOut = r[10] instanceof Date ? Utilities.formatDate(r[10], tz, 'hh:mm a') : String(r[10] || '—');
+        let timeOut = r[10] instanceof Date ? Utilities.formatDate(r[10], tz, 'hh:mm a') : String(r[10] || 'â€”');
         let timeIn = r[11] instanceof Date ? Utilities.formatDate(r[11], tz, 'hh:mm a') : String(r[11] || '');
 
         deployments.push({
@@ -492,7 +493,8 @@ function getDashboardState() {
           role: String(r[29] || 'Technician').trim(),
           dispatchedBy: String(r[30] || '').trim(),
           changeLog: String(r[31] || '').trim(),
-          endShiftChecklist: String(r[32] || '').trim()
+          endShiftChecklist: String(r[32] || '').trim(),
+          targetZone: String(r[33] || '').trim()
         });
       }
     }
@@ -519,6 +521,8 @@ function getDashboardState() {
           dateResolved: r[9] instanceof Date ? Utilities.formatDate(r[9], tz, 'yyyy-MM-dd') : String(r[9]),
           severity: String(r[13] || 'Minor'),
           impactWeight: isNaN(rawWeight) ? config.health.defaultWeight : rawWeight,
+          resolvedBy: String(r[10] || '').trim(),
+          loggedBy: String(r[11] || '').trim(),
           progressNotes: String(r[15] || '').trim()
         });
       }
@@ -684,11 +688,11 @@ function resolveAuditActor_(rawActor, detailString, fallback) {
 function parseLegacyAuditChanges_(detailString) {
   const changes = [];
   const raw = String(detailString || '');
-  if (!raw.includes('->') && !raw.includes('→')) return changes;
+  if (!raw.includes('->') && !raw.includes('â†’')) return changes;
 
   raw.split('|').forEach((part) => {
     const seg = part.trim();
-    const m = /^([^:]+):\s*'?([^']*?)'?\s*(?:->|→)\s*'?([^']*?)'?$/.exec(seg);
+    const m = /^([^:]+):\s*'?([^']*?)'?\s*(?:->|â†’)\s*'?([^']*?)'?$/.exec(seg);
     if (m) {
       changes.push({
         field: m[1].trim(),
@@ -812,7 +816,7 @@ function queryAuditLog(filters) {
 
       const actor = resolveAuditActor_(r[7], details, userEmail);
 
-      const targetName = String(r[8] || '').trim() || recordId || '—';
+      const targetName = String(r[8] || '').trim() || recordId || 'â€”';
 
       let changes = [];
       const rawJson = String(r[9] || '').trim();

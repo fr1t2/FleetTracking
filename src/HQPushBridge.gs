@@ -1,5 +1,5 @@
 /**
- * @fileoverview VEO Dispatch — Non-Blocking Instant Push Bridge to VEO Command HQ
+ * @fileoverview VEO Dispatch â€” Non-Blocking Instant Push Bridge to VEO Command HQ
  *
  * When `HQ_Master_Sheet_ID` is set in `_Config`, pushes vehicle status changes
  * (OOS, Ticket Closed, Dispatched, Check-In, Specs Edit, Retire/Unretire) straight

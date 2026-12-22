@@ -632,4 +632,29 @@ describe('FleetManager.gs Integration Tests', () => {
     expect(() => fleet.addTechRunningNote({ techName: '', note: 'x' })).toThrow(/Tech name is required/);
     expect(() => fleet.addTechRunningNote({ techName: 'Alex', note: '' })).toThrow(/cannot be empty/);
   });
+
+  test('processAddVehicle blocks duplicate rentalId/VIN and decommissionVehicle records unchecked items', () => {
+    const { sheets } = setupGasMocks(baseFleetSheets());
+
+    expect(() =>
+      fleet.processAddVehicle({
+        vanName: 'Van 1 Dup',
+        rentalId: 'EP001',
+        plate: 'PLT-X'
+      })
+    ).toThrow(/already exists/);
+
+    const decRes = fleet.decommissionVehicle({
+      rentalId: 'EP002',
+      reason: 'Lease ended',
+      samRemoved: true,
+      assetsRemoved: false,
+      opsNotified: true,
+      clean: false,
+      loggedBy: 'Taylor Brooks (OS)'
+    });
+    expect(decRes.success).toBe(true);
+    expect(sheets.Vehicles.data[2][9]).toBe('Decommissioned');
+    expect(sheets.Vehicles.data[2][24]).toContain('Missing Checklist: Assets Removed, Cleaned');
+  });
 });

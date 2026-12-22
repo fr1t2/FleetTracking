@@ -1,6 +1,6 @@
 /**
  * In-memory Google Apps Script Mock Harness for Jest Integration Tests.
- * Uses strictly dummy @example.com placeholders — never connects to Google.
+ * Uses strictly dummy @example.com placeholders â€” never connects to Google.
  */
 
 class MockSheet {
@@ -27,6 +27,12 @@ class MockSheet {
 
   appendRow(row) {
     this.data.push([...row]);
+  }
+
+  deleteRow(rowPosition) {
+    if (rowPosition >= 1 && rowPosition <= this.data.length) {
+      this.data.splice(rowPosition - 1, 1);
+    }
   }
 
   getDataRange() {

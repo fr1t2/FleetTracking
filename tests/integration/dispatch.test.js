@@ -335,8 +335,8 @@ describe('DispatchManager.gs Integration Tests', () => {
     });
 
     expect(res.success).toBe(true);
-    expect(sheets.Deployments.data[1][31]).toContain('Zone: Zone 1A → Zone 3C');
-    expect(sheets.Deployments.data[1][31]).toContain('Co-Driver: None → Jordan');
+    expect(sheets.Deployments.data[1][31]).toContain('Zone: Zone 1A â†’ Zone 3C');
+    expect(sheets.Deployments.data[1][31]).toContain('Co-Driver: None â†’ Jordan');
     expect(sheets.Vehicles.data[2][13]).toBe('Alex & Jordan');
     expect(sheets.Tech_Profiles.data[2][18]).toBe('');
 
@@ -434,5 +434,49 @@ describe('DispatchManager.gs Integration Tests', () => {
       throw new Error('History DB down');
     });
     expect(() => dispatch.queryShiftHistory({ mode: 'day' })).toThrow(/Failed to load shift history/);
+  });
+
+  test('targetZone, eKey Yes/No, deleteDeploymentPermanent, and recoverDeletedShift work end-to-end', () => {
+    const { sheets } = setupGasMocks(createBaseSheets());
+
+    const res = dispatch.processDispatchCheckout({
+      rentalId: 'EP101',
+      cleanName: 'Van 1',
+      assignedTech: 'Alex',
+      shift: 'First Shift',
+      workZone: '2C',
+      targetZone: 'DEN OZ Group 1',
+      goals: 'Rebalance',
+      eKey: 'Yes',
+      batteryTarget: 8,
+      dispatchedBy: 'James Gordon (OS)'
+    });
+    expect(res.success).toBe(true);
+    const depRow = sheets.Deployments.data[sheets.Deployments.data.length - 1];
+    expect(depRow[16]).toBe('Yes');
+    expect(depRow[33]).toBe('DEN OZ Group 1');
+    expect(sheets.Vehicles.data[1][33]).toBe('DEN OZ Group 1');
+
+    const newDepId = depRow[0];
+    const delRes = dispatch.deleteDeploymentPermanent({
+      id: newDepId,
+      rentalId: 'EP101',
+      deletedBy: 'James Gordon (OS)'
+    });
+    expect(delRes.success).toBe(true);
+    expect(sheets.Vehicles.data[1][9]).toBe('Warehouse (Ready)');
+    expect(sheets.Deployments.data.some((r) => r[0] === newDepId)).toBe(false);
+
+    const auditRow = sheets.Audit_Log.data[sheets.Audit_Log.data.length - 1];
+    expect(auditRow[6]).toContain('RECOVERY_JSON:');
+
+    const recRes = dispatch.recoverDeletedShift({
+      recoveryPayload: auditRow[6],
+      recoveredBy: 'James Gordon (OS)'
+    });
+    expect(recRes.success).toBe(true);
+    expect(recRes.vehicleRestored).toBe(true);
+    expect(sheets.Vehicles.data[1][9]).toBe('Dispatched');
+    expect(sheets.Vehicles.data[1][33]).toBe('DEN OZ Group 1');
   });
 });

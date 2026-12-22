@@ -14,7 +14,7 @@
  *        ensureConfigListColumn_(ss, 14, 'New List', ['Option A', 'Option B']);
  *      }
  *
- * 3. NEVER edit or delete old `if (lockedCurrent < N)` stanzas — older markets
+ * 3. NEVER edit or delete old `if (lockedCurrent < N)` stanzas â€” older markets
  *    or newly copied templates rely on running them sequentially to catch up.
  * 4. Keep every stanza idempotent (safe to re-run without wiping existing data).
  * 5. Push to `dev` to test on Staging first, then merge to `main` to roll out
@@ -22,7 +22,7 @@
  * ============================================================================
  */
 
-const CURRENT_SCHEMA_VERSION = 11;
+const CURRENT_SCHEMA_VERSION = 12;
 
 /**
  * Called automatically at the start of getDashboardState() in WebApp.gs.
@@ -44,7 +44,7 @@ function ensureSchemaUpToDate_() {
     const tz = Session.getScriptTimeZone();
 
     // ------------------------------------------------------------------------
-    // STANZA v1: Enterprise Baseline (Phases 1–6)
+    // STANZA v1: Enterprise Baseline (Phases 1â€“6)
     // ------------------------------------------------------------------------
     if (lockedCurrent < 1) {
       ensureTab_(ss, 'Attendance_Log', ['Date', 'Time', 'Tech Name', 'Shift', 'Status', 'Notes', 'Logged By']);
@@ -122,7 +122,7 @@ function ensureSchemaUpToDate_() {
     // Prepares multi-market HQ rollups and EV vs. ICE maintenance schedules.
     // ------------------------------------------------------------------------
     if (lockedCurrent < 2) {
-      // 1. Extended Asset & PM columns on Vehicles (Cols Z–AF / 26–32)
+      // 1. Extended Asset & PM columns on Vehicles (Cols Zâ€“AF / 26â€“32)
       ensureColumnHeader_(ss, 'Vehicles', 26, 'Powertrain'); // ICE | EV | Hybrid
       ensureColumnHeader_(ss, 'Vehicles', 27, 'Ownership Type'); // Owned | Leased | Rental
       ensureColumnHeader_(ss, 'Vehicles', 28, 'Contract End Date'); // YYYY-MM-DD
@@ -264,6 +264,14 @@ function ensureSchemaUpToDate_() {
     if (lockedCurrent < 11) {
       ensureConfigKey_(ss, 'Settings_Admin_PIN', '');
       ensureConfigKey_(ss, 'Shift_Late_Buffer_Mins', '0');
+    }
+
+    // ------------------------------------------------------------------------
+    // STANZA v12: Rebalance Target Drop-Off Zone (Deployments & Vehicles Col AH)
+    // ------------------------------------------------------------------------
+    if (lockedCurrent < 12) {
+      ensureColumnHeader_(ss, 'Deployments', 34, 'Target Zone'); // Col AH (34)
+      ensureColumnHeader_(ss, 'Vehicles', 34, 'Target Zone'); // Col AH (34)
     }
 
     SpreadsheetApp.flush();

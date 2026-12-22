@@ -39,7 +39,7 @@
 
 <!-- STAGE SHIFT MODAL -->
 <dialog id="stage-shift-modal" style="max-width: 600px; z-index: 1001">
-  <div class="modal-head">➕ Stage Upcoming Shift</div>
+  <div class="modal-head">âž• Stage Upcoming Shift</div>
   <div style="padding: 24px">
     <p style="margin-top: 0; font-size: 14px; color: var(--text-muted)">
       Select all available technicians to add them to the Bullpen for dispatch.
@@ -85,7 +85,7 @@
 
 <!-- TECH ACTION MODAL (BULLPEN OPTIONS) -->
 <dialog id="tech-action-modal" style="max-width: 400px; z-index: 1025">
-  <div class="modal-head">🛠️ Tech Options</div>
+  <div class="modal-head">ðŸ› ï¸ Tech Options</div>
   <div style="padding: 24px">
     <input type="hidden" id="ta-tech-name" />
     <h3 id="ta-tech-display" style="margin-top: 0; font-size: 18px">Driver Name</h3>
@@ -118,7 +118,7 @@
             onclick="toggleZoneDropdownTechAction()"
           >
             <span id="ta-zone-display-text" style="color: var(--text-muted)">-- Select Zones --</span>
-            <span style="font-size: 10px">▼</span>
+            <span style="font-size: 10px">â–¼</span>
           </div>
           <div
             id="ta-zone-dropdown"
@@ -140,20 +140,20 @@
           ></div>
         </div>
         <button class="btn btn-outline" style="width: 100%; margin-bottom: 16px" onclick="saveTechZone()">
-          📍 Save Zone Assignment
+          ðŸ“ Save Zone Assignment
         </button>
       </div>
 
       <button class="btn btn-primary" style="width: 100%; margin-bottom: 12px" onclick="prepareTechForDispatch()">
-        🚀 Assign to Van
+        ðŸš€ Assign to Van
       </button>
 
       <div style="display: flex; gap: 12px; margin-bottom: 12px">
-        <button class="btn btn-danger" style="flex: 1" onclick="markTechAbsent('Sick')">🤢 Mark Sick</button>
-        <button class="btn btn-danger" style="flex: 1" onclick="markTechAbsent('NCNS')">🚨 Mark NCNS</button>
+        <button class="btn btn-danger" style="flex: 1" onclick="markTechAbsent('Sick')">ðŸ¤¢ Mark Sick</button>
+        <button class="btn btn-danger" style="flex: 1" onclick="markTechAbsent('NCNS')">ðŸš¨ Mark NCNS</button>
       </div>
       <button class="btn btn-outline" style="width: 100%; color: var(--text-muted)" onclick="removeTechFromStage()">
-        ❌ Remove from Shift
+        âŒ Remove from Shift
       </button>
     </div>
 
@@ -172,7 +172,7 @@
         Currently Marked Absent
       </div>
       <button class="btn btn-success" style="width: 100%; margin-bottom: 12px" onclick="revertTechCalloff()">
-        ↩️ Revert Call-off (Arrived)
+        â†©ï¸ Revert Call-off (Arrived)
       </button>
     </div>
 
@@ -185,7 +185,7 @@
 <!-- DISPATCHED VAN DROP PROMPT MODAL -->
 <dialog id="dispatched-drop-modal" style="max-width: 430px; z-index: 1030">
   <div class="modal-head">
-    <span>🚐 Van Already Dispatched</span>
+    <span>ðŸš Van Already Dispatched</span>
     <button
       type="button"
       onclick="closeCurrentModal()"
@@ -203,10 +203,10 @@
 
     <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 16px">
       <button type="button" class="btn btn-primary" style="width: 100%" onclick="confirmDispatchedDrop('codriver')">
-        👥 Add as Co-Driver (Current Shift)
+        ðŸ‘¥ Add as Co-Driver (Current Shift)
       </button>
       <button type="button" class="btn btn-dark" style="width: 100%" onclick="confirmDispatchedDrop('reissue')">
-        🔄 End Current Shift &amp; Re-Issue Van (New Shift)
+        ðŸ”„ End Current Shift &amp; Re-Issue Van (New Shift)
       </button>
     </div>
 
@@ -219,7 +219,7 @@
 <!-- ZONE COVERAGE MODAL -->
 <dialog id="zone-coverage-modal" style="max-width: 620px; z-index: 1015">
   <div class="modal-head">
-    <span>📍 Active Zone Coverage</span>
+    <span>ðŸ“ Active Zone Coverage</span>
     <button
       type="button"
       onclick="closeCurrentModal()"
@@ -241,7 +241,7 @@
 <!-- EDIT DISPATCH MODAL -->
 <dialog id="edit-dispatch-modal" style="max-width: 600px; z-index: 1005">
   <div class="modal-head">
-    <span>✏️ Edit Active Shift</span>
+    <span>âœï¸ Edit Active Shift</span>
     <div class="modal-head-right">
       <button type="button" class="help-btn" onclick="openHelpModal('edit-dispatch')" title="Help">?</button>
       <button
@@ -322,13 +322,16 @@
       <div class="form-group">
         <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px">Role</label>
         <select id="ed-role" class="form-control">
-          <option value="Technician">🔧 Technician</option>
-          <option value="Rover">🧭 Rover</option>
+          <option value="Technician">ðŸ”§ Technician</option>
+          <option value="Rover">ðŸ§­ Rover</option>
         </select>
       </div>
       <div class="form-group">
-        <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px">E-Key Number</label>
-        <input type="text" id="ed-ekey" class="form-control" placeholder="e.g. 1234" />
+        <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px">E-Key</label>
+        <select id="ed-ekey" class="form-control">
+          <option value="No">No</option>
+          <option value="Yes">Yes</option>
+        </select>
       </div>
       <div class="form-group">
         <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px">Training</label>
@@ -354,7 +357,7 @@
             onclick="toggleZoneDropdownEdit()"
           >
             <span id="ed-zone-display-text" style="color: var(--text-muted)">-- Select Zones --</span>
-            <span style="font-size: 10px">▼</span>
+            <span style="font-size: 10px">â–¼</span>
           </div>
           <div
             id="ed-zone-dropdown"
@@ -385,6 +388,46 @@
       <div class="form-group">
         <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px">Battery Out</label>
         <input type="number" id="ed-battery" class="form-control" placeholder="0" />
+      </div>
+    </div>
+
+    <div class="form-group" id="ed-target-zone-group" style="display: none">
+      <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px; color: var(--veo-cyan-dark)">
+        Rebalance Target Drop-off Zone(s)
+      </label>
+      <div class="multi-select-container" style="position: relative">
+        <div
+          class="form-control"
+          style="
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+          "
+          onclick="toggleTargetZoneDropdownEdit()"
+        >
+          <span id="ed-target-zone-display-text" style="color: var(--text-muted)">-- Select Target Zones --</span>
+          <span style="font-size: 10px">▼</span>
+        </div>
+        <div
+          id="ed-target-zone-dropdown"
+          style="
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            max-height: 170px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+            padding: 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+          "
+        ></div>
       </div>
     </div>
 
@@ -504,6 +547,9 @@
     </div>
 
     <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none">
+      <button class="btn btn-danger" type="button" style="margin-right: auto" onclick="confirmDeleteShiftPermanent()">
+        🗑️ Delete Shift
+      </button>
       <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
       <button class="btn btn-primary" type="button" onclick="submitEditDispatch()">Save Changes</button>
     </div>
@@ -512,7 +558,7 @@
 
 <!-- RESTRICTED DRIVER WARNING MODAL -->
 <dialog id="restricted-driver-modal" style="max-width: 450px; z-index: 1010; border-top: 5px solid var(--oos)">
-  <div class="modal-head" style="color: var(--oos)">⚠️ Driver Restricted</div>
+  <div class="modal-head" style="color: var(--oos)">âš ï¸ Driver Restricted</div>
   <div style="padding: 24px">
     <p style="font-size: 15px; font-weight: 600; margin-top: 0" id="rd-msg">
       Tech is restricted from operating a vehicle.
@@ -559,7 +605,7 @@
 <!-- END SHIFT MODAL -->
 <dialog id="end-shift-modal" style="max-width: 440px; z-index: 1015">
   <div class="modal-head">
-    <span>🛑 End Shift Details</span>
+    <span>ðŸ›‘ End Shift Details</span>
     <div class="modal-head-right">
       <button type="button" class="help-btn" onclick="openHelpModal('end-shift')" title="Help">?</button>
       <button
@@ -620,10 +666,10 @@
           >End-of-Shift Check-In (Required)</label
         >
         <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer">
-          <input type="checkbox" id="es_tools" style="transform: scale(1.15)" /> 🧰 Tools / Tool Bag Returned
+          <input type="checkbox" id="es_tools" style="transform: scale(1.15)" /> ðŸ§° Tools / Tool Bag Returned
         </label>
         <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer">
-          <input type="checkbox" id="es_clean" style="transform: scale(1.15)" /> 🧹 Van Clean &amp; Trash Removed
+          <input type="checkbox" id="es_clean" style="transform: scale(1.15)" /> ðŸ§¹ Van Clean &amp; Trash Removed
         </label>
       </div>
 
@@ -660,7 +706,7 @@
             margin: 0;
           "
         >
-          <input type="checkbox" id="es_report_issue" style="transform: scale(1.15)" /> 🔧 Report a Van Issue after
+          <input type="checkbox" id="es_report_issue" style="transform: scale(1.15)" /> ðŸ”§ Report a Van Issue after
           Check-In
         </label>
       </div>
@@ -686,7 +732,7 @@
 <!-- END SHIFT SAFETY CONFIRMATION MODAL (STEP 2) -->
 <dialog id="end-shift-confirm-modal" style="max-width: 430px; z-index: 1020; border-top: 5px solid var(--ready)">
   <div class="modal-head">
-    <span>🛡️ Safe Operation &amp; Loading Confirmation</span>
+    <span>ðŸ›¡ï¸ Safe Operation &amp; Loading Confirmation</span>
     <button
       type="button"
       onclick="closeCurrentModal()"
@@ -718,7 +764,7 @@
     <div class="dlg-footer" style="padding: 12px 0 0 0; background: transparent; border-top: none">
       <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Go Back</button>
       <button class="btn btn-success" type="button" onclick="finalizeEndShift()">
-        ✅ Confirm &amp; Complete Shift
+        âœ… Confirm &amp; Complete Shift
       </button>
     </div>
   </div>

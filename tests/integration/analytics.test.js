@@ -88,8 +88,8 @@ describe('AnalyticsManager.gs Integration Tests', () => {
           'Warehouse (Ready)',
           '',
           '',
-          '—',
-          '—',
+          'â€”',
+          'â€”',
           '',
           '',
           '',
@@ -158,8 +158,8 @@ describe('AnalyticsManager.gs Integration Tests', () => {
           'Out of Service',
           '',
           '',
-          '—',
-          '—',
+          'â€”',
+          'â€”',
           '',
           '',
           '',
@@ -193,8 +193,8 @@ describe('AnalyticsManager.gs Integration Tests', () => {
           'Decommissioned',
           '',
           '',
-          '—',
-          '—',
+          'â€”',
+          'â€”',
           '',
           '',
           '',
@@ -609,5 +609,30 @@ describe('AnalyticsManager.gs Integration Tests', () => {
     const iceVan = mktBaseMetrics.vehicles.find((v) => v.rentalId === 'EP001');
     expect(iceVan.baselineApplied).toBe(true);
     expect(iceVan.effectiveDays).toBe(3);
+  });
+
+  test('queryServiceAuditReport returns cleaned active and all service records', () => {
+    setupGasMocks({
+      Vehicles: [
+        ['Name', 'Rental ID', 'Agency', 'Model', 'VIN', 'Plate', 'Exp', 'Sam', 'Link', 'Status'],
+        ['Van #11', 'P91032846', 'Enterprise', 'Transit', 'VIN11', 'PLT11', '', '', '', 'Out of Service']
+      ],
+      Incidents_Service: [
+        ['ID', 'Date', 'Van', 'Rental ID', 'Cat', 'Desc', 'OOS', 'Impact', 'Res', 'DateRes', 'ResBy', 'By', 'TS', 'Sev', 'Weight', 'Notes'],
+        ['INC-OPEN', '2026-12-01', 'Van #11', 'P91032846', 'Brakes', 'Line 1\nLine 2', 'YES', 'No brakes', '', '', '', 'admin', '', 'OOS', 100, 'Waiting on\nparts'],
+        ['INC-DONE', '2026-11-15', 'Van #11', 'P91032846', 'Body', 'Scratch', 'NO', 'Minor', 'Buffed', '2026-11-16', 'tech', 'admin', '', 'Minor', 10, '']
+      ]
+    });
+
+    const activeRep = analytics.queryServiceAuditReport({ statusFilter: 'active' });
+    expect(activeRep.records).toHaveLength(1);
+    expect(activeRep.records[0].id).toBe('INC-OPEN');
+    expect(activeRep.records[0].description).toBe('Line 1 | Line 2');
+    expect(activeRep.records[0].vin).toBe('VIN11');
+
+    const allRep = analytics.queryServiceAuditReport({ statusFilter: 'all' });
+    expect(allRep.records).toHaveLength(2);
+    expect(allRep.summary.openCount).toBe(1);
+    expect(allRep.summary.resolvedCount).toBe(1);
   });
 });

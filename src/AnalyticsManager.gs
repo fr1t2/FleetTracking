@@ -15,7 +15,7 @@ function parseAnalyticsDate_(val) {
   if (!val) return null;
   if (val instanceof Date) return isNaN(val.getTime()) ? null : val;
   const s = String(val).trim();
-  if (!s || s === 'N/A' || s === '—') return null;
+  if (!s || s === 'N/A' || s === 'â€”') return null;
   const isoMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
   if (isoMatch) {
     return new Date(Date.UTC(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]), 12, 0, 0));
@@ -31,7 +31,7 @@ function parseAnalyticsDate_(val) {
 function evaluatePmItem_(lastDateVal, intervalDays, warnLeadDays, nowMs, tz) {
   const lastDate = parseAnalyticsDate_(lastDateVal);
   if (!lastDate) {
-    return { lastDate: 'N/A', nextDue: '—', daysLeft: null, status: 'Not Logged' };
+    return { lastDate: 'N/A', nextDue: 'â€”', daysLeft: null, status: 'Not Logged' };
   }
   const dueMs = lastDate.getTime() + intervalDays * 86400000;
   const daysLeft = Math.ceil((dueMs - nowMs) / 86400000);
@@ -210,7 +210,7 @@ function getMarketFleetMetrics(options) {
           makeModel: String(r[3] || '').trim(),
           vin: String(r[4] || '').trim(),
           plate: String(r[5] || '').trim(),
-          plateExpDate: plateExpD ? Utilities.formatDate(plateExpD, tz, 'yyyy-MM-dd') : '—',
+          plateExpDate: plateExpD ? Utilities.formatDate(plateExpD, tz, 'yyyy-MM-dd') : 'â€”',
           plateDaysLeft: plateDaysLeft,
           plateExpiringSoon: plateDaysLeft !== null && plateDaysLeft <= 30,
           samsaraActive: String(r[7] || '').trim() !== '',
@@ -220,11 +220,11 @@ function getMarketFleetMetrics(options) {
               .toLowerCase() === 'yes',
           type: String(r[20] || 'Cargo Van').trim(),
           status: status,
-          driver: String(r[13] || '—').trim(),
-          zone: String(r[12] || '—').trim(),
+          driver: String(r[13] || 'â€”').trim(),
+          zone: String(r[12] || 'â€”').trim(),
           powertrain: powertrain,
           ownershipType: ownershipType,
-          contractEndDate: contractEndD ? Utilities.formatDate(contractEndD, tz, 'yyyy-MM-dd') : '—',
+          contractEndDate: contractEndD ? Utilities.formatDate(contractEndD, tz, 'yyyy-MM-dd') : 'â€”',
           contractDaysLeft: contractDaysLeft,
           contractExpiringSoon: contractDaysLeft !== null && contractDaysLeft <= 30,
           odometer: String(r[28] !== undefined && r[28] !== null ? r[28] : '').trim(),
@@ -673,11 +673,11 @@ function getTechProfileMetrics(techName) {
             shift: String(r[2] || '').trim(),
             vehicle: String(r[3] || '').trim(),
             rentalId: String(r[4] || '').trim(),
-            zone: String(r[6] || '—').trim(),
-            goals: String(r[7] || '—').trim(),
+            zone: String(r[6] || 'â€”').trim(),
+            goals: String(r[7] || 'â€”').trim(),
             status: String(r[9] || '').trim(),
-            timeOut: tOut ? Utilities.formatDate(tOut, tz, 'hh:mm a') : String(r[10] || '—'),
-            timeIn: tIn ? Utilities.formatDate(tIn, tz, 'hh:mm a') : String(r[11] || '—'),
+            timeOut: tOut ? Utilities.formatDate(tOut, tz, 'hh:mm a') : String(r[10] || 'â€”'),
+            timeIn: tIn ? Utilities.formatDate(tIn, tz, 'hh:mm a') : String(r[11] || 'â€”'),
             role: String(r[29] || 'Technician').trim(),
             isPrimary: isPrimary,
             partner: isPrimary ? coDriver : primary,
@@ -853,6 +853,143 @@ function getTechProfileMetrics(techName) {
   }
 }
 
+
+/**
+ * Builds a cleaned, normalized service-record audit report across all vehicles.
+ * @param {Object=} options { statusFilter: 'active' | 'all' | 'resolved', includeRetired: false, startDate: '', endDate: '' }
+ */
+function queryServiceAuditReport(options) {
+  try {
+    const opts = options || {};
+    const statusFilter = String(opts.statusFilter || 'all').toLowerCase();
+    const includeRetired = !!opts.includeRetired;
+    const startDateFilter = String(opts.startDate || '').trim();
+    const endDateFilter = String(opts.endDate || '').trim();
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const tz = Session.getScriptTimeZone();
+    const vSheet = ss.getSheetByName('Vehicles');
+    const iSheet = ss.getSheetByName('Incidents_Service');
+    const now = new Date();
+
+    const cleanTxt = (val) =>
+      String(val === undefined || val === null ? '' : val)
+        .replace(/\r?\n+/g, ' | ')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+
+    const fmtIso = (raw) => {
+      const d = parseAnalyticsDate_(raw);
+      return d ? Utilities.formatDate(d, tz, 'yyyy-MM-dd') : '';
+    };
+
+    const vehicleMap = {};
+    if (vSheet && vSheet.getLastRow() > 1) {
+      const vData = vSheet.getDataRange().getValues();
+      for (let i = 1; i < vData.length; i++) {
+        const r = vData[i];
+        const rId = cleanTxt(r[1]);
+        if (!rId) continue;
+        vehicleMap[rId.toLowerCase()] = {
+          cleanName: cleanTxt(r[0]) || rId,
+          rentalId: rId,
+          agency: cleanTxt(r[2]) || '—',
+          makeModel: cleanTxt(r[3]) || '—',
+          vin: cleanTxt(r[4]) || '—',
+          plate: cleanTxt(r[5]) || '—',
+          status: cleanTxt(r[9]) || 'Warehouse (Ready)',
+          powertrain: cleanTxt(r[25]) || 'ICE'
+        };
+      }
+    }
+
+    const records = [];
+    if (iSheet && iSheet.getLastRow() > 1) {
+      const iData = iSheet.getDataRange().getValues();
+      for (let i = 1; i < iData.length; i++) {
+        const r = iData[i];
+        if (!r[0]) continue;
+        while (r.length < 16) r.push('');
+
+        const rentalId = cleanTxt(r[3]);
+        const vInfo = vehicleMap[rentalId.toLowerCase()] || null;
+        if (!includeRetired && vInfo && vInfo.status === 'Decommissioned') continue;
+
+        const dateReported = fmtIso(r[1]);
+        const dateResolved = fmtIso(r[9]);
+        const isResolved = !!dateResolved;
+
+        if (statusFilter === 'active' && isResolved) continue;
+        if (statusFilter === 'resolved' && !isResolved) continue;
+        if (startDateFilter && dateReported && dateReported < startDateFilter) continue;
+        if (endDateFilter && dateReported && dateReported > endDateFilter) continue;
+
+        const repDateObj = parseAnalyticsDate_(r[1]);
+        const resDateObj = isResolved ? parseAnalyticsDate_(r[9]) : now;
+        const daysOpen =
+          repDateObj && resDateObj
+            ? Math.max(0, Math.round((resDateObj.getTime() - repDateObj.getTime()) / 86400000))
+            : 0;
+
+        const severity = cleanTxt(r[13]) || (cleanTxt(r[6]).toUpperCase() === 'YES' ? 'OOS' : 'Minor');
+        const weightNum = parseFloat(r[14]);
+
+        records.push({
+          id: cleanTxt(r[0]),
+          dateReported: dateReported || cleanTxt(r[1]),
+          dateResolved: dateResolved || '',
+          status: isResolved ? 'Resolved' : 'Open',
+          daysOpen: daysOpen,
+          vanName: (vInfo && vInfo.cleanName) || cleanTxt(r[2]) || rentalId,
+          rentalId: rentalId,
+          vin: (vInfo && vInfo.vin) || '—',
+          plate: (vInfo && vInfo.plate) || '—',
+          agency: (vInfo && vInfo.agency) || '—',
+          vehicleStatus: (vInfo && vInfo.status) || 'Unknown',
+          category: cleanTxt(r[4]) || 'General',
+          severity: severity,
+          isOos: severity.toUpperCase() === 'OOS' || cleanTxt(r[6]).toUpperCase() === 'YES',
+          impactWeight: isNaN(weightNum) ? 10 : weightNum,
+          issue: cleanTxt(r[7]) || cleanTxt(r[5]),
+          description: cleanTxt(r[5]),
+          progressNotes: cleanTxt(r[15]),
+          resolution: cleanTxt(r[8]),
+          resolvedBy: cleanTxt(r[10]),
+          loggedBy: cleanTxt(r[11])
+        });
+      }
+    }
+
+    records.sort((a, b) => {
+      if (a.status !== b.status) return a.status === 'Open' ? -1 : 1;
+      if (a.status === 'Open' && a.isOos !== b.isOos) return a.isOos ? -1 : 1;
+      return (b.dateReported || '').localeCompare(a.dateReported || '');
+    });
+
+    const openRecs = records.filter((r) => r.status === 'Open');
+    const resolvedRecs = records.filter((r) => r.status === 'Resolved');
+    const oosRecs = openRecs.filter((r) => r.isOos);
+    const avgDaysOpen =
+      openRecs.length > 0
+        ? Math.round((openRecs.reduce((acc, r) => acc + r.daysOpen, 0) / openRecs.length) * 10) / 10
+        : 0;
+
+    return {
+      summary: {
+        total: records.length,
+        openCount: openRecs.length,
+        resolvedCount: resolvedRecs.length,
+        oosCount: oosRecs.length,
+        minorCount: openRecs.length - oosRecs.length,
+        avgDaysOpen: avgDaysOpen
+      },
+      records: records
+    };
+  } catch (err) {
+    throw new Error('Service audit report failed: ' + err.message);
+  }
+}
+
 /* istanbul ignore next */
 if (typeof module !== 'undefined') {
   module.exports = {
@@ -864,6 +1001,7 @@ if (typeof module !== 'undefined') {
     getMarketFleetMetrics,
     queryFleetReport,
     writeHqSnapshot_,
-    getTechProfileMetrics
+    getTechProfileMetrics,
+    queryServiceAuditReport
   };
 }

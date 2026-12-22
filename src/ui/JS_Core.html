@@ -66,7 +66,7 @@
     const savedName = localStorage.getItem('veo_active_dispatcher') || '';
 
     sel.innerHTML =
-      '<option value="">⚠️ Select Dispatcher...</option>' +
+      '<option value="">âš ï¸ Select Dispatcher...</option>' +
       list
         .map((d) => {
           const safeName = d.name.replace(/"/g, '&quot;');
@@ -107,7 +107,7 @@
     if (activeDispatcher) return true;
     showAppAlert(
       'Please select your name in the "On Desk" dropdown at the top of the screen before performing this action.',
-      '👤 Who is Dispatching?',
+      'ðŸ‘¤ Who is Dispatching?',
       'warning'
     );
     return false;
@@ -170,7 +170,7 @@
         minute: '2-digit',
         hour12: false
       }).formatToParts(now);
-      const hh = parseInt(timeParts.find((p) => p.type === 'hour')?.value || '0', 10);
+      const hh = parseInt(timeParts.find((p) => p.type === 'hour')?.value || '0', 10) % 24;
       const mm = parseInt(timeParts.find((p) => p.type === 'minute')?.value || '0', 10);
       nowMins = hh * 60 + mm;
     } catch (e) {
@@ -179,8 +179,15 @@
     }
 
     const toMins = (hhmm) => {
-      const parts = String(hhmm || '00:00').split(':');
-      return (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
+      const clean = String(hhmm || '00:00').trim();
+      const m = clean.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
+      if (!m) return 0;
+      let h = parseInt(m[1], 10);
+      const min = parseInt(m[2], 10);
+      const mer = m[3] ? m[3].toUpperCase() : '';
+      if (mer === 'PM' && h < 12) h += 12;
+      if (mer === 'AM' && h === 12) h = 0;
+      return (h % 24) * 60 + min;
     };
 
     let activeShift = shifts[0] ? shifts[0].name : 'First Shift';
@@ -202,6 +209,17 @@
       }
     }
 
+    if (smallestElapsed === Infinity && shifts.length > 0) {
+      let fallbackElapsed = Infinity;
+      for (let i = 0; i < shifts.length; i++) {
+        let elapsed = (nowMins - toMins(shifts[i].start) + 1440) % 1440;
+        if (elapsed < fallbackElapsed) {
+          fallbackElapsed = elapsed;
+          activeShift = shifts[i].name;
+        }
+      }
+    }
+
     return { dateText, activeShift, timezone: tz };
   }
 
@@ -213,7 +231,7 @@
     if (dateEl) dateEl.innerText = info.dateText;
     if (shiftEl) shiftEl.innerText = info.activeShift;
     if (brandEl && globalState?.config?.marketName) {
-      brandEl.title = `${globalState.config.marketName} (${globalState.config.marketId || ''}) — ${info.timezone}`;
+      brandEl.title = `${globalState.config.marketName} (${globalState.config.marketId || ''}) â€” ${info.timezone}`;
     }
   }
 
@@ -255,11 +273,11 @@
     if (mode === 'prompt') setTimeout(() => inputEl.focus(), 50);
   }
 
-  function showAppAlert(message, title = '⚠️ Notice', type = 'error') {
+  function showAppAlert(message, title = 'âš ï¸ Notice', type = 'error') {
     showAppDialog({ title, message: personalizeMessage(message), mode: 'alert', type, okText: 'OK' });
   }
 
-  function showAppConfirm(message, onConfirm, title = '⚠️ Confirm Action', okText = 'Confirm', isDanger = false) {
+  function showAppConfirm(message, onConfirm, title = 'âš ï¸ Confirm Action', okText = 'Confirm', isDanger = false) {
     showAppDialog({
       title,
       message: personalizeMessage(message),
@@ -270,7 +288,7 @@
     });
   }
 
-  function showAppPrompt(message, onSubmit, title = '📝 Enter Notes', placeholder = 'Optional notes...') {
+  function showAppPrompt(message, onSubmit, title = 'ðŸ“ Enter Notes', placeholder = 'Optional notes...') {
     showAppDialog({ title, message, mode: 'prompt', type: 'info', okText: 'Save', placeholder, onConfirm: onSubmit });
   }
 
@@ -292,9 +310,9 @@
   // --- 3-WAY THEME ENGINE (LIGHT -> DARK -> 90s NEON UFO) ---
   const THEME_ORDER = ['light', 'dark', 'neon'];
   const THEME_META = {
-    light: { icon: '🌙', title: 'Theme: Light (Click for Dark)' },
-    dark: { icon: '🛸', title: 'Theme: Dark (Click for 90s Neon UFO)' },
-    neon: { icon: '☀️', title: 'Theme: 90s Neon UFO (Click for Light)' }
+    light: { icon: 'ðŸŒ™', title: 'Theme: Light (Click for Dark)' },
+    dark: { icon: 'ðŸ›¸', title: 'Theme: Dark (Click for 90s Neon UFO)' },
+    neon: { icon: 'â˜€ï¸', title: 'Theme: 90s Neon UFO (Click for Light)' }
   };
 
   function applyTheme(theme) {
@@ -420,6 +438,14 @@
     if (!isHubModal) {
       dlg.addEventListener('input', () => (dlg.dataset.dirty = 'true'));
       dlg.addEventListener('change', () => (dlg.dataset.dirty = 'true'));
+    } else if (dlg.id === 'van-modal') {
+      const markDispatchDirty = (e) => {
+        if (e.target && e.target.closest && e.target.closest('#dispatch-view')) {
+          dlg.dataset.dirty = 'true';
+        }
+      };
+      dlg.addEventListener('input', markDispatchDirty);
+      dlg.addEventListener('change', markDispatchDirty);
     }
 
     dlg.addEventListener('close', () => {
@@ -433,7 +459,7 @@
           dlg.close();
           return;
         }
-        if (!isHubModal && dlg.dataset.dirty === 'true') {
+        if ((!isHubModal || dlg.id === 'van-modal') && dlg.dataset.dirty === 'true') {
           pendingCloseDialog = dlg;
           document.getElementById('unsaved-modal').showModal();
         } else {

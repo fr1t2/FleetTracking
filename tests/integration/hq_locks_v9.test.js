@@ -3,7 +3,7 @@ const { loadAllGasGlobals } = require('../helpers/loadGas');
 
 const { schema, webApp, fleet } = loadAllGasGlobals();
 
-describe('Schema v9 — HQ_Locked_Fields Governance Enforcement', () => {
+describe('Schema v9 â€” HQ_Locked_Fields Governance Enforcement', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
@@ -22,7 +22,7 @@ describe('Schema v9 — HQ_Locked_Fields Governance Enforcement', () => {
     });
 
     schema.ensureSchemaUpToDate_();
-    expect(propsStore.SCHEMA_VERSION).toBe('11');
+    expect(propsStore.SCHEMA_VERSION).toBe('12');
 
     const lockRow = sheets._Config.data.find((r) => r[0] === 'HQ_Locked_Fields');
     expect(lockRow).toBeDefined();

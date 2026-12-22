@@ -3,7 +3,7 @@
   <div class="sh-shell">
     <div class="modal-head">
       <div>
-        <span id="sh-title">📊 Reports &amp; Exports</span>
+        <span id="sh-title">ðŸ“Š Reports &amp; Exports</span>
         <span
           id="sh-subtitle"
           style="font-size: 12px; font-weight: 600; color: var(--text-muted); margin-left: 10px"
@@ -17,7 +17,7 @@
           style="padding: 6px 12px; font-size: 12px"
           onclick="exportShiftHistoryCSV()"
         >
-          📥 CSV
+          ðŸ“¥ CSV
         </button>
         <button
           type="button"
@@ -26,7 +26,7 @@
           style="padding: 6px 12px; font-size: 12px"
           onclick="exportShiftHistoryPDF()"
         >
-          🖨️ PDF
+          ðŸ–¨ï¸ PDF
         </button>
         <div class="modal-head-right">
           <button type="button" class="help-btn" onclick="openHelpModal('shift-history')" title="Help">?</button>
@@ -50,28 +50,34 @@
           onclick="setShiftHistoryMode('export')"
           title="Export Active Dispatch For Oppenheimer"
         >
-          📋 Active Dispatch
+          ðŸ“‹ Active Dispatch
         </button>
         <button type="button" id="sh-tab-day" class="sh-mode-btn active" onclick="setShiftHistoryMode('day')">
-          📅 Day / Shift
+          ðŸ“… Day / Shift
         </button>
         <button type="button" id="sh-tab-driver" class="sh-mode-btn" onclick="setShiftHistoryMode('driver')">
-          👤 Driver History
+          ðŸ‘¤ Driver History
         </button>
         <button type="button" id="sh-tab-utilization" class="sh-mode-btn" onclick="setShiftHistoryMode('utilization')">
-          📈 Utilization
+          ðŸ“ˆ Utilization
         </button>
         <button type="button" id="sh-tab-downtime" class="sh-mode-btn" onclick="setShiftHistoryMode('downtime')">
-          🔧 Downtime &amp; MTTR
+          ðŸ”§ Downtime &amp; MTTR
         </button>
         <button type="button" id="sh-tab-pm" class="sh-mode-btn" onclick="setShiftHistoryMode('pm')">
-          🗓️ PM &amp; Cleaning
+          ðŸ—“ï¸ PM &amp; Cleaning
         </button>
         <button type="button" id="sh-tab-assets" class="sh-mode-btn" onclick="setShiftHistoryMode('assets')">
-          📋 Assets &amp; Leases
+          ðŸ“‹ Assets &amp; Leases
+        </button>
+        <button type="button" id="sh-tab-active_service" class="sh-mode-btn" onclick="setShiftHistoryMode('active_service')">
+          🔧 Active Service
+        </button>
+        <button type="button" id="sh-tab-all_service" class="sh-mode-btn" onclick="setShiftHistoryMode('all_service')">
+          📋 Service Audit
         </button>
         <button type="button" id="sh-tab-audit" class="sh-mode-btn" onclick="setShiftHistoryMode('audit')">
-          📜 Audit Log
+          ðŸ“œ Audit Log
         </button>
       </div>
 
@@ -83,7 +89,7 @@
           onclick="copyDispatchExport('csv')"
           title="Export Active Dispatch For Oppenheimer"
         >
-          📄 Copy CSV
+          ðŸ“„ Copy CSV
         </button>
         <button
           type="button"
@@ -92,7 +98,16 @@
           onclick="copyDispatchExport('json')"
           title="Export Active Dispatch For Oppenheimer"
         >
-          🧩 Copy JSON
+          ðŸ§© Copy JSON
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline"
+          style="padding: 6px 12px; font-size: 12px"
+          onclick="downloadActiveDispatchCSV()"
+          title="Download Oppenheimer CSV File"
+        >
+          ⬇️ Download CSV
         </button>
       </div>
 
@@ -120,19 +135,19 @@
           type="text"
           id="al-search"
           class="form-control"
-          placeholder="🔍 Search driver, van, field..."
+          placeholder="ðŸ” Search driver, van, field..."
           style="min-width: 190px"
           onkeyup="onAuditSearchKeyup()"
         />
         <select id="al-entity" class="form-control" onchange="fetchAuditLogData()">
           <option value="All">All Entities</option>
-          <option value="Tech Profile">👤 Tech Profile</option>
-          <option value="Vehicle">🚐 Vehicle</option>
-          <option value="Deployment">🚀 Deployment</option>
-          <option value="Incident">🔧 Incident</option>
-          <option value="Accident">🚨 Accident</option>
-          <option value="Settings">⚙️ Settings</option>
-          <option value="System">🧬 System</option>
+          <option value="Tech Profile">ðŸ‘¤ Tech Profile</option>
+          <option value="Vehicle">ðŸš Vehicle</option>
+          <option value="Deployment">ðŸš€ Deployment</option>
+          <option value="Incident">ðŸ”§ Incident</option>
+          <option value="Accident">ðŸš¨ Accident</option>
+          <option value="Settings">âš™ï¸ Settings</option>
+          <option value="System">ðŸ§¬ System</option>
         </select>
         <select id="al-days" class="form-control" onchange="fetchAuditLogData()">
           <option value="7">Last 7 Days</option>
@@ -145,6 +160,45 @@
           class="btn btn-outline"
           style="padding: 6px 10px; font-size: 12px"
           onclick="fetchAuditLogData()"
+        >
+          ðŸ”„
+        </button>
+      
+        <button
+          type="button"
+          class="btn btn-primary"
+          style="padding: 6px 10px; font-size: 12px"
+          onclick="openRecoverShiftModal()"
+          title="Recover a permanently deleted shift from Audit Log JSON"
+        >
+          ♻️ Recover Shift
+        </button>
+      </div>
+
+      <div id="sh-service-controls" class="sh-filters" style="display: none">
+        <select id="svc-status-filter" class="form-control" onchange="fetchServiceAuditData()">
+          <option value="all">All Records (Open + Resolved)</option>
+          <option value="active">Open / Active Only</option>
+          <option value="resolved">Resolved Only</option>
+        </select>
+        <label
+          style="
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--text-muted);
+            cursor: pointer;
+          "
+        >
+          <input type="checkbox" id="svc-include-retired" onchange="fetchServiceAuditData()" /> Include Retired
+        </label>
+        <button
+          type="button"
+          class="btn btn-outline"
+          style="padding: 6px 10px; font-size: 12px"
+          onclick="fetchServiceAuditData()"
         >
           🔄
         </button>
@@ -162,7 +216,7 @@
         <input type="date" id="fr-end" class="form-control" style="display: none" onchange="fetchFleetReportData()" />
         <select id="fr-util-mode" class="form-control" onchange="fetchFleetReportData()" title="Utilization Formula">
           <option value="">Util: Market Default</option>
-          <option value="daily">Daily (≥1 Shift/Day)</option>
+          <option value="daily">Daily (â‰¥1 Shift/Day)</option>
           <option value="shift_slots">Shift Capacity</option>
           <option value="hours">Run-Time Hours</option>
         </select>
@@ -243,7 +297,7 @@
 <!-- ENTERPRISE SETTINGS MODAL -->
 <dialog id="settings-modal" style="max-width: 760px; z-index: 1035">
   <div class="modal-head">
-    <span>⚙️ Enterprise Settings</span>
+    <span>âš™ï¸ Enterprise Settings</span>
     <div class="modal-head-right">
       <button type="button" class="help-btn" onclick="openHelpModal('settings')" title="Settings Help">?</button>
       <button
@@ -258,16 +312,16 @@
 
   <div class="modal-tabs">
     <button type="button" class="tab-btn active" id="set-tab-btn-general" onclick="switchSettingsTab('general')">
-      🏢 Market &amp; Shifts
+      ðŸ¢ Market &amp; Shifts
     </button>
     <button type="button" class="tab-btn" id="set-tab-btn-notify" onclick="switchSettingsTab('notify')">
-      📧 Health &amp; Alerts
+      ðŸ“§ Health &amp; Alerts
     </button>
     <button type="button" class="tab-btn" id="set-tab-btn-schedules" onclick="switchSettingsTab('schedules')">
-      🗓️ PM &amp; Schedules
+      ðŸ—“ï¸ PM &amp; Schedules
     </button>
     <button type="button" class="tab-btn" id="set-tab-btn-lists" onclick="switchSettingsTab('lists')">
-      📋 Dropdown Lists
+      ðŸ“‹ Dropdown Lists
     </button>
   </div>
 
@@ -310,7 +364,7 @@
       <div class="settings-section" style="margin-bottom: 0">
         <div class="settings-section-title">Active Shifts, Windows, Headcount &amp; Shift Time Presets</div>
         <p style="margin: 0 0 10px 0; font-size: 11.5px; color: var(--text-muted)">
-          Uncheck a shift if this market only operates 1 or 2 shifts (e.g., 6am–2pm &amp; 2pm–10pm). Enter
+          Uncheck a shift if this market only operates 1 or 2 shifts (e.g., 6amâ€“2pm &amp; 2pmâ€“10pm). Enter
           comma-separated shift time presets using either 24h (<code>06:00-14:00</code>) or 12h (<code
             >6am-2pm, 6:30am-2:30pm</code
           >).
@@ -326,7 +380,7 @@
           "
         >
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px">
-            <strong style="font-size: 12px">🌅 Shift 1</strong>
+            <strong style="font-size: 12px">ðŸŒ… Shift 1</strong>
             <label style="font-size: 11.5px; font-weight: 700; cursor: pointer"
               ><input type="checkbox" id="cfg-s1-enabled" checked /> Active in this Market</label
             >
@@ -371,7 +425,7 @@
           "
         >
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px">
-            <strong style="font-size: 12px">☀️ Shift 2</strong>
+            <strong style="font-size: 12px">â˜€ï¸ Shift 2</strong>
             <label style="font-size: 11.5px; font-weight: 700; cursor: pointer"
               ><input type="checkbox" id="cfg-s2-enabled" checked /> Active in this Market</label
             >
@@ -410,7 +464,7 @@
           style="border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; background: var(--bg-panel)"
         >
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px">
-            <strong style="font-size: 12px">🌙 Shift 3</strong>
+            <strong style="font-size: 12px">ðŸŒ™ Shift 3</strong>
             <label style="font-size: 11.5px; font-weight: 700; cursor: pointer"
               ><input type="checkbox" id="cfg-s3-enabled" checked /> Active in this Market</label
             >
@@ -447,9 +501,9 @@
       </div>
 
       <div class="settings-section" style="margin-top: 12px; margin-bottom: 0">
-        <div class="settings-section-title">📈 Fleet Utilization Calculation &amp; Market Baseline</div>
+        <div class="settings-section-title">ðŸ“ˆ Fleet Utilization Calculation &amp; Market Baseline</div>
         <p style="margin: 0 0 10px 0; font-size: 11.5px; color: var(--text-muted)">
-          Choose how this market scores utilization (e.g., <strong>Daily</strong> for 1–2 shift markets or
+          Choose how this market scores utilization (e.g., <strong>Daily</strong> for 1â€“2 shift markets or
           <strong>Shift Capacity</strong> for 24/7 markets). Set a <strong>Market Baseline Date</strong> after a
           fleet/schedule change so prior downtime does not drag down reports.
         </p>
@@ -457,7 +511,7 @@
           <div class="form-group">
             <label style="font-size: 11px; font-weight: 700">Default Formula</label>
             <select id="cfg-util-mode" class="form-control">
-              <option value="daily">Daily (≥1 Shift/Day = 100%)</option>
+              <option value="daily">Daily (â‰¥1 Shift/Day = 100%)</option>
               <option value="shift_slots">Shift Capacity (Shifts / Target)</option>
               <option value="hours">Run-Time Hours (Hours / Target)</option>
             </select>
@@ -493,11 +547,11 @@
             ><input type="number" id="cfg-health-weight" class="form-control" min="0" max="100" />
           </div>
           <div class="form-group">
-            <label style="font-size: 11px; font-weight: 700">Green Threshold (≥ %)</label
+            <label style="font-size: 11px; font-weight: 700">Green Threshold (â‰¥ %)</label
             ><input type="number" id="cfg-health-green" class="form-control" min="0" max="100" />
           </div>
           <div class="form-group">
-            <label style="font-size: 11px; font-weight: 700">Yellow Threshold (≥ %)</label
+            <label style="font-size: 11px; font-weight: 700">Yellow Threshold (â‰¥ %)</label
             ><input type="number" id="cfg-health-yellow" class="form-control" min="0" max="100" />
           </div>
         </div>
@@ -556,7 +610,7 @@
           </div>
         </div>
         <div class="form-group" style="max-width: 220px; margin-bottom: 0">
-          <label style="font-size: 11px; font-weight: 700">Daily Digest Hour (0–23)</label>
+          <label style="font-size: 11px; font-weight: 700">Daily Digest Hour (0â€“23)</label>
           <input type="number" id="cfg-n-digest-hr" class="form-control" min="0" max="23" style="margin-bottom: 0" />
         </div>
       </div>
@@ -567,11 +621,11 @@
         <div class="settings-section-title">Preventive Maintenance Intervals</div>
         <div class="form-grid-3">
           <div class="form-group">
-            <label style="font-size: 11px; font-weight: 700">Oil Change — ICE (Days)</label
+            <label style="font-size: 11px; font-weight: 700">Oil Change â€” ICE (Days)</label
             ><input type="number" id="cfg-pm-oil-days" class="form-control" min="1" />
           </div>
           <div class="form-group">
-            <label style="font-size: 11px; font-weight: 700">Oil Change — ICE (Miles)</label
+            <label style="font-size: 11px; font-weight: 700">Oil Change â€” ICE (Miles)</label
             ><input type="number" id="cfg-pm-oil-miles" class="form-control" min="500" />
           </div>
           <div class="form-group">
@@ -581,11 +635,11 @@
         </div>
         <div class="form-grid-3" style="margin-bottom: 0">
           <div class="form-group">
-            <label style="font-size: 11px; font-weight: 700">Tire Rotation — ICE (Days)</label
+            <label style="font-size: 11px; font-weight: 700">Tire Rotation â€” ICE (Days)</label
             ><input type="number" id="cfg-pm-rot-ice" class="form-control" min="1" />
           </div>
           <div class="form-group">
-            <label style="font-size: 11px; font-weight: 700">Tire Rotation — EV (Days)</label
+            <label style="font-size: 11px; font-weight: 700">Tire Rotation â€” EV (Days)</label
             ><input type="number" id="cfg-pm-rot-ev" class="form-control" min="1" />
           </div>
           <div class="form-group">
@@ -613,13 +667,13 @@
             style="padding: 4px 10px; font-size: 11px"
             onclick="runScheduledAlertsNow()"
           >
-            📨 Send / Test Enabled Now
+            ðŸ“¨ Send / Test Enabled Now
           </button>
         </div>
 
         <div class="form-grid-3">
           <div class="form-group">
-            <label style="font-size: 11px; font-weight: 700">🔧 PM Due / Overdue</label
+            <label style="font-size: 11px; font-weight: 700">ðŸ”§ PM Due / Overdue</label
             ><select id="cfg-sc-pm-cad" class="form-control">
               <option>Off</option>
               <option>Daily</option>
@@ -645,7 +699,7 @@
         </div>
         <div class="form-grid-3">
           <div class="form-group">
-            <label style="font-size: 11px; font-weight: 700">🧼 Cleaning Schedule</label
+            <label style="font-size: 11px; font-weight: 700">ðŸ§¼ Cleaning Schedule</label
             ><select id="cfg-sc-cln-cad" class="form-control">
               <option>Off</option>
               <option>Daily</option>
@@ -671,7 +725,7 @@
         </div>
         <div class="form-grid-3">
           <div class="form-group">
-            <label style="font-size: 11px; font-weight: 700">⏰ Expiring Plates/Leases</label
+            <label style="font-size: 11px; font-weight: 700">â° Expiring Plates/Leases</label
             ><select id="cfg-sc-exp-cad" class="form-control">
               <option>Off</option>
               <option>Daily</option>
@@ -697,7 +751,7 @@
         </div>
         <div class="form-grid-3" style="margin-bottom: 0">
           <div class="form-group">
-            <label style="font-size: 11px; font-weight: 700">💸 Idle Rentals &amp; Repeat</label
+            <label style="font-size: 11px; font-weight: 700">ðŸ’¸ Idle Rentals &amp; Repeat</label
             ><select id="cfg-sc-idl-cad" class="form-control">
               <option>Off</option>
               <option>Daily</option>
@@ -740,7 +794,7 @@
       <div class="form-grid-2">
         <div class="form-group">
           <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px"
-            >👤 Dispatchers (Name | Title)</label
+            >ðŸ‘¤ Dispatchers (Name | Title)</label
           >
           <textarea
             id="cfg-list-dispatchers"
@@ -750,7 +804,7 @@
           ></textarea>
         </div>
         <div class="form-group">
-          <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px">📍 Zones</label>
+          <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px">ðŸ“ Zones</label>
           <textarea
             id="cfg-list-zones"
             class="form-control"
@@ -760,7 +814,7 @@
         </div>
         <div class="form-group">
           <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px"
-            >🎯 Shift Focus Options</label
+            >ðŸŽ¯ Shift Focus Options</label
           >
           <textarea
             id="cfg-list-focus"
@@ -771,7 +825,7 @@
         </div>
         <div class="form-group">
           <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px"
-            >🔧 Service Issue Categories</label
+            >ðŸ”§ Service Issue Categories</label
           >
           <textarea
             id="cfg-list-issues"
@@ -782,7 +836,7 @@
         </div>
         <div class="form-group">
           <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px"
-            >🏢 Rental Agencies / Owners</label
+            >ðŸ¢ Rental Agencies / Owners</label
           >
           <textarea
             id="cfg-list-agencies"
@@ -793,7 +847,7 @@
         </div>
         <div class="form-group">
           <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px"
-            >🚐 Vehicle Types</label
+            >ðŸš Vehicle Types</label
           >
           <textarea
             id="cfg-list-vtypes"
@@ -804,7 +858,7 @@
         </div>
         <div class="form-group">
           <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px"
-            >🪪 Dispatch Roles</label
+            >ðŸªª Dispatch Roles</label
           >
           <textarea
             id="cfg-list-roles"
@@ -815,7 +869,7 @@
         </div>
         <div class="form-group">
           <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px"
-            >🏷️ Roster Roles (Tech + Support Group)</label
+            >ðŸ·ï¸ Roster Roles (Tech + Support Group)</label
           >
           <textarea
             id="cfg-list-roster-roles"
@@ -831,14 +885,14 @@
 
   <div class="dlg-footer">
     <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
-    <button class="btn btn-primary" type="button" onclick="submitEnterpriseSettings()">💾 Save Settings</button>
+    <button class="btn btn-primary" type="button" onclick="submitEnterpriseSettings()">ðŸ’¾ Save Settings</button>
   </div>
 </dialog>
 
 <!-- CONTEXTUAL HELP & FULL IN-APP HELP CENTER -->
 <dialog id="help-modal" style="max-width: 920px; z-index: 2050">
   <div class="modal-head">
-    <span id="help-title">📘 VEO Dispatch — Help Center</span>
+    <span id="help-title">ðŸ“˜ VEO Dispatch â€” Help Center</span>
     <div class="modal-head-right">
       <a
         id="help-portal-link"
@@ -847,7 +901,7 @@
         rel="noopener noreferrer"
         class="btn btn-outline"
         style="padding: 5px 10px; font-size: 11.5px; text-decoration: none"
-        >📖 Full Docs Portal ↗</a
+        >ðŸ“– Full Docs Portal â†—</a
       >
       <button
         type="button"
@@ -864,7 +918,7 @@
       type="text"
       id="help-search"
       class="form-control"
-      placeholder="🔍 Search all guides, reports, settings, badges, or errors..."
+      placeholder="ðŸ” Search all guides, reports, settings, badges, or errors..."
       onkeyup="renderHelpCenter()"
     />
     <span
@@ -886,7 +940,7 @@
       style="display: none; margin-right: auto"
       onclick="openHelpModal('dashboard')"
     >
-      📘 Browse Full Help Center
+      ðŸ“˜ Browse Full Help Center
     </button>
     <button class="btn btn-primary" type="button" onclick="closeCurrentModal()">Got It</button>
   </div>
@@ -894,7 +948,7 @@
 
 <!-- UNSAVED CHANGES WARNING MODAL -->
 <dialog id="unsaved-modal" style="max-width: 350px; z-index: 1002">
-  <div class="modal-head" style="color: var(--danger)">⚠️ Unsaved Changes</div>
+  <div class="modal-head" style="color: var(--danger)">âš ï¸ Unsaved Changes</div>
   <div style="padding: 24px">
     <p style="margin-top: 0; font-size: 14px; font-weight: 500">
       You have entered information in this form. Are you sure you want to close it and discard your changes?
@@ -931,6 +985,43 @@
     <div class="dlg-footer" style="padding: 18px 0 0 0; background: transparent; border-top: none">
       <button id="ad-cancel-btn" class="btn btn-outline" type="button" onclick="closeAppDialog()">Cancel</button>
       <button id="ad-ok-btn" class="btn btn-primary" type="button" onclick="confirmAppDialog()">OK</button>
+    </div>
+  </div>
+</dialog>
+
+
+<!-- RECOVER DELETED SHIFT MODAL -->
+<dialog id="recover-shift-modal" style="max-width: 580px; z-index: 1038">
+  <div class="modal-head">
+    <span>♻️ Recover Deleted Shift</span>
+    <button
+      type="button"
+      onclick="closeCurrentModal()"
+      style="border: none; background: none; font-size: 24px; color: var(--text-muted); cursor: pointer"
+    >
+      &times;
+    </button>
+  </div>
+  <div style="padding: 20px 24px">
+    <p style="margin-top: 0; font-size: 13px; color: var(--text-muted)">
+      Paste the <code>RECOVERY_JSON:{...}</code> snippet or full Audit Log message from a deleted shift to restore it
+      into <code>Deployments</code> (and re-dispatch the van if it is currently Warehouse Ready).
+    </p>
+    <div class="form-group">
+      <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px"
+        >Deleted Shift Recovery Data (JSON or Audit Log Details) *</label
+      >
+      <textarea
+        id="rec-shift-json"
+        class="form-control"
+        rows="7"
+        placeholder='Paste {"id":"DEP-...", "rentalId":"...", ...} or full RECOVERY_JSON:{...} log text'
+        style="font-family: monospace; font-size: 12px"
+      ></textarea>
+    </div>
+    <div class="dlg-footer" style="padding: 12px 0 0 0; background: transparent; border-top: none">
+      <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+      <button class="btn btn-primary" type="button" onclick="submitRecoverShift()">♻️ Recover Shift</button>
     </div>
   </div>
 </dialog>
