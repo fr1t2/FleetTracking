@@ -753,12 +753,110 @@
       showAppAlert('Please paste the RECOVERY_JSON or Audit Log details first.');
       return;
     }
+
+    let jsonStr = raw;
+    const markerIdx = raw.indexOf('RECOVERY_JSON:');
+    if (markerIdx > -1) {
+      jsonStr = raw.slice(markerIdx + 'RECOVERY_JSON:'.length).trim();
+    } else {
+      const firstBrace = raw.indexOf('{');
+      const lastBrace = raw.lastIndexOf('}');
+      if (firstBrace > -1 && lastBrace > firstBrace) {
+        jsonStr = raw.slice(firstBrace, lastBrace + 1);
+      }
+    }
+
+    let parsed;
+    try {
+      parsed = JSON.parse(jsonStr);
+    } catch (e) {
+      showAppAlert('Invalid recovery JSON format. Paste the full Audit Log details or JSON object.');
+      return;
+    }
+
+    if (!parsed || !parsed.rentalId || !parsed.tech) {
+      showAppAlert('Recovery data is missing required rentalId or tech fields.');
+      return;
+    }
+
+    // Close Recover modal immediately & apply optimistic local state update
+    closeCurrentModal();
+
+    const targetStatus = parsed.status || 'Dispatched';
+    const tempId = parsed.id || 'temp-' + Date.now();
+    const formatLocalTime = (val) => {
+      if (!val) return '';
+      const d = new Date(val);
+      if (isNaN(d.getTime())) return String(val);
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    };
+
+    if (globalState) {
+      if (!Array.isArray(globalState.deployments)) globalState.deployments = [];
+      globalState.deployments.unshift({
+        id: tempId,
+        date: parsed.date || new Date().toISOString().slice(0, 10),
+        shift: parsed.shift || 'First Shift',
+        vehicle: parsed.vehicle || parsed.rentalId,
+        rentalId: parsed.rentalId,
+        tech: parsed.tech,
+        zone: parsed.zone || '',
+        targetZone: parsed.targetZone || '',
+        goals: parsed.goals || '',
+        battery: parsed.batteryOut !== undefined && parsed.batteryOut !== '' ? String(parsed.batteryOut) : '0',
+        status: targetStatus,
+        departureTime: formatLocalTime(parsed.timeOut) || '—',
+        returnTime: formatLocalTime(parsed.timeIn),
+        coDriver: parsed.coDriver || '',
+        isTraining: String(parsed.isTraining || '').toLowerCase() === 'yes',
+        eKey: parsed.eKey || 'No',
+        dispatchNotes: parsed.dispatchNotes || '',
+        customStart: parsed.customStart || '',
+        customEnd: parsed.customEnd || '',
+        role: parsed.role || 'Technician',
+        dispatchedBy: parsed.dispatchedBy || getActiveDispatcherLabel(),
+        changeLog: parsed.changeLog || '',
+        endShiftChecklist: parsed.endShiftChecklist || '',
+        targets: {
+          dm: parsed.tgtDM || '',
+          er: parsed.tgtER || '',
+          ib: parsed.tgtIB || '',
+          id: parsed.tgtID || '',
+          lb: parsed.tgtLB || '',
+          of: parsed.tgtOF || '',
+          rt: parsed.tgtRT || '',
+          tk: parsed.tgtTK || ''
+        }
+      });
+
+      if (targetStatus === 'Dispatched' && Array.isArray(globalState.vehicles)) {
+        const v = globalState.vehicles.find(
+          (x) =>
+            String(x.rentalId || '')
+              .trim()
+              .toLowerCase() === String(parsed.rentalId).trim().toLowerCase()
+        );
+        if (v && v.status === 'Warehouse (Ready)') {
+          v.status = 'Dispatched';
+          v.driver = parsed.coDriver ? `${parsed.tech} & ${parsed.coDriver}` : parsed.tech;
+          v.zone = parsed.zone || '';
+          v.targetZone = parsed.targetZone || '';
+        }
+      }
+    }
+
+    [parsed.tech, parsed.coDriver].filter(Boolean).forEach((name) => {
+      const idx = stagedTechs.indexOf(name);
+      if (idx > -1) stagedTechs.splice(idx, 1);
+    });
+    if (typeof renderGrid === 'function') renderGrid();
+    if (isCommandCenter && typeof renderBullpen === 'function') renderBullpen();
+
     setWorking(true, 'Recovering shift...');
     google.script.run
       .withSuccessHandler((res) => {
-        closeCurrentModal();
         loadData();
-        fetchAuditLogData();
+        if (shiftHistoryMode === 'audit') fetchAuditLogData();
         showAppAlert(
           `Shift ${res && res.deploymentId ? res.deploymentId : ''} recovered into Deployments.${res && res.vehicleRestored ? ' Vehicle status restored to Dispatched.' : ' (Vehicle was not Warehouse Ready, so only the deployment log row was restored.)'}`,
           '♻️ Shift Recovered',
@@ -768,6 +866,7 @@
       .withFailureHandler((err) => {
         setWorking(false);
         showAppAlert('Recovery failed: ' + err.message);
+        loadData();
       })
       .recoverDeletedShift({
         recoveryPayload: raw,
