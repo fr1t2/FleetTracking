@@ -6,7 +6,7 @@
 </div>
 
 <div id="dispatcher-warn-banner">
-  âš ï¸ No Active Dispatcher selected â€” please choose your name in the top bar before making changes.
+  ⚠️ No Active Dispatcher selected — please choose your name in the top bar before making changes.
 </div>
 
 <div class="topbar">
@@ -19,7 +19,7 @@
     </div>
     <div class="topbar-shift-meta" id="topbar-shift-meta" title="Market Date &amp; Current Shift">
       <span id="live-date-display">--</span>
-      <span>â€¢</span>
+      <span>•</span>
       <span id="live-shift-display" class="topbar-shift-pill">--</span>
     </div>
     <div style="display: flex; gap: 8px; align-items: center">
@@ -29,7 +29,7 @@
         onclick="openShiftReportModal()"
         title="Reports &amp; Dispatch Exports"
       >
-        ðŸ“Š Reports
+        📊 Reports
       </button>
       <button
         class="btn btn-outline"
@@ -37,7 +37,7 @@
         onclick="openShiftReportModal('', 'audit')"
         title="System Audit &amp; Change Log"
       >
-        ðŸ“œ Log
+        📜 Log
       </button>
       <button
         class="theme-btn"
@@ -45,9 +45,9 @@
         title="Enterprise Settings &amp; Config"
         style="font-size: 14px"
       >
-        âš™ï¸
+        ⚙️
       </button>
-      <button class="theme-btn" onclick="toggleTheme()" id="theme-toggle">ðŸŒ™</button>
+      <button class="theme-btn" onclick="toggleTheme()" id="theme-toggle">🌙</button>
     </div>
   </div>
 
@@ -57,16 +57,16 @@
       class="dispatcher-wrap dispatcher-missing"
       title="Select who is currently dispatching on this computer"
     >
-      <span style="font-size: 11px; font-weight: 800; color: var(--text-muted); white-space: nowrap">ðŸ‘¤ On Desk:</span>
+      <span style="font-size: 11px; font-weight: 800; color: var(--text-muted); white-space: nowrap">👤 On Desk:</span>
       <select id="active-dispatcher-select" class="dispatcher-select" onchange="onDispatcherChange(this.value)">
-        <option value="">âš ï¸ Select Dispatcher...</option>
+        <option value="">⚠️ Select Dispatcher...</option>
       </select>
     </div>
 
     <div class="topbar-actions">
-      <button class="btn btn-outline" onclick="toggleRosterView()" id="rv-toggle-btn">ðŸ‘¥ Roster</button>
+      <button class="btn btn-outline" onclick="toggleRosterView()" id="rv-toggle-btn">👥 Roster</button>
       <button class="btn btn-outline" onclick="toggleFleetView()" id="fv-toggle-btn">ðŸš Fleet</button>
-      <button class="btn btn-primary" onclick="toggleCommandCenter()" id="cc-toggle-btn">ðŸš€ Staging</button>
+      <button class="btn btn-primary" onclick="toggleCommandCenter()" id="cc-toggle-btn">🚀 Staging</button>
     </div>
   </div>
 </div>
@@ -79,10 +79,16 @@
       id="global-search"
       class="form-control"
       placeholder="🔍 Search vans, IDs, drivers, zones, focus, roles..."
-      oninput="renderGrid(); renderCommandCenter();"
+      oninput="
+        renderGrid();
+        renderCommandCenter();
+      "
     />
     <div class="sort-toggle-group">
-      <label for="van-sort-mode" style="font-size: 11.5px; font-weight: 700; color: var(--text-muted); white-space: nowrap">
+      <label
+        for="van-sort-mode"
+        style="font-size: 11.5px; font-weight: 700; color: var(--text-muted); white-space: nowrap"
+      >
         Sort:
       </label>
       <select
@@ -103,19 +109,19 @@
   <!-- Mobile View Switcher -->
   <div class="cc-mobile-tabs">
     <button type="button" class="cc-mobile-tab active" id="cc-tab-split" onclick="setCommandCenterMobileTab('split')">
-      â†•ï¸ Split
+      ↕️ Split
     </button>
     <button type="button" class="cc-mobile-tab" id="cc-tab-fleet" onclick="setCommandCenterMobileTab('fleet')">
       ðŸš Fleet
     </button>
     <button type="button" class="cc-mobile-tab" id="cc-tab-bullpen" onclick="setCommandCenterMobileTab('bullpen')">
-      ðŸ‘¥ Bullpen (<span id="cc-bullpen-count">0</span>)
+      👥 Bullpen (<span id="cc-bullpen-count">0</span>)
     </button>
   </div>
 
   <!-- Sticky Tap-to-Assign Banner -->
   <div id="pending-assign-banner">
-    <span id="pending-assign-text">Assigning driver â€” tap a van</span>
+    <span id="pending-assign-text">Assigning driver — tap a van</span>
     <button
       type="button"
       class="btn btn-outline"
@@ -148,17 +154,17 @@
           style="color: var(--danger); border-color: var(--danger)"
           onclick="clearBullpen()"
         >
-          ðŸ—‘ï¸ Clear
+          🗑️ Clear
         </button>
         <button
           class="btn btn-outline"
           onclick="importScheduledShiftToBullpen()"
           title="Auto-import active Techs scheduled for the current or upcoming shift (within 1h of shift start)"
         >
-          ðŸ“¥ Import Shift
+          📥 Import Shift
         </button>
-        <button class="btn btn-primary" onclick="openStageShiftModal()">âž• Stage Shift</button>
-        <button class="btn btn-outline" onclick="toggleCommandCenter()">âœ– Exit Staging</button>
+        <button class="btn btn-primary" onclick="openStageShiftModal()">➕ Stage Shift</button>
+        <button class="btn btn-outline" onclick="toggleCommandCenter()">✖ Exit Staging</button>
       </div>
     </div>
     <div class="bullpen-track" id="bullpen-track">
@@ -186,7 +192,7 @@
         style="padding: 7px 11px; font-size: 12px"
         onclick="openLogService('', '')"
       >
-        ðŸ”§ Log Service
+        🔧 Log Service
       </button>
       <button
         type="button"
@@ -194,7 +200,7 @@
         style="padding: 7px 11px; font-size: 12px; color: var(--oos); border-color: var(--oos)"
         onclick="openLogAccident('', '')"
       >
-        ðŸš¨ Accident
+        🚨 Accident
       </button>
       <button
         type="button"
@@ -202,7 +208,7 @@
         style="padding: 7px 12px; font-size: 12px"
         onclick="openAddVanModal()"
       >
-        âž• Add New Van
+        ➕ Add New Van
       </button>
       <button
         type="button"
@@ -210,7 +216,7 @@
         style="padding: 7px 11px; font-size: 12px"
         onclick="openShiftReportModal('', 'utilization')"
       >
-        ðŸ“Š Fleet Reports
+        📊 Fleet Reports
       </button>
       <button
         type="button"
@@ -218,7 +224,7 @@
         style="padding: 7px 11px; font-size: 12px"
         onclick="toggleFleetView()"
       >
-        âœ– Exit Fleet
+        ✖ Exit Fleet
       </button>
     </div>
   </div>
@@ -269,7 +275,7 @@
       title="Utilization Calculation Formula"
     >
       <option value="">Util: Market Default</option>
-      <option value="daily">Util: Daily (â‰¥1 Shift/Day)</option>
+      <option value="daily">Util: Daily (≥1 Shift/Day)</option>
       <option value="shift_slots">Util: Shift Capacity</option>
       <option value="hours">Util: Run-Time Hours</option>
     </select>
@@ -290,16 +296,16 @@
     </label>
     <select id="fv-filter-status" class="form-control" onchange="renderFleetViewTable()">
       <option value="All">All Statuses</option>
-      <option value="Dispatched">ðŸ”µ Dispatched</option>
-      <option value="Warehouse (Ready)">ðŸŸ¢ Ready</option>
-      <option value="Out of Service">ðŸ”´ Out of Service</option>
-      <option value="Decommissioned">âšª Retired</option>
+      <option value="Dispatched">🔵 Dispatched</option>
+      <option value="Warehouse (Ready)">🟢 Ready</option>
+      <option value="Out of Service">🔴 Out of Service</option>
+      <option value="Decommissioned">⚪ Retired</option>
     </select>
     <select id="fv-filter-pt" class="form-control" onchange="renderFleetViewTable()">
       <option value="All">All Powertrains</option>
-      <option value="ICE">â›½ Gas (ICE)</option>
-      <option value="EV">âš¡ Electric (EV)</option>
-      <option value="Hybrid">ðŸ”‹ Hybrid</option>
+      <option value="ICE">⛽ Gas (ICE)</option>
+      <option value="EV">⚡ Electric (EV)</option>
+      <option value="Hybrid">🔋 Hybrid</option>
     </select>
     <select id="fv-filter-own" class="form-control" onchange="renderFleetViewTable()">
       <option value="All">All Ownership</option>
@@ -309,10 +315,10 @@
     </select>
     <select id="fv-filter-pm" class="form-control" onchange="renderFleetViewTable()">
       <option value="All">All PM Status</option>
-      <option value="Overdue">ðŸ”´ PM Overdue</option>
-      <option value="Due Soon">ðŸŸ¡ PM Due Soon</option>
-      <option value="OK">ðŸŸ¢ PM Current</option>
-      <option value="Not Logged">âšª PM Not Logged</option>
+      <option value="Overdue">🔴 PM Overdue</option>
+      <option value="Due Soon">🟡 PM Due Soon</option>
+      <option value="OK">🟢 PM Current</option>
+      <option value="Not Logged">⚪ PM Not Logged</option>
     </select>
     <label
       style="
@@ -342,7 +348,7 @@
 <div id="roster-view">
   <div class="fv-toolbar">
     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
-      <h2 style="margin: 0; font-size: 20px; font-weight: 800">ðŸ‘¥ Employee Roster &amp; Weekly Schedule</h2>
+      <h2 style="margin: 0; font-size: 20px; font-weight: 800">👥 Employee Roster &amp; Weekly Schedule</h2>
       <button
         type="button"
         class="help-btn no-print"
@@ -359,7 +365,7 @@
         style="padding: 7px 12px; font-size: 12px"
         onclick="openEditTechModal('')"
       >
-        âž• Add New Tech
+        ➕ Add New Tech
       </button>
       <button
         type="button"
@@ -367,10 +373,10 @@
         style="padding: 7px 11px; font-size: 12px"
         onclick="exportRosterScheduleCSV()"
       >
-        ðŸ“¥ Export CSV
+        📥 Export CSV
       </button>
       <button type="button" class="btn btn-outline" style="padding: 7px 11px; font-size: 12px" onclick="window.print()">
-        ðŸ–¨ï¸ Print
+        🖨️ Print
       </button>
       <button
         type="button"
@@ -378,7 +384,7 @@
         style="padding: 7px 11px; font-size: 12px"
         onclick="toggleRosterView()"
       >
-        âœ– Exit Roster
+        ✖ Exit Roster
       </button>
     </div>
   </div>
@@ -401,14 +407,14 @@
       title="Filter by Roster Role or Group"
     >
       <option value="All">All Roles</option>
-      <option value="__TECH__">ðŸ‘· Techs Only</option>
-      <option value="__SUPPORT__">ðŸ›¡ï¸ Support Group Only</option>
+      <option value="__TECH__">👷 Techs Only</option>
+      <option value="__SUPPORT__">🛡️ Support Group Only</option>
     </select>
     <select id="rv-filter-shift" class="form-control" onchange="renderRosterView()">
       <option value="All">All Shifts</option>
-      <option value="First Shift">ðŸŒ… First Shift</option>
-      <option value="Second Shift">â˜€ï¸ Second Shift</option>
-      <option value="Third Shift">ðŸŒ™ Third Shift</option>
+      <option value="First Shift">🌅 First Shift</option>
+      <option value="Second Shift">☀️ Second Shift</option>
+      <option value="Third Shift">🌙 Third Shift</option>
     </select>
     <select id="rv-filter-day" class="form-control" onchange="renderRosterView()">
       <option value="All">All Days (Weekly)</option>
@@ -427,13 +433,13 @@
     </select>
     <select id="rv-filter-flag" class="form-control" onchange="renderRosterView()">
       <option value="All">All Flags</option>
-      <option value="needsTraining">âš ï¸ Needs Training</option>
-      <option value="restricted">ðŸ›‘ Restricted</option>
-      <option value="samsara">ðŸš¨ Samsara Violation</option>
+      <option value="needsTraining">⚠️ Needs Training</option>
+      <option value="restricted">🛑 Restricted</option>
+      <option value="samsara">🚨 Samsara Violation</option>
     </select>
     <select id="rv-sort" class="form-control" onchange="renderRosterView()" title="Sort Roster">
       <option value="shift">Sort: Shift &amp; Start Time</option>
-      <option value="name">Sort: Name (Aâ€“Z)</option>
+      <option value="name">Sort: Name (A–Z)</option>
       <option value="emp">Sort: FT / PT First</option>
     </select>
     <div style="display: flex; align-items: center; gap: 12px; margin-left: auto; flex-wrap: wrap">

@@ -22,7 +22,7 @@
 
   function formatSingleZoneList_(rawZone) {
     const raw = String(rawZone || '').trim();
-    if (!raw || raw === '—' || raw === 'â€”') return '';
+    if (!raw || raw === '—' || raw === '—') return '';
     const zArray = raw
       .split(',')
       .map((z) => z.trim())
@@ -81,9 +81,13 @@
 
   function filterZoneDropdown(inputEl) {
     if (!inputEl || !inputEl.parentElement) return;
-    const q = String(inputEl.value || '').trim().toLowerCase();
+    const q = String(inputEl.value || '')
+      .trim()
+      .toLowerCase();
     inputEl.parentElement.querySelectorAll('.multi-select-option').forEach((lbl) => {
-      const txt = String(lbl.textContent || '').trim().toLowerCase();
+      const txt = String(lbl.textContent || '')
+        .trim()
+        .toLowerCase();
       lbl.style.display = !q || txt.includes(q) ? '' : 'none';
     });
   }
@@ -204,12 +208,12 @@
   function formatShiftWindowText_(shiftName, customStart, customEnd) {
     const label = shiftName || 'Shift not set';
     if (customStart || customEnd) {
-      return `${label} (${customStart || 'â€”'}â€“${customEnd || 'â€”'})`;
+      return `${label} (${customStart || '—'}–${customEnd || '—'})`;
     }
     const shifts = typeof getActiveConfiguredShifts === 'function' ? getActiveConfiguredShifts() : [];
     const cfg = shifts.find((s) => normalizeShiftSafe_(s.name) === normalizeShiftSafe_(label));
     if (cfg && (cfg.start || cfg.end)) {
-      return `${label} (${cfg.start || 'â€”'}â€“${cfg.end || 'â€”'})`;
+      return `${label} (${cfg.start || '—'}–${cfg.end || '—'})`;
     }
     return label;
   }
@@ -251,8 +255,7 @@
     if (effectiveEnd) {
       const todayStr = getMarketTodayDateStr_();
       const depDate = dep && dep.date ? String(dep.date).slice(0, 10) : '';
-      const isOvernightShift =
-        effectiveStart && parseMinutesSafe_(effectiveStart) > parseMinutesSafe_(effectiveEnd);
+      const isOvernightShift = effectiveStart && parseMinutesSafe_(effectiveStart) > parseMinutesSafe_(effectiveEnd);
 
       if (depDate && depDate < todayStr && !isOvernightShift) {
         isLate = true;
@@ -268,12 +271,8 @@
       }
     }
 
-    const incomingBadge = isIncoming
-      ? '<span class="incoming-tag" title="Due back within 1 hour">Incoming</span>'
-      : '';
-    const lateBadge = isLate
-      ? '<span class="late-pill" title="Within 15 min of or past shift end">Late</span>'
-      : '';
+    const incomingBadge = isIncoming ? '<span class="incoming-tag" title="Due back within 1 hour">Incoming</span>' : '';
+    const lateBadge = isLate ? '<span class="late-pill" title="Within 15 min of or past shift end">Late</span>' : '';
 
     return {
       isIncoming,
@@ -337,20 +336,20 @@
       const coDriver = (dep && dep.coDriver ? dep.coDriver : '').trim();
 
       if (dep) {
-        if (primary && primary !== 'â€”') {
+        if (primary && primary !== '—') {
           techsInField++;
           primary.split('&').forEach((n) => {
             const clean = n.trim().toLowerCase();
-            if (clean && clean !== 'â€”') currentlyOutDrivers.add(clean);
+            if (clean && clean !== '—') currentlyOutDrivers.add(clean);
           });
         }
-        if (coDriver && coDriver !== 'â€”') {
+        if (coDriver && coDriver !== '—') {
           techsInField++;
           currentlyOutDrivers.add(coDriver.toLowerCase());
         }
         const b = parseInt(dep.battery, 10);
         if (!isNaN(b) && b > 0) batteriesOut += b;
-      } else if (primary && primary !== 'â€”') {
+      } else if (primary && primary !== '—') {
         const parts = primary
           .split('&')
           .map((s) => s.trim())
@@ -371,7 +370,7 @@
       if (isFromLastShift) lastShiftDispatchedCount++;
 
       const rawZone = dep && dep.zone ? dep.zone : v.zone || '';
-      if (rawZone && rawZone !== 'â€”') {
+      if (rawZone && rawZone !== '—') {
         const parts = rawZone
           .split(',')
           .map((z) => z.trim())
@@ -504,20 +503,20 @@
     let pairingPill = '';
     if (m.activeBullpenCount > 0) {
       if (m.shortageTechs > 0) {
-        pairingPill = `<span class="kpi-pill kpi-pill-danger" title="Max 2 techs per vehicle. Even doubling all ${m.readyVans} ready vans leaves ${m.shortageTechs} tech(s) without a ride.">ðŸš¨ Double All (${m.readyVans}) â€¢ ${m.shortageTechs} Short</span>`;
+        pairingPill = `<span class="kpi-pill kpi-pill-danger" title="Max 2 techs per vehicle. Even doubling all ${m.readyVans} ready vans leaves ${m.shortageTechs} tech(s) without a ride.">🚨 Double All (${m.readyVans}) • ${m.shortageTechs} Short</span>`;
       } else if (m.doubleUpVans > 0) {
         const soloVans = m.readyVans - m.doubleUpVans;
-        pairingPill = `<span class="kpi-pill kpi-pill-warn" title="${m.doubleUpVans} van(s) need 2 techs and ${soloVans} van(s) run solo so all ${m.activeBullpenCount} bullpen techs have a ride.">ðŸ‘¥ Double-Up: ${m.doubleUpVans} van${m.doubleUpVans === 1 ? '' : 's'}</span>`;
+        pairingPill = `<span class="kpi-pill kpi-pill-warn" title="${m.doubleUpVans} van(s) need 2 techs and ${soloVans} van(s) run solo so all ${m.activeBullpenCount} bullpen techs have a ride.">👥 Double-Up: ${m.doubleUpVans} van${m.doubleUpVans === 1 ? '' : 's'}</span>`;
       } else {
-        pairingPill = `<span class="kpi-pill kpi-pill-ok" title="Enough ready vehicles for every bullpen tech to drive solo.">âœ… Solo OK (${m.readyVans - m.activeBullpenCount} spare)</span>`;
+        pairingPill = `<span class="kpi-pill kpi-pill-ok" title="Enough ready vehicles for every bullpen tech to drive solo.">✅ Solo OK (${m.readyVans - m.activeBullpenCount} spare)</span>`;
       }
     }
 
     const fleetPillsHtml = `
             <span class="kpi-pill" title="Dispatched vans out of total in-service fleet (Ready + Dispatched)">ðŸš Vans: ${m.vansOut}/${m.inServiceVans} Out</span>
-            <span class="kpi-pill" title="Total drivers + co-drivers currently dispatched in the field">ðŸ‘¥ Field: ${m.techsInField}</span>
-            <span class="kpi-pill" title="Total Battery Out across active shifts">ðŸ”‹ Batt Out: ${m.batteriesOut}</span>
-            <span class="kpi-pill ${fh.pillClass}" title="Fleet Health across ${fh.activeCount} active vans (${fh.oosCount} OOS, ${fh.minorTicketCount} open minor tickets)">â¤ï¸ Health: ${fh.score}%</span>
+            <span class="kpi-pill" title="Total drivers + co-drivers currently dispatched in the field">👥 Field: ${m.techsInField}</span>
+            <span class="kpi-pill" title="Total Battery Out across active shifts">🔋 Batt Out: ${m.batteriesOut}</span>
+            <span class="kpi-pill ${fh.pillClass}" title="Fleet Health across ${fh.activeCount} active vans (${fh.oosCount} OOS, ${fh.minorTicketCount} open minor tickets)">â¤️ Health: ${fh.score}%</span>
             <button type="button" class="kpi-pill kpi-pill-cyan kpi-zones-btn" onclick="openZoneCoverageModal()" title="Click to view active zone coverage breakdown">ðŸ“ Zones: ${m.coveredStandardCount}/${m.totalStandardZones}</button>
         `;
 
@@ -526,9 +525,9 @@
     const handoffNote =
       m.expectedReturningCount > 0 ? ` (+${m.expectedReturningCount} incoming <=1h = ${m.effectiveAvailableVans})` : '';
     const bullpenPillsHtml = `
-            <span class="kpi-pill" title="Active bullpen techs waiting vs Ready vehicles (plus incoming vans within 1h of next shift)">ðŸ“‹ ${m.activeBullpenCount} Tech${m.activeBullpenCount === 1 ? '' : 's'} vs ${m.readyVans} Ready${handoffNote}</span>
-            <span class="kpi-pill" title="Shift of active deployments currently out">ðŸšš Out Shift: ${outShiftLabel}</span>
-            <span class="kpi-pill" title="Assigned shift of staged bullpen drivers">â±ï¸ Bullpen Shift: ${bpShiftLabel}</span>
+            <span class="kpi-pill" title="Active bullpen techs waiting vs Ready vehicles (plus incoming vans within 1h of next shift)">📋 ${m.activeBullpenCount} Tech${m.activeBullpenCount === 1 ? '' : 's'} vs ${m.readyVans} Ready${handoffNote}</span>
+            <span class="kpi-pill" title="Shift of active deployments currently out">🚚 Out Shift: ${outShiftLabel}</span>
+            <span class="kpi-pill" title="Assigned shift of staged bullpen drivers">â±️ Bullpen Shift: ${bpShiftLabel}</span>
             ${pairingPill}
         `;
 
@@ -556,14 +555,14 @@
       const dep = deployments.find((d) => d.rentalId === v.rentalId && d.status === 'Dispatched');
       const rawZone = dep && dep.zone ? dep.zone : v.zone || '';
       const zones =
-        rawZone && rawZone !== 'â€”'
+        rawZone && rawZone !== '—'
           ? rawZone
               .split(',')
               .map((z) => z.trim())
               .filter(Boolean)
           : ['Unassigned'];
 
-      const primary = dep && dep.tech ? dep.tech.trim() : (v.driver || 'â€”').trim();
+      const primary = dep && dep.tech ? dep.tech.trim() : (v.driver || '—').trim();
       const coDriver = dep && dep.coDriver ? dep.coDriver.trim() : '';
       const driverDisplay = coDriver ? `${primary} + ${coDriver}` : primary;
       const roleVal = dep && dep.role ? dep.role : 'Technician';
@@ -606,9 +605,9 @@
 
     document.getElementById('zc-summary').innerHTML = `
             <span class="kpi-pill kpi-pill-cyan">ðŸ“ Covered: ${m.coveredStandardCount}/${m.totalStandardZones}</span>
-            ${m.allZonesCount > 0 ? `<span class="kpi-pill" style="color:#af52de; border-color:rgba(175,82,222,0.4); background:rgba(175,82,222,0.12);">ðŸ§­ All Zones: ${m.allZonesCount}</span>` : ''}
+            ${m.allZonesCount > 0 ? `<span class="kpi-pill" style="color:#af52de; border-color:rgba(175,82,222,0.4); background:rgba(175,82,222,0.12);">🧭 All Zones: ${m.allZonesCount}</span>` : ''}
             <span class="kpi-pill">ðŸš Active Vans: ${dispatchedVans.length}</span>
-            <span class="kpi-pill">âšª Open Zones: ${uncoveredZones.length}</span>
+            <span class="kpi-pill">⚪ Open Zones: ${uncoveredZones.length}</span>
         `;
 
     const contentEl = document.getElementById('zc-content');
@@ -621,7 +620,7 @@
           const isRover = r.role.toLowerCase() === 'rover';
           const safeId = (r.rentalId || '').replace(/'/g, "\\'");
           const subTag = r.focus
-            ? `<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">ðŸŽ¯ ${r.focus}</div>`
+            ? `<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">🎯 ${r.focus}</div>`
             : '';
           return `
                     <tr class="zc-row" onclick="closeCurrentModal(); openVanModal('${safeId}');" title="Click to open ${r.vanName}">
@@ -635,7 +634,7 @@
                             ${subTag}
                         </td>
                         <td class="zc-hide-sm">
-                            <span class="role-pill ${isRover ? 'role-rover' : 'role-tech'}">${isRover ? 'ðŸ§­' : 'ðŸ”§'} ${r.role}</span>
+                            <span class="role-pill ${isRover ? 'role-rover' : 'role-tech'}">${isRover ? '🧭' : '🔧'} ${r.role}</span>
                         </td>
                     </tr>
                 `;
@@ -656,7 +655,7 @@
     uncovEl.innerHTML =
       uncoveredZones.length > 0
         ? `<div class="zc-uncovered"><strong style="color:var(--text-main);">Uncovered Standard Zones (${uncoveredZones.length}):</strong> ${uncoveredZones.join(', ')}</div>`
-        : `<div class="zc-uncovered" style="color:var(--ready); font-weight:700;">âœ… All standard zones currently have dedicated coverage.</div>`;
+        : `<div class="zc-uncovered" style="color:var(--ready); font-weight:700;">✅ All standard zones currently have dedicated coverage.</div>`;
 
     openStackModal('zone-coverage-modal');
   }
@@ -703,7 +702,7 @@
               ...openIncs.map((i) => {
                 const shortReason = (i.category || i.impact || i.desc || i.issue || 'Service reported').trim();
                 const datePart = i.dateReported ? ` (${i.dateReported})` : '';
-                return `â€¢ [${i.severity || 'Minor'}] ${shortReason}${datePart}`;
+                return `• [${i.severity || 'Minor'}] ${shortReason}${datePart}`;
               })
             ]
           : ['No open ticket details recorded.'];
@@ -731,10 +730,10 @@
         handoffCardClass = flags.cardClass;
         const roleVal = dep && dep.role ? dep.role : 'Technician';
         const isRover = roleVal.toLowerCase() === 'rover';
-        const rolePill = `<span class="role-pill ${isRover ? 'role-rover' : 'role-tech'}" title="Shift Role: ${roleVal}">${isRover ? 'ðŸ§­' : 'ðŸ”§'} ${roleVal}</span>`;
+        const rolePill = `<span class="role-pill ${isRover ? 'role-rover' : 'role-tech'}" title="Shift Role: ${roleVal}">${isRover ? '🧭' : '🔧'} ${roleVal}</span>`;
         const taskPill =
           dep && dep.goals
-            ? `<span class="task-pill" title="Primary Shift Focus: ${dep.goals}">ðŸŽ¯ ${dep.goals}</span>`
+            ? `<span class="task-pill" title="Primary Shift Focus: ${dep.goals}">🎯 ${dep.goals}</span>`
             : '';
 
         const primaryDriver = dep ? dep.tech : v.driver;
@@ -743,7 +742,7 @@
             ? ` <span style="font-size:11px; color:var(--text-muted); font-weight:600;">+ ${dep.coDriver}</span>`
             : '';
 
-        subText = `<div><div style="font-weight:700; color:var(--dispatched);">ðŸ‘¤ ${primaryDriver}${coDriverHtml}</div><div class="card-shift-meta"><span>ðŸ•’ ${flags.shiftText}</span>${flags.lateBadgeHtml}</div><div class="card-tag-row">${rolePill}${taskPill}</div></div>`;
+        subText = `<div><div style="font-weight:700; color:var(--dispatched);">👤 ${primaryDriver}${coDriverHtml}</div><div class="card-shift-meta"><span>🕒 ${flags.shiftText}</span>${flags.lateBadgeHtml}</div><div class="card-tag-row">${rolePill}${taskPill}</div></div>`;
 
         const rawZone = (dep && dep.zone) || v.zone || '';
         const rawTargetZone = (dep && dep.targetZone) || v.targetZone || '';
@@ -756,8 +755,8 @@
 
       const isCoast = v.coast && v.coast.toString().trim().toLowerCase() === 'yes';
       const coastBadge = isCoast
-        ? `<span style="font-size:10px; padding:3px 6px; border-radius:4px; background:rgba(52,199,89,0.15); color:var(--ready); font-weight:800;" title="Coast Active">ðŸ’³ âœ…</span>`
-        : `<span style="font-size:10px; padding:3px 6px; border-radius:4px; background:rgba(255,59,48,0.15); color:var(--danger); font-weight:800;" title="Not Enrolled in Coast">ðŸ’³ âŒ</span>`;
+        ? `<span style="font-size:10px; padding:3px 6px; border-radius:4px; background:rgba(52,199,89,0.15); color:var(--ready); font-weight:800;" title="Coast Active">💳 ✅</span>`
+        : `<span style="font-size:10px; padding:3px 6px; border-radius:4px; background:rgba(255,59,48,0.15); color:var(--danger); font-weight:800;" title="Not Enrolled in Coast">💳 âŒ</span>`;
 
       const hasSamsaraSerial = v.samsaraSerial && v.samsaraSerial.trim() !== '';
       const openSamsaraTicket = (globalState.incidents || []).some(
@@ -765,8 +764,8 @@
       );
       const samsaraBadge =
         !hasSamsaraSerial || openSamsaraTicket
-          ? `<span style="font-size:10px; padding:3px 6px; border-radius:4px; background:rgba(255,59,48,0.15); color:var(--danger); font-weight:800;" title="Samsara Issue or Missing">ðŸ“¡ âŒ</span>`
-          : `<span style="font-size:10px; padding:3px 6px; border-radius:4px; background:rgba(52,199,89,0.15); color:var(--ready); font-weight:800;" title="Samsara Active">ðŸ“¡ âœ…</span>`;
+          ? `<span style="font-size:10px; padding:3px 6px; border-radius:4px; background:rgba(255,59,48,0.15); color:var(--danger); font-weight:800;" title="Samsara Issue or Missing">📡 âŒ</span>`
+          : `<span style="font-size:10px; padding:3px 6px; border-radius:4px; background:rgba(52,199,89,0.15); color:var(--ready); font-weight:800;" title="Samsara Active">📡 ✅</span>`;
 
       html += `
           <div class="van-card ${bClass} ${handoffCardClass}" onclick="openVanModal('${v.rentalId}')">
@@ -796,8 +795,13 @@
         const cardHtml = buildVanCardHtml(v);
         if (!cardHtml) return;
         if (v.status === 'Dispatched') {
-          const dep = (globalState.deployments || []).find((d) => d.rentalId === v.rentalId && d.status === 'Dispatched');
-          const rawTime = dep && dep.departureTime && dep.departureTime !== '—' && dep.departureTime !== 'â€”' ? dep.departureTime : 'Unscheduled';
+          const dep = (globalState.deployments || []).find(
+            (d) => d.rentalId === v.rentalId && d.status === 'Dispatched'
+          );
+          const rawTime =
+            dep && dep.departureTime && dep.departureTime !== '—' && dep.departureTime !== '—'
+              ? dep.departureTime
+              : 'Unscheduled';
           const mins = rawTime === 'Unscheduled' ? 9999 : parseMinutesSafe_(rawTime);
           const bucketMins = mins === 9999 ? 9999 : Math.floor(mins / 30) * 30;
           if (!waveMap.has(bucketMins)) {
@@ -962,7 +966,7 @@
       wrap.innerHTML = `
           <div class="form-control" style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; user-select:none;" onclick="toggleFocusDropdownEdit()">
             <span id="ed-focus-display-text" style="color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">-- Select Tasks --</span>
-            <span style="font-size:10px;">â–¼</span>
+            <span style="font-size:10px;">▼</span>
           </div>
           <div id="ed-focus-dropdown" style="position:absolute; top:100%; left:0; right:0; background:var(--bg-panel); border:1px solid var(--border-color); border-radius:6px; max-height:160px; overflow-y:auto; z-index:1000; display:none; padding:8px; box-shadow:0 8px 24px rgba(0,0,0,0.15);"></div>
         `;
@@ -995,7 +999,7 @@
   }
 
   function computePmStatus(lastDateStr, intervalDays, warnLeadDays = 7) {
-    if (!lastDateStr || lastDateStr === 'N/A' || lastDateStr === 'â€”') {
+    if (!lastDateStr || lastDateStr === 'N/A' || lastDateStr === '—') {
       return { label: 'Not Logged', badgeClass: '', color: 'var(--text-muted)' };
     }
     const parsed = new Date(lastDateStr + 'T00:00:00');
@@ -1091,7 +1095,7 @@
               <div class="multi-select-container" style="position:relative;">
                 <div class="form-control" style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; user-select:none;" onclick="toggleZoneDropdown()">
                   <span id="zone-display-text" style="color:var(--text-muted);">-- Select Zones --</span>
-                  <span style="font-size:10px;">â–¼</span>
+                  <span style="font-size:10px;">▼</span>
                 </div>
                 <div id="zone-dropdown" style="position:absolute; top:100%; left:0; right:0; background:var(--bg-panel); border:1px solid var(--border-color); border-radius:6px; max-height:150px; overflow-y:auto; z-index:1000; display:none; padding:8px; box-shadow:0 8px 24px rgba(0,0,0,0.15);">${zoneCheckboxes}</div>
               </div>
@@ -1101,7 +1105,7 @@
               <div class="multi-select-container" style="position:relative;">
                 <div class="form-control" style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; user-select:none;" onclick="toggleFocusDropdown()">
                   <span id="focus-display-text" style="color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">-- Select Tasks --</span>
-                  <span style="font-size:10px;">â–¼</span>
+                  <span style="font-size:10px;">▼</span>
                 </div>
                 <div id="focus-dropdown" style="position:absolute; top:100%; left:0; right:0; background:var(--bg-panel); border:1px solid var(--border-color); border-radius:6px; max-height:160px; overflow-y:auto; z-index:1000; display:none; padding:8px; box-shadow:0 8px 24px rgba(0,0,0,0.15);">${buildFocusCheckboxesHtml('', 'focus-dropdown', 'focus-display-text')}</div>
               </div>
@@ -1138,7 +1142,7 @@
             <textarea id="sel-notes" class="form-control" rows="2" placeholder="e.g. Special instructions, access codes..." style="margin-bottom:0;"></textarea>
           </div>
         `;
-      footerHtml += `<button class="btn btn-primary" type="button" onclick="submitDispatch()">ðŸš€ Dispatch Now</button>`;
+      footerHtml += `<button class="btn btn-primary" type="button" onclick="submitDispatch()">🚀 Dispatch Now</button>`;
     } else if (v.status === 'Dispatched') {
       const tgt = dep && dep.targets ? dep.targets : {};
       const baselineItems = [
@@ -1171,28 +1175,28 @@
       dHtml = `
           <div class="vm-section-head">
             <h4>Active Shift Details</h4>
-            <span class="role-pill ${isRover ? 'role-rover' : 'role-tech'}">${isRover ? 'ðŸ§­' : 'ðŸ”§'} ${roleVal}</span>
+            <span class="role-pill ${isRover ? 'role-rover' : 'role-tech'}">${isRover ? '🧭' : '🔧'} ${roleVal}</span>
           </div>
           <div class="spec-grid">
             <div class="spec-item"><div class="spec-label">Driver${dep && dep.coDriver ? 's' : ''}</div><div class="spec-val">${dep ? dep.tech : v.driver}${dep && dep.coDriver ? ` <span style="color:var(--text-muted); font-weight:500;">+ ${dep.coDriver}</span>` : ''}</div></div>
             <div class="spec-item"><div class="spec-label">Zone(s)</div><div class="spec-val" style="color:var(--veo-cyan-dark);">${formatZoneRouteDisplay_(dep && dep.zone ? dep.zone : v.zone, dep && dep.targetZone ? dep.targetZone : v.targetZone) || '—'}</div></div>
-            <div class="spec-item"><div class="spec-label">Shift</div><div class="spec-val">${dep && dep.shift ? dep.shift : 'â€”'}</div></div>
+            <div class="spec-item"><div class="spec-label">Shift</div><div class="spec-val">${dep && dep.shift ? dep.shift : '—'}</div></div>
             <div class="spec-item"><div class="spec-label">Out Since</div><div class="spec-val">${dep ? dep.departureTime : 'Unknown'}</div></div>
-            <div class="spec-item"><div class="spec-label">Shift Focus</div><div class="spec-val">${dep && dep.goals ? dep.goals : 'â€”'}</div></div>
+            <div class="spec-item"><div class="spec-label">Shift Focus</div><div class="spec-val">${dep && dep.goals ? dep.goals : '—'}</div></div>
             <div class="spec-item"><div class="spec-label">Battery Out</div><div class="spec-val">${dep && dep.battery ? dep.battery : '0'}</div></div>
-            <div class="spec-item"><div class="spec-label">E-Key</div><div class="spec-val">${dep && dep.eKey ? dep.eKey : 'â€”'}</div></div>
-            <div class="spec-item"><div class="spec-label">Dispatched By</div><div class="spec-val">${dep && dep.dispatchedBy ? dep.dispatchedBy : 'â€”'}</div></div>
+            <div class="spec-item"><div class="spec-label">E-Key</div><div class="spec-val">${dep && dep.eKey ? dep.eKey : '—'}</div></div>
+            <div class="spec-item"><div class="spec-label">Dispatched By</div><div class="spec-val">${dep && dep.dispatchedBy ? dep.dispatchedBy : '—'}</div></div>
             ${notesHtml}${baselineHtml}${progressionHtml}
           </div>
         `;
-      footerHtml += `<button class="btn btn-outline" type="button" onclick="openEditDispatchModal('${dep ? dep.id : ''}')">âœï¸ Edit Shift</button>`;
-      footerHtml += `<button class="btn btn-dark" type="button" onclick="openEndShiftModal('${dep ? dep.id : ''}', '${rentalId}')">ðŸ›‘ End Shift</button>`;
+      footerHtml += `<button class="btn btn-outline" type="button" onclick="openEditDispatchModal('${dep ? dep.id : ''}')">âœ️ Edit Shift</button>`;
+      footerHtml += `<button class="btn btn-dark" type="button" onclick="openEndShiftModal('${dep ? dep.id : ''}', '${rentalId}')">🛑 End Shift</button>`;
     } else if (v.status === 'Decommissioned') {
-      dHtml = `<div style="padding:20px; background:var(--bg-modal-head); border:1px dashed var(--border-color); color:var(--text-muted); border-radius:8px; font-weight:600;">ðŸ›‘ This vehicle is currently <strong>Retired (Decommissioned)</strong>.<br><span style="font-size:12px; font-weight:normal;">Review and verify all vehicle details before bringing it back into active warehouse inventory.</span></div>`;
-      footerHtml += `<button class="btn btn-success" type="button" onclick="openUnretireModal('${rentalId}')">ðŸ”„ Verify &amp; Bring Back to Service</button>`;
+      dHtml = `<div style="padding:20px; background:var(--bg-modal-head); border:1px dashed var(--border-color); color:var(--text-muted); border-radius:8px; font-weight:600;">🛑 This vehicle is currently <strong>Retired (Decommissioned)</strong>.<br><span style="font-size:12px; font-weight:normal;">Review and verify all vehicle details before bringing it back into active warehouse inventory.</span></div>`;
+      footerHtml += `<button class="btn btn-success" type="button" onclick="openUnretireModal('${rentalId}')">🔄 Verify &amp; Bring Back to Service</button>`;
     } else {
-      dHtml = `<div style="padding:20px; background:rgba(255, 59, 48, 0.1); color:var(--danger); border-radius:8px; font-weight:bold;">âš ï¸ Vehicle is currently Out of Service.</div>`;
-      footerHtml += `<button class="btn btn-success" type="button" onclick="submitCheckIn()">âœ… Check In to Warehouse</button>`;
+      dHtml = `<div style="padding:20px; background:rgba(255, 59, 48, 0.1); color:var(--danger); border-radius:8px; font-weight:bold;">⚠️ Vehicle is currently Out of Service.</div>`;
+      footerHtml += `<button class="btn btn-success" type="button" onclick="submitCheckIn()">✅ Check In to Warehouse</button>`;
     }
     document.getElementById('dispatch-view').innerHTML = dHtml;
     document.getElementById('vm-footer').innerHTML = footerHtml;
@@ -1207,30 +1211,30 @@
               <h4 style="margin:0;">${tech.name} <span class="fv-flag-pill fv-flag-info" style="font-size:10px; vertical-align:middle;">${tech.rosterRole || 'Tech'}</span></h4>
             </div>
             <div style="display:flex; gap:5px; flex-wrap:wrap;">
-              <button class="btn btn-outline" style="padding:4px 8px; font-size:11px; color:var(--oos); border-color:var(--oos);" onclick="openRestrictionManagerFor('${safeTechName}')">ðŸ›‘ Restriction</button>
-              <button class="btn btn-outline" style="padding:4px 8px; font-size:11px; color:var(--warning); border-color:var(--warning);" onclick="openSamsaraManagerFor('${safeTechName}')">ðŸš¨ Samsara</button>
+              <button class="btn btn-outline" style="padding:4px 8px; font-size:11px; color:var(--oos); border-color:var(--oos);" onclick="openRestrictionManagerFor('${safeTechName}')">🛑 Restriction</button>
+              <button class="btn btn-outline" style="padding:4px 8px; font-size:11px; color:var(--warning); border-color:var(--warning);" onclick="openSamsaraManagerFor('${safeTechName}')">🚨 Samsara</button>
               <button class="btn btn-outline" style="padding:4px 8px; font-size:11px;" onclick="openTechNotesModal('${safeTechName}')">ðŸ“ Note</button>
-              <button class="btn btn-outline" style="padding:4px 8px; font-size:11px;" onclick="openEditTechModal('${safeTechName}')">âœï¸ Edit</button>
+              <button class="btn btn-outline" style="padding:4px 8px; font-size:11px;" onclick="openEditTechModal('${safeTechName}')">âœ️ Edit</button>
             </div>
           </div>
           <div class="spec-grid">
-            <div class="spec-item"><div class="spec-label">Phone</div><div class="spec-val">${tech.phone || 'â€”'}</div></div>
-            <div class="spec-item"><div class="spec-label">Shift</div><div class="spec-val">${tech.shift || 'â€”'}</div></div>
+            <div class="spec-item"><div class="spec-label">Phone</div><div class="spec-val">${tech.phone || '—'}</div></div>
+            <div class="spec-item"><div class="spec-label">Shift</div><div class="spec-val">${tech.shift || '—'}</div></div>
             <div class="spec-item"><div class="spec-label">Schedule</div><div class="spec-val">${cleanStart} - ${cleanEnd}</div></div>
-            <div class="spec-item"><div class="spec-label">Work Days</div><div class="spec-val">${tech.workDays || 'â€”'}</div></div>
-            <div class="spec-item"><div class="spec-label">HR Status</div><div class="spec-val">${tech.hrStatus || 'â€”'}</div></div>
+            <div class="spec-item"><div class="spec-label">Work Days</div><div class="spec-val">${tech.workDays || '—'}</div></div>
+            <div class="spec-item"><div class="spec-label">HR Status</div><div class="spec-val">${tech.hrStatus || '—'}</div></div>
             <div class="spec-item"><div class="spec-label">Current Status</div><div class="spec-val">${tech.status || 'Available'}</div></div>
-            <div class="spec-item"><div class="spec-label">Drive Test</div><div class="spec-val">${tech.passedTest ? 'âœ… Pass' : 'âŒ Fail'}</div></div>
-            <div class="spec-item"><div class="spec-label">Go-Fast Tech</div><div class="spec-val">${tech.goFast ? 'âš¡ Yes' : 'No'}</div></div>
-            <div class="spec-item"><div class="spec-label">Coast Card</div><div class="spec-val">${tech.coastEnrolled ? 'ðŸ’³ Yes' : 'No'}</div></div>
-            <div class="spec-item"><div class="spec-label">EVGo Enabled</div><div class="spec-val">${tech.evgo ? 'ðŸ”‹ Yes' : 'No'}</div></div>
-            <div class="spec-item"><div class="spec-label">Trainer</div><div class="spec-val">${tech.trainer ? 'ðŸŽ“ Yes' : 'No'}</div></div>
+            <div class="spec-item"><div class="spec-label">Drive Test</div><div class="spec-val">${tech.passedTest ? '✅ Pass' : 'âŒ Fail'}</div></div>
+            <div class="spec-item"><div class="spec-label">Go-Fast Tech</div><div class="spec-val">${tech.goFast ? '⚡ Yes' : 'No'}</div></div>
+            <div class="spec-item"><div class="spec-label">Coast Card</div><div class="spec-val">${tech.coastEnrolled ? '💳 Yes' : 'No'}</div></div>
+            <div class="spec-item"><div class="spec-label">EVGo Enabled</div><div class="spec-val">${tech.evgo ? '🔋 Yes' : 'No'}</div></div>
+            <div class="spec-item"><div class="spec-label">Trainer</div><div class="spec-val">${tech.trainer ? '🎓 Yes' : 'No'}</div></div>
             <div class="spec-item"><div class="spec-label">Flagged Issues</div><div class="spec-val" style="color:${tech.flagged ? 'var(--danger)' : 'var(--text-main)'};">${tech.flagged || 'None'}</div></div>
             <div class="spec-item spec-item-full"><div class="spec-label">Admin Notes</div><div class="spec-val" style="font-weight:normal; font-size:12.5px;">${tech.notes || 'No admin notes recorded.'}</div></div>
           </div>
-          ${tech.restricted ? `<div style="background:var(--oos); color:#fff; padding:7px; border-radius:6px; font-weight:bold; font-size:11.5px; margin-top:8px; text-align:center;">ðŸ›‘ DRIVING RESTRICTED (CO-DRIVER ONLY)</div>` : ''}
-          ${tech.needsTraining ? `<div style="background:rgba(255,204,0,0.22); border:1px solid var(--warning); color:var(--text-main); padding:7px; border-radius:6px; font-weight:bold; font-size:11.5px; margin-top:6px; text-align:center;">âš ï¸ FLAGGED: NEEDS TRAINING</div>` : ''}
-          ${tech.samsaraViolation ? `<div style="background:var(--warning); color:#000; padding:7px; border-radius:6px; font-weight:bold; font-size:11.5px; margin-top:6px; text-align:center;">ðŸš¨ SAMSARA VIOLATION ON RECORD</div>` : ''}
+          ${tech.restricted ? `<div style="background:var(--oos); color:#fff; padding:7px; border-radius:6px; font-weight:bold; font-size:11.5px; margin-top:8px; text-align:center;">🛑 DRIVING RESTRICTED (CO-DRIVER ONLY)</div>` : ''}
+          ${tech.needsTraining ? `<div style="background:rgba(255,204,0,0.22); border:1px solid var(--warning); color:var(--text-main); padding:7px; border-radius:6px; font-weight:bold; font-size:11.5px; margin-top:6px; text-align:center;">⚠️ FLAGGED: NEEDS TRAINING</div>` : ''}
+          ${tech.samsaraViolation ? `<div style="background:var(--warning); color:#000; padding:7px; border-radius:6px; font-weight:bold; font-size:11.5px; margin-top:6px; text-align:center;">🚨 SAMSARA VIOLATION ON RECORD</div>` : ''}
         `;
     } else {
       document.getElementById('driver-view').innerHTML =
@@ -1239,43 +1243,43 @@
 
     const isCoastEnrolled = v.coast && v.coast.toString().trim().toLowerCase() === 'yes';
     const coastStr = isCoastEnrolled
-      ? `<span style="color:var(--ready);">âœ… Enrolled</span>`
+      ? `<span style="color:var(--ready);">✅ Enrolled</span>`
       : `<span style="color:var(--danger);">âŒ Not Enrolled</span>`;
-    const gpsLinkHtml = `<a href="${v.samsaraLink}" target="_blank" rel="noopener noreferrer" style="color:var(--veo-cyan-dark); font-size:11px; text-decoration:none;">ðŸ”— View Samsara</a>`;
+    const gpsLinkHtml = `<a href="${v.samsaraLink}" target="_blank" rel="noopener noreferrer" style="color:var(--veo-cyan-dark); font-size:11px; text-decoration:none;">🔗 View Samsara</a>`;
     const samsaraStr = v.samsaraSerial
       ? `${v.samsaraSerial}<br>${gpsLinkHtml}`
       : `<span style="color:var(--danger);">Unassigned</span><br>${gpsLinkHtml}`;
 
     const pt = (v.powertrain || 'ICE').trim();
     const ptBadge =
-      pt.toUpperCase() === 'EV' ? 'âš¡ Electric (EV)' : pt.toUpperCase() === 'HYBRID' ? 'ðŸ”‹ Hybrid' : 'â›½ Gas (ICE)';
+      pt.toUpperCase() === 'EV' ? '⚡ Electric (EV)' : pt.toUpperCase() === 'HYBRID' ? '🔋 Hybrid' : '⛽ Gas (ICE)';
     const ownType = v.ownershipType || 'Rental';
     const contractPart =
-      v.contractEndDate && v.contractEndDate !== 'â€”'
+      v.contractEndDate && v.contractEndDate !== '—'
         ? ` <span style="font-size:11px; color:var(--text-muted); font-weight:normal;">(Ends: ${v.contractEndDate})</span>`
         : '';
-    const odoDisplay = v.odometer ? `${Number(v.odometer).toLocaleString()} mi` : 'â€”';
+    const odoDisplay = v.odometer ? `${Number(v.odometer).toLocaleString()} mi` : '—';
 
     document.getElementById('specs-view').innerHTML = `
         <div class="vm-section-head">
           <h4>Vehicle Specifications</h4>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-outline" style="padding:5px 9px; font-size:11px;" onclick="resetUtilBaselinePrompt('${v.rentalId}')" title="Set or clear this van's post-change Utilization Baseline Date">ðŸ”„ Util Baseline${v.utilBaselineDate ? ': ' + v.utilBaselineDate : ''}</button>
-            <button class="btn btn-outline" style="padding:5px 10px; font-size:11.5px;" onclick="openEditVehicleModal('${v.rentalId}')">âœï¸ Edit Specs</button>
+            <button class="btn btn-outline" style="padding:5px 9px; font-size:11px;" onclick="resetUtilBaselinePrompt('${v.rentalId}')" title="Set or clear this van's post-change Utilization Baseline Date">🔄 Util Baseline${v.utilBaselineDate ? ': ' + v.utilBaselineDate : ''}</button>
+            <button class="btn btn-outline" style="padding:5px 10px; font-size:11.5px;" onclick="openEditVehicleModal('${v.rentalId}')">âœ️ Edit Specs</button>
           </div>
         </div>
         <div class="spec-grid">
           <div class="spec-item"><div class="spec-label">Powertrain</div><div class="spec-val">${ptBadge}</div></div>
           <div class="spec-item"><div class="spec-label">Ownership</div><div class="spec-val">${ownType}${contractPart}</div></div>
-          <div class="spec-item"><div class="spec-label">Owner / Agency</div><div class="spec-val">${v.agency || 'â€”'}</div></div>
+          <div class="spec-item"><div class="spec-label">Owner / Agency</div><div class="spec-val">${v.agency || '—'}</div></div>
           <div class="spec-item"><div class="spec-label">Odometer</div><div class="spec-val">${odoDisplay}</div></div>
-          <div class="spec-item"><div class="spec-label">Make &amp; Model</div><div class="spec-val">${v.makeModel || 'â€”'}</div></div>
-          <div class="spec-item"><div class="spec-label">Vehicle Type</div><div class="spec-val">${v.type || 'â€”'}</div></div>
-          <div class="spec-item"><div class="spec-label">VIN</div><div class="spec-val" style="font-family:monospace; font-size:12px;">${v.vin || 'â€”'}</div></div>
-          <div class="spec-item"><div class="spec-label">License Plate</div><div class="spec-val">${v.plate || 'â€”'} <span style="font-size:11px; color:var(--text-muted); font-weight:normal;">(Exp: ${v.plateExpDate || 'N/A'})</span></div></div>
+          <div class="spec-item"><div class="spec-label">Make &amp; Model</div><div class="spec-val">${v.makeModel || '—'}</div></div>
+          <div class="spec-item"><div class="spec-label">Vehicle Type</div><div class="spec-val">${v.type || '—'}</div></div>
+          <div class="spec-item"><div class="spec-label">VIN</div><div class="spec-val" style="font-family:monospace; font-size:12px;">${v.vin || '—'}</div></div>
+          <div class="spec-item"><div class="spec-label">License Plate</div><div class="spec-val">${v.plate || '—'} <span style="font-size:11px; color:var(--text-muted); font-weight:normal;">(Exp: ${v.plateExpDate || 'N/A'})</span></div></div>
           <div class="spec-item"><div class="spec-label">Samsara Gateway</div><div class="spec-val">${samsaraStr}</div></div>
           <div class="spec-item"><div class="spec-label">Coast Card</div><div class="spec-val">${coastStr}</div></div>
-          <div class="spec-item"><div class="spec-label">Service / Contract #</div><div class="spec-val">${v.serviceNum || 'â€”'}</div></div>
+          <div class="spec-item"><div class="spec-label">Service / Contract #</div><div class="spec-val">${v.serviceNum || '—'}</div></div>
           <div class="spec-item spec-item-full"><div class="spec-label">Notes &amp; Addons</div><div class="spec-val" style="font-weight:normal; font-size:12.5px;">${v.notes || 'No interior builds or notes recorded.'}</div></div>
         </div>
       `;
@@ -1290,20 +1294,20 @@
         (i) => `
         <div class="spec-item" style="margin-bottom:10px; border-left:4px solid ${i.severity === 'OOS' ? 'var(--oos)' : 'var(--warning)'};">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-            <strong style="font-size:13px; color:${i.severity === 'OOS' ? 'var(--oos)' : 'var(--warning)'};">${i.severity}: ${i.category || 'Maintenance'}${i.impact ? ' â€” ' + i.impact : ''}</strong>
-            <span style="font-size:10.5px; color:var(--text-muted); font-weight:700;">Weight: -${i.impactWeight !== undefined ? i.impactWeight : 10} pts â€¢ ${i.dateReported}</span>
+            <strong style="font-size:13px; color:${i.severity === 'OOS' ? 'var(--oos)' : 'var(--warning)'};">${i.severity}: ${i.category || 'Maintenance'}${i.impact ? ' — ' + i.impact : ''}</strong>
+            <span style="font-size:10.5px; color:var(--text-muted); font-weight:700;">Weight: -${i.impactWeight !== undefined ? i.impactWeight : 10} pts • ${i.dateReported}</span>
           </div>
           <div style="font-size:12.5px; margin:5px 0 8px 0;">${i.desc || i.issue || ''}</div>
           ${i.progressNotes ? `<div style="background:var(--bg-panel); border:1px solid var(--border-color); border-radius:6px; padding:7px 9px; margin-bottom:8px; font-size:11px; color:var(--text-muted); white-space:pre-line; max-height:95px; overflow-y:auto;"><strong style="color:var(--text-main); display:block; margin-bottom:2px;">Progress Notes</strong>${i.progressNotes}</div>` : ''}
           <div style="display:flex; gap:6px; margin-bottom:8px;">
             <input type="text" id="pnote-${i.id}" class="form-control" placeholder="Add progress update (e.g. Shop appt Tuesday)..." style="padding:6px 8px; font-size:11.5px; margin-bottom:0; flex:1;">
-            <button class="btn btn-outline" type="button" style="padding:5px 10px; font-size:11px; white-space:nowrap;" onclick="addServiceNote('${i.id}', '${rentalId}')">ðŸ’¬ Add Note</button>
+            <button class="btn btn-outline" type="button" style="padding:5px 10px; font-size:11px; white-space:nowrap;" onclick="addServiceNote('${i.id}', '${rentalId}')">💬 Add Note</button>
           </div>
           <div style="display:flex; gap:6px;">
             <input type="text" id="res-${i.id}" class="form-control" placeholder="Final resolution notes to close..." style="padding:6px 8px; font-size:11.5px; margin-bottom:0; flex:1;">
-            <button class="btn btn-success" type="button" style="padding:5px 10px; font-size:11px; white-space:nowrap;" onclick="closeService('${i.id}', '${rentalId}')">âœ… Close Ticket</button>
+            <button class="btn btn-success" type="button" style="padding:5px 10px; font-size:11px; white-space:nowrap;" onclick="closeService('${i.id}', '${rentalId}')">✅ Close Ticket</button>
           </div>
-          ${i.isOos ? `<label style="display:inline-flex; align-items:center; gap:5px; margin-top:6px; font-size:11px; font-weight:700; color:var(--text-muted); cursor:pointer;"><input type="checkbox" id="res-base-${i.id}"> ðŸ”„ Reset Utilization Baseline to Today (ignore prior OOS downtime)</label>` : ''}
+          ${i.isOos ? `<label style="display:inline-flex; align-items:center; gap:5px; margin-top:6px; font-size:11px; font-weight:700; color:var(--text-muted); cursor:pointer;"><input type="checkbox" id="res-base-${i.id}"> 🔄 Reset Utilization Baseline to Today (ignore prior OOS downtime)</label>` : ''}
         </div>
       `
       )
@@ -1330,10 +1334,10 @@
         (a) => `
         <div style="font-size:12px; border-bottom:1px solid var(--border-color); padding:6px 0;">
           <div style="display:flex; justify-content:space-between; gap:6px;">
-            <strong style="color:var(--oos);">ðŸš¨ ${a.dateReported} â€” ${a.driver || 'Unknown Driver'}</strong>
+            <strong style="color:var(--oos);">🚨 ${a.dateReported} — ${a.driver || 'Unknown Driver'}</strong>
             <span style="font-size:11px; color:var(--text-muted);">Report: ${a.reportFiled}${a.reportNumber ? ' (#' + a.reportNumber + ')' : ''}</span>
           </div>
-          <div style="margin-top:2px;"><strong>Damage:</strong> ${a.damageLocation || 'â€”'}</div>
+          <div style="margin-top:2px;"><strong>Damage:</strong> ${a.damageLocation || '—'}</div>
           ${a.description ? `<div style="color:var(--text-muted); margin-top:2px;">${a.description}</div>` : ''}
         </div>
       `
@@ -1342,8 +1346,8 @@
 
     let lifecycleBtn =
       v.status === 'Decommissioned'
-        ? `<button class="btn btn-outline" style="color:var(--ready); border-color:var(--ready); padding:5px 10px; font-size:11px;" onclick="openUnretireModal('${rentalId}')">ðŸ”„ Bring Back to Service</button>`
-        : `<button class="btn btn-outline" style="color:var(--danger); border-color:var(--danger); padding:5px 10px; font-size:11px;" onclick="openDecomModal('${rentalId}')">ðŸ›‘ Retire Vehicle</button>`;
+        ? `<button class="btn btn-outline" style="color:var(--ready); border-color:var(--ready); padding:5px 10px; font-size:11px;" onclick="openUnretireModal('${rentalId}')">🔄 Bring Back to Service</button>`
+        : `<button class="btn btn-outline" style="color:var(--danger); border-color:var(--danger); padding:5px 10px; font-size:11px;" onclick="openDecomModal('${rentalId}')">🛑 Retire Vehicle</button>`;
 
     const pmCfg = (globalState.config && globalState.config.pm) || {
       oilDays: 90,
@@ -1364,10 +1368,10 @@
           <div class="spec-item spec-item-action">
             <div>
               <div class="spec-label">Last Oil Change</div>
-              <div class="spec-val">${v.lastOil || 'N/A'} <span style="font-size:10px; font-weight:800; color:${oilSt.color};">â€¢ ${oilSt.label}</span></div>
+              <div class="spec-val">${v.lastOil || 'N/A'} <span style="font-size:10px; font-weight:800; color:${oilSt.color};">• ${oilSt.label}</span></div>
               <div style="font-size:11px; color:var(--text-muted);">${v.lastOilMiles && v.lastOilMiles !== 'N/A' ? v.lastOilMiles + ' mi' : 'No mileage'}</div>
             </div>
-            <button class="btn btn-outline" style="padding:5px 8px; font-size:11px; flex-shrink:0;" onclick="openLogOilModal('${rentalId}')">ðŸ›¢ï¸ Log</button>
+            <button class="btn btn-outline" style="padding:5px 8px; font-size:11px; flex-shrink:0;" onclick="openLogOilModal('${rentalId}')">🛢️ Log</button>
           </div>`;
 
     document.getElementById('service-view').innerHTML = `
@@ -1380,31 +1384,31 @@
           <div class="spec-item spec-item-action">
             <div>
               <div class="spec-label">Last Tire Rotation (${rotInterval}d)</div>
-              <div class="spec-val">${v.lastTireRotation || 'N/A'} <span style="font-size:10px; font-weight:800; color:${rotSt.color};">â€¢ ${rotSt.label}</span></div>
+              <div class="spec-val">${v.lastTireRotation || 'N/A'} <span style="font-size:10px; font-weight:800; color:${rotSt.color};">• ${rotSt.label}</span></div>
             </div>
-            <button class="btn btn-outline" style="padding:5px 8px; font-size:11px; flex-shrink:0;" onclick="openLogTireRotModal('${rentalId}')">ðŸ”„ Log</button>
+            <button class="btn btn-outline" style="padding:5px 8px; font-size:11px; flex-shrink:0;" onclick="openLogTireRotModal('${rentalId}')">🔄 Log</button>
           </div>
           <div class="spec-item spec-item-action">
             <div>
               <div class="spec-label">Last Tires Replaced</div>
               <div class="spec-val">${v.lastTires || 'N/A'}</div>
             </div>
-            <button class="btn btn-outline" style="padding:5px 8px; font-size:11px; flex-shrink:0;" onclick="openLogTiresModal('${rentalId}')">ðŸ›ž Log</button>
+            <button class="btn btn-outline" style="padding:5px 8px; font-size:11px; flex-shrink:0;" onclick="openLogTiresModal('${rentalId}')">🛞 Log</button>
           </div>
           <div class="spec-item spec-item-action">
             <div>
               <div class="spec-label">Last Cleaned (${pmCfg.cleanDays}d)</div>
-              <div class="spec-val">${v.lastCleanedDate || 'N/A'} <span style="font-size:10px; font-weight:800; color:${cleanSt.color};">â€¢ ${cleanSt.label}</span></div>
+              <div class="spec-val">${v.lastCleanedDate || 'N/A'} <span style="font-size:10px; font-weight:800; color:${cleanSt.color};">• ${cleanSt.label}</span></div>
               ${v.lastCleanedBy ? `<div style="font-size:10.5px; color:var(--text-muted);">By: ${v.lastCleanedBy}</div>` : ''}
             </div>
-            <button class="btn btn-outline" style="padding:5px 8px; font-size:11px; flex-shrink:0;" onclick="openLogCleaningModal('${rentalId}')">ðŸ§¼ Log</button>
+            <button class="btn btn-outline" style="padding:5px 8px; font-size:11px; flex-shrink:0;" onclick="openLogCleaningModal('${rentalId}')">🧼 Log</button>
           </div>
         </div>
         <div class="vm-section-head">
           <h4>Open Tickets (${openIncidents.length})</h4>
           <div style="display:flex; gap:6px;">
-            <button class="btn btn-outline" style="padding:5px 10px; font-size:11px;" onclick="openLogService('${rentalId}', '${safeVanName}')">âž• Service</button>
-            <button class="btn btn-outline" style="padding:5px 10px; font-size:11px; color:var(--oos); border-color:var(--oos);" onclick="openLogAccident('${rentalId}', '${safeVanName}')">ðŸš¨ Accident</button>
+            <button class="btn btn-outline" style="padding:5px 10px; font-size:11px;" onclick="openLogService('${rentalId}', '${safeVanName}')">➕ Service</button>
+            <button class="btn btn-outline" style="padding:5px 10px; font-size:11px; color:var(--oos); border-color:var(--oos);" onclick="openLogAccident('${rentalId}', '${safeVanName}')">🚨 Accident</button>
           </div>
         </div>
         <div style="margin-bottom:14px;">${incHtml || '<div class="spec-item" style="color:var(--text-muted); font-size:12.5px;">No open service tickets.</div>'}</div>
@@ -1439,13 +1443,13 @@
       html += matches
         .map((match) => {
           let flagAlert = match.flagged
-            ? `<div title="Flagged Issue: ${match.flagged.replace(/"/g, '&quot;')}" style="color:var(--oos); font-size:11px; margin-top:4px;">ðŸš¨ ${match.flagged}</div>`
+            ? `<div title="Flagged Issue: ${match.flagged.replace(/"/g, '&quot;')}" style="color:var(--oos); font-size:11px; margin-top:4px;">🚨 ${match.flagged}</div>`
             : '';
           let vioAlert = match.samsaraViolation
             ? `<span class="d-badge b-fail" title="Active Samsara Violation on Record">SAMSARA VIO</span>`
             : '';
           let trnAlert = match.needsTraining
-            ? `<span class="d-badge" style="background:rgba(255,204,0,0.25); color:var(--text-main);" title="Flagged: Needs Training">âš ï¸ NEEDS TRN</span>`
+            ? `<span class="d-badge" style="background:rgba(255,204,0,0.25); color:var(--text-main);" title="Flagged: Needs Training">⚠️ NEEDS TRN</span>`
             : '';
           return `
             <div class="driver-card" onmousedown="selectDriver('${match.name}', '${type}')" style="margin:0 0 6px 0; border:1px solid var(--border-color); box-shadow:none;">
@@ -1467,7 +1471,7 @@
       html += `
             <div class="driver-card" onmousedown="selectDriver('${walkInName}', '${type}')" style="margin:6px 0 6px 0; border:1px dashed var(--warning); background:rgba(255, 204, 0, 0.1); box-shadow:none;">
               <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong>âž• Dispatch "${rawValue}"</strong>
+                <strong>➕ Dispatch "${rawValue}"</strong>
                 <span class="d-badge" style="background:var(--warning); color:#000; font-weight:900;">WALK-IN</span>
               </div>
             </div>
@@ -1493,8 +1497,8 @@
         () => {
           if (typeof openSamsaraManagerFor === 'function') openSamsaraManagerFor(tech.name);
         },
-        'ðŸš¨ Samsara Coaching Required',
-        'ðŸš¨ Open Samsara Manager',
+        '🚨 Samsara Coaching Required',
+        '🚨 Open Samsara Manager',
         false
       );
     };
@@ -1505,7 +1509,7 @@
         () => {
           showSamsaraPrompt();
         },
-        'âš ï¸ Driving Class & Insurance Validation',
+        '⚠️ Driving Class & Insurance Validation',
         'Understood',
         true
       );
@@ -1533,8 +1537,8 @@
       showAppConfirm(
         `${tech.name} still has an active Samsara violation:\n\n"${vioNote}"\n\nPlease confirm a coaching session has been completed or scheduled before dispatching (or Cancel to open Samsara Manager and clear it first).`,
         () => onProceed(),
-        'ðŸš¨ Samsara Coaching Check',
-        'âœ… Coaching Confirmed â€” Dispatch',
+        '🚨 Samsara Coaching Check',
+        '✅ Coaching Confirmed — Dispatch',
         false
       );
     };
@@ -1543,8 +1547,8 @@
       showAppConfirm(
         `${tech.name} has NOT passed their driving class on record.\n\nConfirm you have validated that ${tech.name} passed the driving test and is covered on company insurance before dispatching.`,
         () => checkSamsara(),
-        'âš ï¸ Validate Driving Test & Insurance',
-        'âœ… Validated â€” Continue',
+        '⚠️ Validate Driving Test & Insurance',
+        '✅ Validated — Continue',
         true
       );
       return;
@@ -1701,7 +1705,7 @@
     }
     if (q.length > 0) {
       const walkInName = rawValue + ' (Walk-In)';
-      h += `<div class="driver-card" onmousedown="selectDriverEdit('${walkInName}', '${type}')" style="margin:6px 0 6px 0; border:1px dashed var(--warning); background:rgba(255, 204, 0, 0.1); box-shadow:none;"><div style="display:flex; justify-content:space-between; align-items:center;"><strong>âž• Assign "${rawValue}"</strong><span class="d-badge" style="background:var(--warning); color:#000; font-weight:900;">WALK-IN</span></div></div>`;
+      h += `<div class="driver-card" onmousedown="selectDriverEdit('${walkInName}', '${type}')" style="margin:6px 0 6px 0; border:1px dashed var(--warning); background:rgba(255, 204, 0, 0.1); box-shadow:none;"><div style="display:flex; justify-content:space-between; align-items:center;"><strong>➕ Assign "${rawValue}"</strong><span class="d-badge" style="background:var(--warning); color:#000; font-weight:900;">WALK-IN</span></div></div>`;
     }
     if (type === 'codriver')
       h =
@@ -1785,10 +1789,18 @@
     }
     initEditFocusMultiSelect(dep.goals || '');
     toggleRebalanceTargetZoneVisibility_('ed-focus-dropdown');
-    if (dep.targetZone) { const grp = document.getElementById('ed-target-zone-group'); if (grp) grp.style.display = 'block'; }
+    if (dep.targetZone) {
+      const grp = document.getElementById('ed-target-zone-group');
+      if (grp) grp.style.display = 'block';
+    }
     document.getElementById('ed-battery').value = dep.battery || '';
     document.getElementById('ed-training').checked = dep.isTraining || false;
-    document.getElementById('ed-ekey').value = String(dep.eKey || '').trim().toLowerCase() === 'yes' ? 'Yes' : 'No';
+    document.getElementById('ed-ekey').value =
+      String(dep.eKey || '')
+        .trim()
+        .toLowerCase() === 'yes'
+        ? 'Yes'
+        : 'No';
     document.getElementById('ed-notes').value = dep.dispatchNotes || '';
 
     const tgt = dep.targets || {};
@@ -1834,7 +1846,9 @@
         const grp = document.getElementById('ed-target-zone-group');
         const tdd = document.getElementById('ed-target-zone-dropdown');
         if (!grp || grp.style.display === 'none' || !tdd) return '';
-        return Array.from(tdd.querySelectorAll('input[type="checkbox"]:checked')).map((cb) => cb.value).join(', ');
+        return Array.from(tdd.querySelectorAll('input[type="checkbox"]:checked'))
+          .map((cb) => cb.value)
+          .join(', ');
       })(),
       goals: getSelectedFocusTasks('ed-focus-dropdown', 'ed-focus'),
       batteryTarget:
@@ -1895,7 +1909,6 @@
       })
       .updateDeploymentRecord(payload);
   }
-
 
   function confirmDeleteShiftPermanent() {
     if (!requireActiveDispatcher()) return;
@@ -1983,7 +1996,9 @@
         const grp = document.getElementById('target-zone-group');
         const tdd = document.getElementById('target-zone-dropdown');
         if (!grp || grp.style.display === 'none' || !tdd) return '';
-        return Array.from(tdd.querySelectorAll('input[type="checkbox"]:checked')).map((cb) => cb.value).join(', ');
+        return Array.from(tdd.querySelectorAll('input[type="checkbox"]:checked'))
+          .map((cb) => cb.value)
+          .join(', ');
       })(),
       goals: getSelectedFocusTasks('focus-dropdown', 'sel-focus'),
       batteryTarget:
@@ -2013,8 +2028,8 @@
     (globalState.vehicles || []).forEach((v) => {
       if (v.status === 'Dispatched' && v.driver === tech && v.rentalId !== rentalId) {
         v.status = 'Warehouse (Ready)';
-        v.driver = 'â€”';
-        v.zone = 'â€”';
+        v.driver = '—';
+        v.zone = '—';
         const oldDep = (globalState.deployments || []).find(
           (d) => d.rentalId === v.rentalId && d.status === 'Dispatched'
         );
@@ -2167,8 +2182,8 @@
     const v = (globalState.vehicles || []).find((x) => x.rentalId === payload.rentalId);
     if (v) {
       v.status = 'Warehouse (Ready)';
-      v.driver = 'â€”';
-      v.zone = 'â€”';
+      v.driver = '—';
+      v.zone = '—';
     }
     const d = (globalState.deployments || []).find((x) => x.id === payload.deploymentId);
     if (d) d.status = 'Completed';
@@ -2202,8 +2217,8 @@
     const v = globalState.vehicles.find((x) => x.rentalId === rentalId);
     if (v) {
       v.status = 'Warehouse (Ready)';
-      v.driver = 'â€”';
-      v.zone = 'â€”';
+      v.driver = '—';
+      v.zone = '—';
       v.safeToDrive = 'false';
     }
     (globalState.incidents || []).forEach((i) => {
@@ -2231,7 +2246,7 @@
         google.script.run.withFailureHandler((err) => console.error(err)).clearStagedTechs();
         renderBullpen();
       },
-      'ðŸ—‘ï¸ Clear Bullpen',
+      '🗑️ Clear Bullpen',
       'Clear All',
       true
     );
@@ -2244,12 +2259,12 @@
       if (isFleetView && typeof toggleFleetView === 'function') toggleFleetView();
       if (isRosterView && typeof toggleRosterView === 'function') toggleRosterView();
       document.body.classList.add('command-center-active');
-      btn.innerText = 'ðŸ”™ Exit Staging';
+      btn.innerText = '🔙 Exit Staging';
       btn.classList.replace('btn-primary', 'btn-outline');
       renderCommandCenter();
     } else {
       document.body.classList.remove('command-center-active');
-      btn.innerText = 'ðŸš€ Staging';
+      btn.innerText = '🚀 Staging';
       btn.classList.replace('btn-outline', 'btn-primary');
     }
   }
@@ -2312,7 +2327,7 @@
     if (navigator.vibrate) navigator.vibrate(20);
     touchGhostEl = document.createElement('div');
     touchGhostEl.style.cssText = `position:fixed; left:${x}px; top:${y}px; transform:translate(-50%,-120%); background:var(--veo-cyan-dark); color:#fff; padding:8px 14px; border-radius:8px; font-weight:800; font-size:13px; box-shadow:0 10px 25px rgba(0,0,0,0.35); pointer-events:none; z-index:99999; white-space:nowrap;`;
-    touchGhostEl.innerText = `ðŸ‘¤ ${touchDragTech}`;
+    touchGhostEl.innerText = `👤 ${touchDragTech}`;
     document.body.appendChild(touchGhostEl);
   }
   function cleanupTouchDrag() {
@@ -2405,7 +2420,7 @@
     const banner = document.getElementById('pending-assign-banner');
     const txt = document.getElementById('pending-assign-text');
     if (banner && txt) {
-      txt.innerText = `ðŸš€ Assigning ${techName} â€” Tap a Ready van (or Dispatched van for Co-Driver)`;
+      txt.innerText = `🚀 Assigning ${techName} — Tap a Ready van (or Dispatched van for Co-Driver)`;
       banner.style.display = 'flex';
     }
   }
@@ -2432,8 +2447,8 @@
           : '';
       detailsEl.innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-muted); margin-bottom:4px;">
-                    <span>Shift: <strong>${t.shift || 'â€”'}</strong> (${formatTechTime(t.start)} - ${formatTechTime(t.end)})</span>
-                    <button type="button" class="btn btn-outline" style="padding:3px 8px; font-size:10px;" onclick="closeCurrentModal(); openEditTechModal('${t.name.replace(/'/g, "\\'")}')">âš™ï¸ Profile</button>
+                    <span>Shift: <strong>${t.shift || '—'}</strong> (${formatTechTime(t.start)} - ${formatTechTime(t.end)})</span>
+                    <button type="button" class="btn btn-outline" style="padding:3px 8px; font-size:10px;" onclick="closeCurrentModal(); openEditTechModal('${t.name.replace(/'/g, "\\'")}')">⚙️ Profile</button>
                 </div>
                 ${getTechBadgesHTML(t)}${rstReasonHtml}
             `;
@@ -2510,7 +2525,7 @@
           .updateTechStageAction({ techName: tName, action: 'absent', status: status, notes: note });
         closeCurrentModal();
       },
-      `${status === 'Sick' ? 'ðŸ¤¢' : 'ðŸš¨'} Mark ${status}`,
+      `${status === 'Sick' ? '🤢' : '🚨'} Mark ${status}`,
       'e.g. Called in before shift...'
     );
   }
@@ -2704,7 +2719,7 @@
 
     const names = matchingTechs.map((t) => t.name);
     showAppConfirm(
-      `Import ${names.length} scheduled Tech${names.length === 1 ? '' : 's'} for ${target.shiftName} (${target.dayName} â€” ${target.reason}) into the Bullpen?\n\nSupport Group roles (OS, OM, Pitmaster, Lead) are automatically excluded.`,
+      `Import ${names.length} scheduled Tech${names.length === 1 ? '' : 's'} for ${target.shiftName} (${target.dayName} — ${target.reason}) into the Bullpen?\n\nSupport Group roles (OS, OM, Pitmaster, Lead) are automatically excluded.`,
       () => {
         const merged = Array.from(new Set([...(stagedTechs || []), ...names]));
         stagedTechs = merged;
@@ -2719,7 +2734,7 @@
           .withFailureHandler((err) => showAppAlert('Import error: ' + err.message))
           .saveStagedTechs({ techs: merged, shift: target.shiftName });
       },
-      'ðŸ“¥ Import Scheduled Shift',
+      '📥 Import Scheduled Shift',
       `Import ${names.length} Techs`
     );
   }
@@ -2831,7 +2846,7 @@
         .replace(/'/g, "\\'");
       const headerBadge = isOOS
         ? `<span style="font-size:10px; color:var(--text-muted);">Click to Revert</span>`
-        : `<span class="drag-handle" style="font-size:10px; background:var(--bg-main); padding:4px 8px; border-radius:4px; color:var(--text-muted); touch-action:none; cursor:grab;">â˜° Drag</span>`;
+        : `<span class="drag-handle" style="font-size:10px; background:var(--bg-main); padding:4px 8px; border-radius:4px; color:var(--text-muted); touch-action:none; cursor:grab;">☰ Drag</span>`;
       const shiftLine = `<div class="bullpen-shift-tag">${formatShiftWindowText_((t.stagedInfo && t.stagedInfo.shift) || t.shift || '', t.start, t.end)}</div>`;
       const activeVan = (globalState.vehicles || []).find((v) => {
         if (v.status !== 'Dispatched') return false;
@@ -2850,7 +2865,7 @@
       const vanStateText = isOOS
         ? `Status: ${absentStatus}`
         : activeVan
-          ? `Van: ${activeVan.cleanName} (Dispatched${activeDep && activeDep.shift ? ' â€¢ ' + activeDep.shift : ''}${activeFlags && activeFlags.isIncoming ? ' â€¢ Incoming' : ''}${activeFlags && activeFlags.isLate ? ' â€¢ Late' : ''})`
+          ? `Van: ${activeVan.cleanName} (Dispatched${activeDep && activeDep.shift ? ' • ' + activeDep.shift : ''}${activeFlags && activeFlags.isIncoming ? ' • Incoming' : ''}${activeFlags && activeFlags.isLate ? ' • Late' : ''})`
           : `Status: ${t.status || 'Available'}`;
       const vanStateLine = `<div class="bullpen-van-state${vanStateClass}">${vanStateText}</div>`;
       const zoneBadge =
@@ -2908,7 +2923,7 @@
           ? openIncs
               .map(
                 (i) =>
-                  `â€¢ [${i.severity || 'Minor'}] ${(i.category || i.impact || i.desc || i.issue || 'Service reported').trim()}`
+                  `• [${i.severity || 'Minor'}] ${(i.category || i.impact || i.desc || i.issue || 'Service reported').trim()}`
               )
               .join('\n')
           : 'Maintenance needed'
@@ -2931,19 +2946,19 @@
         const coDriverHtml = dep && dep.coDriver ? ` & ${dep.coDriver}` : '';
         const roleVal = dep && dep.role ? dep.role : 'Technician';
         const isRover = roleVal.toLowerCase() === 'rover';
-        const rolePill = `<span class="role-pill ${isRover ? 'role-rover' : 'role-tech'}" title="Shift Role: ${roleVal}">${isRover ? 'ðŸ§­' : 'ðŸ”§'} ${roleVal}</span>`;
+        const rolePill = `<span class="role-pill ${isRover ? 'role-rover' : 'role-tech'}" title="Shift Role: ${roleVal}">${isRover ? '🧭' : '🔧'} ${roleVal}</span>`;
         const taskPill =
           dep && dep.goals
-            ? `<span class="task-pill" title="Primary Shift Focus: ${dep.goals}">ðŸŽ¯ ${dep.goals}</span>`
+            ? `<span class="task-pill" title="Primary Shift Focus: ${dep.goals}">🎯 ${dep.goals}</span>`
             : '';
-        subText = `<div><div style="font-weight:700; color:var(--dispatched); font-size:12px; margin-top:6px;">ðŸ‘¤ ${primaryDriver}${coDriverHtml}</div><div class="card-shift-meta"><span>ðŸ•’ ${flags.shiftText}</span>${flags.lateBadgeHtml}</div><div class="card-tag-row">${rolePill}${taskPill}</div></div>`;
+        subText = `<div><div style="font-weight:700; color:var(--dispatched); font-size:12px; margin-top:6px;">👤 ${primaryDriver}${coDriverHtml}</div><div class="card-shift-meta"><span>🕒 ${flags.shiftText}</span>${flags.lateBadgeHtml}</div><div class="card-tag-row">${rolePill}${taskPill}</div></div>`;
       } else {
         subText = `<div style="font-size:11px; color:var(--text-muted); margin-top:8px;">Drop Tech Here</div>`;
       }
 
       const isCoast = v.coast && v.coast.toString().trim().toLowerCase() === 'yes';
       const coastBadge = isCoast
-        ? `<span style="font-size:10px; padding:2px 4px; border-radius:4px; background:rgba(52,199,89,0.15); color:var(--ready);" title="Coast Active">ðŸ’³</span>`
+        ? `<span style="font-size:10px; padding:2px 4px; border-radius:4px; background:rgba(52,199,89,0.15); color:var(--ready);" title="Coast Active">💳</span>`
         : '';
       const hasSamsaraSerial = v.samsaraSerial && v.samsaraSerial.trim() !== '';
       const openSamsaraTicket = (globalState.incidents || []).some(
@@ -2951,9 +2966,12 @@
       );
       const samsaraBadge =
         !hasSamsaraSerial || openSamsaraTicket
-          ? `<span style="font-size:10px; padding:2px 4px; border-radius:4px; background:rgba(255,59,48,0.15); color:var(--danger);" title="Samsara Issue">ðŸ“¡ âŒ</span>`
-          : `<span style="font-size:10px; padding:2px 4px; border-radius:4px; background:rgba(52,199,89,0.15); color:var(--ready);" title="Samsara Active">ðŸ“¡</span>`;
-      let displayZone = formatZoneRouteDisplay_((ccDep && ccDep.zone) || v.zone, (ccDep && ccDep.targetZone) || v.targetZone);
+          ? `<span style="font-size:10px; padding:2px 4px; border-radius:4px; background:rgba(255,59,48,0.15); color:var(--danger);" title="Samsara Issue">📡 âŒ</span>`
+          : `<span style="font-size:10px; padding:2px 4px; border-radius:4px; background:rgba(52,199,89,0.15); color:var(--ready);" title="Samsara Active">📡</span>`;
+      let displayZone = formatZoneRouteDisplay_(
+        (ccDep && ccDep.zone) || v.zone,
+        (ccDep && ccDep.targetZone) || v.targetZone
+      );
 
       html += `
             <div class="van-card compact-van-card ${bClass} ${ccHandoffClass} droppable-van"

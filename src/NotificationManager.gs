@@ -123,18 +123,18 @@ function notifyServiceEvent(data, incidentId) {
   const severity = data.isOos ? 'OUT OF SERVICE (OOS)' : 'Maintenance Needed (Safe)';
   const badgeColor = data.isOos ? '#FF3B30' : '#FFCC00';
   const textColor = data.isOos ? '#FFFFFF' : '#000000';
-  const subject = `${data.isOos ? 'ðŸš¨ OOS' : 'ðŸ”§ Service'}: ${data.cleanName || data.rentalId} â€” ${data.statusImpact || data.category}`;
+  const subject = `${data.isOos ? '🚨 OOS' : '🔧 Service'}: ${data.cleanName || data.rentalId} — ${data.statusImpact || data.category}`;
 
   const htmlBody = `
     <div style="font-family:Arial,sans-serif; max-width:560px; color:#202124;">
       <div style="background:${badgeColor}; color:${textColor}; padding:12px 16px; border-radius:8px 8px 0 0; font-weight:bold; font-size:15px;">
-        ${severity} â€” ${data.cleanName || data.rentalId} (${data.rentalId})
+        ${severity} — ${data.cleanName || data.rentalId} (${data.rentalId})
       </div>
       <div style="border:1px solid #e0e0e0; border-top:none; padding:16px; border-radius:0 0 8px 8px;">
         <p style="margin:0 0 8px;"><strong>Ticket ID:</strong> ${incidentId}</p>
         <p style="margin:0 0 8px;"><strong>Category:</strong> ${data.category || 'General'} | <strong>Impact Weight:</strong> -${data.impactWeight !== undefined ? data.impactWeight : 10} pts</p>
-        <p style="margin:0 0 8px;"><strong>Issue:</strong> ${data.statusImpact || 'â€”'}</p>
-        <p style="margin:0 0 8px;"><strong>Details:</strong> ${data.description || 'â€”'}</p>
+        <p style="margin:0 0 8px;"><strong>Issue:</strong> ${data.statusImpact || '—'}</p>
+        <p style="margin:0 0 8px;"><strong>Details:</strong> ${data.description || '—'}</p>
         <p style="margin:12px 0 0; font-size:12px; color:#5f6368;">Logged by: ${data.loggedBy || 'System'}</p>
       </div>
     </div>`;
@@ -145,9 +145,9 @@ function notifyServiceEvent(data, incidentId) {
 
 function notifyFleetEvent(eventType, data) {
   const labels = {
-    ADDED: { icon: 'âž•', title: 'New Vehicle Added', color: '#34C759' },
-    RETIRED: { icon: 'ðŸ›‘', title: 'Vehicle Retired', color: '#FF3B30' },
-    REACTIVATED: { icon: 'ðŸ”„', title: 'Vehicle Returned to Service', color: '#00B8CC' }
+    ADDED: { icon: '➕', title: 'New Vehicle Added', color: '#34C759' },
+    RETIRED: { icon: '🛑', title: 'Vehicle Retired', color: '#FF3B30' },
+    REACTIVATED: { icon: '🔄', title: 'Vehicle Returned to Service', color: '#00B8CC' }
   };
   const meta = labels[eventType] || { icon: 'ðŸš', title: 'Fleet Update', color: '#00B8CC' };
   const vanLabel = data.vanName || data.cleanName || data.rentalId;
@@ -172,18 +172,18 @@ function notifyFleetEvent(eventType, data) {
 }
 
 function notifyAccidentEvent(data, accidentId, linkedTicketId) {
-  const subject = `ðŸš¨ ACCIDENT REPORTED: ${data.cleanName || data.rentalId} â€” Driver: ${data.driver || 'Unknown'}`;
+  const subject = `🚨 ACCIDENT REPORTED: ${data.cleanName || data.rentalId} — Driver: ${data.driver || 'Unknown'}`;
   const htmlBody = `
     <div style="font-family:Arial,sans-serif; max-width:560px; color:#202124;">
       <div style="background:#FF3B30; color:#ffffff; padding:12px 16px; border-radius:8px 8px 0 0; font-weight:bold; font-size:15px;">
-        ðŸš¨ Vehicle Accident Report (${accidentId})
+        🚨 Vehicle Accident Report (${accidentId})
       </div>
       <div style="border:1px solid #e0e0e0; border-top:none; padding:16px; border-radius:0 0 8px 8px;">
         <p style="margin:0 0 8px;"><strong>Vehicle:</strong> ${data.cleanName || data.rentalId} (${data.rentalId})</p>
         <p style="margin:0 0 8px;"><strong>Driver:</strong> ${data.driver || 'Unknown'}</p>
         <p style="margin:0 0 8px;"><strong>Report Filed:</strong> ${data.reportFiled || 'No'}${data.reportNumber ? ' (#' + data.reportNumber + ')' : ''}</p>
-        <p style="margin:0 0 8px;"><strong>Damage Location:</strong> ${data.damageLocation || 'â€”'}</p>
-        <p style="margin:0 0 8px;"><strong>Details:</strong> ${data.description || 'â€”'}</p>
+        <p style="margin:0 0 8px;"><strong>Damage Location:</strong> ${data.damageLocation || '—'}</p>
+        <p style="margin:0 0 8px;"><strong>Details:</strong> ${data.description || '—'}</p>
         <p style="margin:0 0 8px;"><strong>Status Impact:</strong> ${data.isOos ? 'Marked OUT OF SERVICE' : linkedTicketId ? 'Linked Service Ticket (' + linkedTicketId + ')' : 'Logged Only'}</p>
         <p style="margin:12px 0 0; font-size:12px; color:#5f6368;">Logged by: ${data.loggedBy || 'System'}</p>
       </div>
@@ -262,7 +262,7 @@ function sendScheduledFleetReports(options) {
     }
     if (dueParts.length > 0) {
       pmItems.push(
-        `<li><strong>${v.cleanName} (${v.rentalId})</strong> [${v.powertrain}] â€” ${dueParts.join(' | ')}</li>`
+        `<li><strong>${v.cleanName} (${v.rentalId})</strong> [${v.powertrain}] — ${dueParts.join(' | ')}</li>`
       );
     }
   });
@@ -272,7 +272,7 @@ function sendScheduledFleetReports(options) {
     .filter((v) => ['Overdue', 'Due Soon', 'Not Logged'].includes(v.pm.cleaning.status))
     .map(
       (v) =>
-        `<li><strong>${v.cleanName} (${v.rentalId})</strong> â€” Last Cleaned: ${v.pm.cleaning.lastDate} (<strong>${v.pm.cleaning.status}</strong>)</li>`
+        `<li><strong>${v.cleanName} (${v.rentalId})</strong> — Last Cleaned: ${v.pm.cleaning.lastDate} (<strong>${v.pm.cleaning.status}</strong>)</li>`
     );
 
   // 3. Expiring Plates & Leases (<= 30 days)
@@ -284,7 +284,7 @@ function sendScheduledFleetReports(options) {
       expParts.push(`Lease/Contract ends <strong>${v.contractEndDate}</strong> (${v.contractDaysLeft}d)`);
     if (expParts.length > 0) {
       expiryItems.push(
-        `<li><strong>${v.cleanName} (${v.rentalId})</strong> [${v.ownershipType} / ${v.agency}] â€” ${expParts.join(' | ')}</li>`
+        `<li><strong>${v.cleanName} (${v.rentalId})</strong> [${v.ownershipType} / ${v.agency}] — ${expParts.join(' | ')}</li>`
       );
     }
   });
@@ -298,7 +298,7 @@ function sendScheduledFleetReports(options) {
     if (v.lemonFlag) flagParts.push(`Repeat Issues: <strong>${v.tickets90d} tickets in 90d</strong>`);
     if (flagParts.length > 0) {
       idleItems.push(
-        `<li><strong>${v.cleanName} (${v.rentalId})</strong> [${v.agency}] â€” ${flagParts.join(' | ')}</li>`
+        `<li><strong>${v.cleanName} (${v.rentalId})</strong> [${v.agency}] — ${flagParts.join(' | ')}</li>`
       );
     }
   });
@@ -312,28 +312,28 @@ function sendScheduledFleetReports(options) {
     if (rec.sections.has('pm')) {
       actionableCount += pmItems.length;
       blocks.push(`
-        <h3 style="margin:14px 0 6px; color:#00B8CC;">ðŸ”§ Preventive Maintenance Due / Overdue (${pmItems.length})</h3>
+        <h3 style="margin:14px 0 6px; color:#00B8CC;">🔧 Preventive Maintenance Due / Overdue (${pmItems.length})</h3>
         ${pmItems.length ? `<ul style="margin:0; padding-left:18px;">${pmItems.join('')}</ul>` : '<p style="margin:0; color:#5f6368;">All tracked vehicles are current on oil &amp; tire rotations.</p>'}
       `);
     }
     if (rec.sections.has('clean')) {
       actionableCount += cleanItems.length;
       blocks.push(`
-        <h3 style="margin:14px 0 6px; color:#00B8CC;">ðŸ§¼ Cleaning &amp; Detailing Schedule (${cleanItems.length})</h3>
+        <h3 style="margin:14px 0 6px; color:#00B8CC;">🧼 Cleaning &amp; Detailing Schedule (${cleanItems.length})</h3>
         ${cleanItems.length ? `<ul style="margin:0; padding-left:18px;">${cleanItems.join('')}</ul>` : '<p style="margin:0; color:#5f6368;">All active vehicles are clean and within schedule.</p>'}
       `);
     }
     if (rec.sections.has('expiry')) {
       actionableCount += expiryItems.length;
       blocks.push(`
-        <h3 style="margin:14px 0 6px; color:#FF3B30;">â° Expiring Plates &amp; Contracts â‰¤ 30 Days (${expiryItems.length})</h3>
+        <h3 style="margin:14px 0 6px; color:#FF3B30;">â° Expiring Plates &amp; Contracts ≤ 30 Days (${expiryItems.length})</h3>
         ${expiryItems.length ? `<ul style="margin:0; padding-left:18px;">${expiryItems.join('')}</ul>` : '<p style="margin:0; color:#5f6368;">No plates or contracts expiring in the next 30 days.</p>'}
       `);
     }
     if (rec.sections.has('idle')) {
       actionableCount += idleItems.length;
       blocks.push(`
-        <h3 style="margin:14px 0 6px; color:#d97706;">ðŸ’¸ Idle Rentals &amp; Repeat-Issue Radar (${idleItems.length})</h3>
+        <h3 style="margin:14px 0 6px; color:#d97706;">💸 Idle Rentals &amp; Repeat-Issue Radar (${idleItems.length})</h3>
         ${idleItems.length ? `<ul style="margin:0; padding-left:18px;">${idleItems.join('')}</ul>` : '<p style="margin:0; color:#5f6368;">No underutilized rentals or repeat-issue vehicles flagged.</p>'}
       `);
     }
@@ -343,9 +343,9 @@ function sendScheduledFleetReports(options) {
     const s = metrics.summary;
     const htmlBody = `
       <div style="font-family:Arial,sans-serif; max-width:620px; color:#202124;">
-        <h2 style="margin:0 0 4px;">${cfg.marketName} â€” Scheduled Fleet Action Report</h2>
+        <h2 style="margin:0 0 4px;">${cfg.marketName} — Scheduled Fleet Action Report</h2>
         <div style="font-size:12px; color:#5f6368; margin-bottom:10px;">
-          ${dateLabel} â€¢ Active Fleet: ${s.activeFleet} â€¢ Health: ${s.fleetHealthPct}% â€¢ 30d Util: ${s.avgUtilizationPct}% â€¢ PM Compliance: ${s.pmCompliancePct}%
+          ${dateLabel} • Active Fleet: ${s.activeFleet} • Health: ${s.fleetHealthPct}% • 30d Util: ${s.avgUtilizationPct}% • PM Compliance: ${s.pmCompliancePct}%
         </div>
         <hr style="border:0; border-top:1px solid #e0e0e0;">
         ${blocks.join('')}
@@ -354,7 +354,7 @@ function sendScheduledFleetReports(options) {
     try {
       MailApp.sendEmail({
         to: rec.email,
-        subject: `[${cfg.marketName}] Scheduled Fleet Report (${actionableCount} item${actionableCount === 1 ? '' : 's'}) â€” ${dateLabel}`,
+        subject: `[${cfg.marketName}] Scheduled Fleet Report (${actionableCount} item${actionableCount === 1 ? '' : 's'}) — ${dateLabel}`,
         body: 'View this email in an HTML-capable client for your scheduled VEO fleet action report.',
         htmlBody: htmlBody
       });
@@ -391,7 +391,7 @@ function triggerScheduledReportsNow(payload) {
 }
 
 /**
- * Scheduled Daily Digest â€” combines enabled categories per recipient so each person gets 1 email.
+ * Scheduled Daily Digest — combines enabled categories per recipient so each person gets 1 email.
  * Also runs sendScheduledFleetReports() for PM, Cleaning, Expirations, Idle Rentals & HQ Snapshot.
  */
 function sendDailyDigestEmail() {
@@ -428,7 +428,7 @@ function sendDailyDigestEmail() {
           const r = iData[i];
           if (!r[0] || String(r[9] || '').trim() !== '') continue;
           openTickets.push(
-            `<li><strong>${r[2]} (${r[3]})</strong> [${r[13] || 'Minor'}]: ${r[4]} â€” ${r[7] || r[5]}</li>`
+            `<li><strong>${r[2]} (${r[3]})</strong> [${r[13] || 'Minor'}]: ${r[4]} — ${r[7] || r[5]}</li>`
           );
         }
       }
@@ -443,7 +443,7 @@ function sendDailyDigestEmail() {
           if (ts < cutoffMs) continue;
           const act = String(r[3] || '').trim();
           if (['ADD_VEHICLE', 'RETIRE_VEHICLE', 'UNRETIRE_VEHICLE'].includes(act)) {
-            fleetChanges.push(`<li><strong>${act.replace('_', ' ')}</strong> â€” ${r[5]}: ${r[6]}</li>`);
+            fleetChanges.push(`<li><strong>${act.replace('_', ' ')}</strong> — ${r[5]}: ${r[6]}</li>`);
           }
         }
       }
@@ -457,7 +457,7 @@ function sendDailyDigestEmail() {
           const ts = r[11] instanceof Date ? r[11].getTime() : r[1] instanceof Date ? r[1].getTime() : 0;
           if (ts < cutoffMs) continue;
           recentAccidents.push(
-            `<li><strong>${r[2]} (${r[3]})</strong> â€” Driver: ${r[4]} | Damage: ${r[7]} | Report: ${r[5]} ${r[6] || ''}</li>`
+            `<li><strong>${r[2]} (${r[3]})</strong> — Driver: ${r[4]} | Damage: ${r[7]} | Report: ${r[5]} ${r[6] || ''}</li>`
           );
         }
       }
@@ -466,7 +466,7 @@ function sendDailyDigestEmail() {
         const blocks = [];
         if (rec.sections.has('service')) {
           blocks.push(`
-            <h3 style="margin:14px 0 6px; color:#00B8CC;">ðŸ”§ Open Service Tickets (${openTickets.length})</h3>
+            <h3 style="margin:14px 0 6px; color:#00B8CC;">🔧 Open Service Tickets (${openTickets.length})</h3>
             ${openTickets.length ? `<ul style="margin:0; padding-left:18px;">${openTickets.join('')}</ul>` : '<p style="margin:0; color:#5f6368;">No open service tickets.</p>'}
           `);
         }
@@ -478,14 +478,14 @@ function sendDailyDigestEmail() {
         }
         if (rec.sections.has('accident')) {
           blocks.push(`
-            <h3 style="margin:14px 0 6px; color:#FF3B30;">ðŸš¨ Accidents Reported (Last 24h: ${recentAccidents.length})</h3>
+            <h3 style="margin:14px 0 6px; color:#FF3B30;">🚨 Accidents Reported (Last 24h: ${recentAccidents.length})</h3>
             ${recentAccidents.length ? `<ul style="margin:0; padding-left:18px;">${recentAccidents.join('')}</ul>` : '<p style="margin:0; color:#5f6368;">No accidents reported in the last 24 hours.</p>'}
           `);
         }
 
         const htmlBody = `
           <div style="font-family:Arial,sans-serif; max-width:600px; color:#202124;">
-            <h2 style="margin:0 0 4px;">${cfg.marketName} â€” Daily Operations Digest</h2>
+            <h2 style="margin:0 0 4px;">${cfg.marketName} — Daily Operations Digest</h2>
             <div style="font-size:12px; color:#5f6368; margin-bottom:12px;">${dateLabel} (${cfg.timezone})</div>
             <hr style="border:0; border-top:1px solid #e0e0e0;">
             ${blocks.join('')}
@@ -494,7 +494,7 @@ function sendDailyDigestEmail() {
         try {
           MailApp.sendEmail({
             to: rec.email,
-            subject: `[${cfg.marketName}] Daily Fleet Digest â€” ${dateLabel}`,
+            subject: `[${cfg.marketName}] Daily Fleet Digest — ${dateLabel}`,
             body: 'View this email in an HTML-capable client for the full daily fleet digest.',
             htmlBody: htmlBody
           });

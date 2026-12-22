@@ -66,7 +66,7 @@
     const savedName = localStorage.getItem('veo_active_dispatcher') || '';
 
     sel.innerHTML =
-      '<option value="">âš ï¸ Select Dispatcher...</option>' +
+      '<option value="">⚠️ Select Dispatcher...</option>' +
       list
         .map((d) => {
           const safeName = d.name.replace(/"/g, '&quot;');
@@ -107,7 +107,7 @@
     if (activeDispatcher) return true;
     showAppAlert(
       'Please select your name in the "On Desk" dropdown at the top of the screen before performing this action.',
-      'ðŸ‘¤ Who is Dispatching?',
+      '👤 Who is Dispatching?',
       'warning'
     );
     return false;
@@ -231,7 +231,7 @@
     if (dateEl) dateEl.innerText = info.dateText;
     if (shiftEl) shiftEl.innerText = info.activeShift;
     if (brandEl && globalState?.config?.marketName) {
-      brandEl.title = `${globalState.config.marketName} (${globalState.config.marketId || ''}) â€” ${info.timezone}`;
+      brandEl.title = `${globalState.config.marketName} (${globalState.config.marketId || ''}) — ${info.timezone}`;
     }
   }
 
@@ -273,11 +273,11 @@
     if (mode === 'prompt') setTimeout(() => inputEl.focus(), 50);
   }
 
-  function showAppAlert(message, title = 'âš ï¸ Notice', type = 'error') {
+  function showAppAlert(message, title = '⚠️ Notice', type = 'error') {
     showAppDialog({ title, message: personalizeMessage(message), mode: 'alert', type, okText: 'OK' });
   }
 
-  function showAppConfirm(message, onConfirm, title = 'âš ï¸ Confirm Action', okText = 'Confirm', isDanger = false) {
+  function showAppConfirm(message, onConfirm, title = '⚠️ Confirm Action', okText = 'Confirm', isDanger = false) {
     showAppDialog({
       title,
       message: personalizeMessage(message),
@@ -310,9 +310,9 @@
   // --- 3-WAY THEME ENGINE (LIGHT -> DARK -> 90s NEON UFO) ---
   const THEME_ORDER = ['light', 'dark', 'neon'];
   const THEME_META = {
-    light: { icon: 'ðŸŒ™', title: 'Theme: Light (Click for Dark)' },
-    dark: { icon: 'ðŸ›¸', title: 'Theme: Dark (Click for 90s Neon UFO)' },
-    neon: { icon: 'â˜€ï¸', title: 'Theme: 90s Neon UFO (Click for Light)' }
+    light: { icon: '🌙', title: 'Theme: Light (Click for Dark)' },
+    dark: { icon: '🛸', title: 'Theme: Dark (Click for 90s Neon UFO)' },
+    neon: { icon: '☀️', title: 'Theme: 90s Neon UFO (Click for Light)' }
   };
 
   function applyTheme(theme) {

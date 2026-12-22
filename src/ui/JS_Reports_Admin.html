@@ -42,7 +42,18 @@
     shiftHistoryMode = mode;
     const isFleetMode = FLEET_REPORT_MODES.includes(mode);
 
-    ['export', 'day', 'driver', 'utilization', 'downtime', 'pm', 'assets', 'active_service', 'all_service', 'audit'].forEach((m) => {
+    [
+      'export',
+      'day',
+      'driver',
+      'utilization',
+      'downtime',
+      'pm',
+      'assets',
+      'active_service',
+      'all_service',
+      'audit'
+    ].forEach((m) => {
       const el = document.getElementById('sh-tab-' + m);
       if (el) el.classList.toggle('active', m === mode);
     });
@@ -144,19 +155,19 @@
 
     if (mode === 'utilization') {
       const modeLabels = {
-        daily: 'Daily (â‰¥1/day)',
+        daily: 'Daily (≥1/day)',
         shift_slots: `Shift Capacity (${payload.window.targetShiftsPerDay}/day)`,
         hours: `Hours (${payload.window.targetHoursPerDay}h/day)`
       };
       const modeLbl = modeLabels[payload.window.utilMode] || 'Daily';
-      subtitle.innerText = `Fleet Utilization (${modeLbl}) â€¢ ${winLabel}${payload.window.marketBaselineDate && payload.window.respectBaselines ? ' â€¢ Floor: ' + payload.window.marketBaselineDate : ''}`;
+      subtitle.innerText = `Fleet Utilization (${modeLbl}) • ${winLabel}${payload.window.marketBaselineDate && payload.window.respectBaselines ? ' • Floor: ' + payload.window.marketBaselineDate : ''}`;
       summaryPills = `
               <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
-                <span class="kpi-pill kpi-pill-cyan">ðŸ“ˆ Avg Utilization: ${s.avgUtilizationPct}%</span>
-                <span class="kpi-pill">ðŸš€ Total Shifts: ${s.totalShifts}</span>
-                <span class="kpi-pill">â±ï¸ Hours Out: ${s.totalHoursOut}h</span>
-                <span class="kpi-pill">ðŸ”‹ Batteries Moved: ${s.totalBatteries}</span>
-                ${s.idleRentalCount > 0 ? `<span class="kpi-pill kpi-pill-warn">ðŸ’¸ Idle Rentals (&lt;${payload.window.idleThresholdPct ?? 30}%): ${s.idleRentalCount}</span>` : ''}
+                <span class="kpi-pill kpi-pill-cyan">📈 Avg Utilization: ${s.avgUtilizationPct}%</span>
+                <span class="kpi-pill">🚀 Total Shifts: ${s.totalShifts}</span>
+                <span class="kpi-pill">â±️ Hours Out: ${s.totalHoursOut}h</span>
+                <span class="kpi-pill">🔋 Batteries Moved: ${s.totalBatteries}</span>
+                ${s.idleRentalCount > 0 ? `<span class="kpi-pill kpi-pill-warn">💸 Idle Rentals (&lt;${payload.window.idleThresholdPct ?? 30}%): ${s.idleRentalCount}</span>` : ''}
               </div>`;
       tableHtml =
         `<table class="sh-table"><thead><tr><th>Van</th><th>Ownership / Agency</th><th>Powertrain</th><th>Shifts</th><th>Active / Idle Days</th><th>Util %</th><th>Hours Out</th><th>Batteries</th><th>Flags</th></tr></thead><tbody>` +
@@ -171,13 +182,13 @@
                 <td><strong>${v.utilizationPct}%</strong></td>
                 <td>${v.totalHoursOut}h</td>
                 <td>${v.batteriesMoved}</td>
-                <td>${v.idleRentalFlag ? '<span class="d-badge b-fail">IDLE RENTAL</span>' : v.utilizationPct >= 90 ? '<span class="d-badge" style="background:rgba(255,204,0,0.2); color:var(--text-main);">HIGH USE</span>' : 'â€”'}</td>
+                <td>${v.idleRentalFlag ? '<span class="d-badge b-fail">IDLE RENTAL</span>' : v.utilizationPct >= 90 ? '<span class="d-badge" style="background:rgba(255,204,0,0.2); color:var(--text-main);">HIGH USE</span>' : '—'}</td>
               </tr>`
           )
           .join('') +
         `</tbody></table>`;
     } else if (mode === 'downtime') {
-      subtitle.innerText = `Maintenance, Downtime & MTTR â€¢ ${winLabel}`;
+      subtitle.innerText = `Maintenance, Downtime & MTTR • ${winLabel}`;
       const agencyHtml =
         payload.mttrByAgency && payload.mttrByAgency.length > 0
           ? `<div style="margin-bottom:12px; padding:10px 12px; background:var(--bg-modal-head); border:1px solid var(--border-color); border-radius:8px; font-size:12px;">
@@ -192,11 +203,11 @@
           : '';
       summaryPills = `
               <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
-                <span class="kpi-pill">â¤ï¸ Fleet Health: ${s.fleetHealthPct}%</span>
-                <span class="kpi-pill">ðŸ”´ OOS Now: ${s.oos}</span>
-                <span class="kpi-pill">â±ï¸ Total OOS Downtime: ${s.totalDowntimeDays}d</span>
-                <span class="kpi-pill kpi-pill-cyan">ðŸ”§ Avg MTTR: ${s.avgMttrDays !== null ? s.avgMttrDays + 'd' : 'â€”'}</span>
-                ${s.lemonCount > 0 ? `<span class="kpi-pill kpi-pill-danger">ðŸ‹ Repeat Offenders (â‰¥3/90d): ${s.lemonCount}</span>` : ''}
+                <span class="kpi-pill">â¤️ Fleet Health: ${s.fleetHealthPct}%</span>
+                <span class="kpi-pill">🔴 OOS Now: ${s.oos}</span>
+                <span class="kpi-pill">â±️ Total OOS Downtime: ${s.totalDowntimeDays}d</span>
+                <span class="kpi-pill kpi-pill-cyan">🔧 Avg MTTR: ${s.avgMttrDays !== null ? s.avgMttrDays + 'd' : '—'}</span>
+                ${s.lemonCount > 0 ? `<span class="kpi-pill kpi-pill-danger">ðŸ‹ Repeat Offenders (≥3/90d): ${s.lemonCount}</span>` : ''}
               </div>${agencyHtml}`;
       tableHtml =
         `<table class="sh-table"><thead><tr><th>Van</th><th>Agency</th><th>Status</th><th>Health</th><th>Open / Closed Tix</th><th>90d Tix</th><th>OOS Downtime</th><th>Avg MTTR</th><th>Alert</th></tr></thead><tbody>` +
@@ -210,19 +221,19 @@
                 <td>${v.openTickets} / ${v.closedTickets}</td>
                 <td>${v.tickets90d}</td>
                 <td>${v.downtimeDays}d</td>
-                <td>${v.mttrDays !== null ? v.mttrDays + 'd' : 'â€”'}</td>
-                <td>${v.lemonFlag ? '<span class="d-badge b-fail">ðŸ‹ REPEAT</span>' : 'â€”'}</td>
+                <td>${v.mttrDays !== null ? v.mttrDays + 'd' : '—'}</td>
+                <td>${v.lemonFlag ? '<span class="d-badge b-fail">ðŸ‹ REPEAT</span>' : '—'}</td>
               </tr>`
           )
           .join('') +
         `</tbody></table>`;
     } else if (mode === 'pm') {
-      subtitle.innerText = `PM & Cleaning Compliance â€¢ As of ${payload.window.endDate}`;
+      subtitle.innerText = `PM & Cleaning Compliance • As of ${payload.window.endDate}`;
       summaryPills = `
               <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
-                <span class="kpi-pill kpi-pill-ok">âœ… PM Compliance: ${s.pmCompliancePct}%</span>
-                <span class="kpi-pill ${s.pmOverdueCount > 0 ? 'kpi-pill-danger' : ''}">ðŸ”´ Overdue: ${s.pmOverdueCount}</span>
-                <span class="kpi-pill ${s.pmDueSoonCount > 0 ? 'kpi-pill-warn' : ''}">ðŸŸ¡ Due Soon: ${s.pmDueSoonCount}</span>
+                <span class="kpi-pill kpi-pill-ok">✅ PM Compliance: ${s.pmCompliancePct}%</span>
+                <span class="kpi-pill ${s.pmOverdueCount > 0 ? 'kpi-pill-danger' : ''}">🔴 Overdue: ${s.pmOverdueCount}</span>
+                <span class="kpi-pill ${s.pmDueSoonCount > 0 ? 'kpi-pill-warn' : ''}">🟡 Due Soon: ${s.pmDueSoonCount}</span>
               </div>`;
       const badge = (st) =>
         st === 'Overdue'
@@ -239,7 +250,7 @@
             (v) => `<tr>
                 <td><strong>${v.cleanName}</strong><div style="font-size:10.5px; color:var(--text-muted);">${v.rentalId}</div></td>
                 <td>${v.powertrain}</td>
-                <td>${v.odometer ? Number(v.odometer).toLocaleString() : 'â€”'}</td>
+                <td>${v.odometer ? Number(v.odometer).toLocaleString() : '—'}</td>
                 <td>${v.pm.oil.status === 'N/A' ? '<span style="color:var(--text-muted);">N/A (EV)</span>' : `${v.pm.oil.lastDate}<div style="font-size:10.5px;">${badge(v.pm.oil.status)}</div>`}</td>
                 <td>${v.pm.tireRotation.lastDate}<div style="font-size:10.5px;">${badge(v.pm.tireRotation.status)}</div></td>
                 <td>${v.pm.cleaning.lastDate}<div style="font-size:10.5px;">${badge(v.pm.cleaning.status)}</div></td>
@@ -249,27 +260,27 @@
           .join('') +
         `</tbody></table>`;
     } else if (mode === 'assets') {
-      subtitle.innerText = `Asset & Lease / Compliance Ledger â€¢ ${rows.length} Vehicles`;
+      subtitle.innerText = `Asset & Lease / Compliance Ledger • ${rows.length} Vehicles`;
       const ownSummary = Object.entries(payload.byOwnership || {})
         .map(([k, val]) => `<span class="kpi-pill">${k}: ${val.count}</span>`)
         .join('');
       summaryPills = `
               <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
                 ${ownSummary}
-                <span class="kpi-pill ${s.expiringDocsCount > 0 ? 'kpi-pill-danger' : 'kpi-pill-ok'}">â° Expiring â‰¤30d: ${s.expiringDocsCount}</span>
+                <span class="kpi-pill ${s.expiringDocsCount > 0 ? 'kpi-pill-danger' : 'kpi-pill-ok'}">â° Expiring ≤30d: ${s.expiringDocsCount}</span>
               </div>`;
       tableHtml =
         `<table class="sh-table"><thead><tr><th>Van</th><th>Ownership / Agency</th><th>Powertrain / Model</th><th>Plate &amp; Exp</th><th>Contract End</th><th>Odometer</th><th>Samsara / Coast</th></tr></thead><tbody>` +
         rows
           .map(
             (v) => `<tr>
-                <td><strong>${v.cleanName}</strong><div style="font-size:10.5px; color:var(--text-muted);">${v.rentalId} â€¢ ${v.status}</div></td>
+                <td><strong>${v.cleanName}</strong><div style="font-size:10.5px; color:var(--text-muted);">${v.rentalId} • ${v.status}</div></td>
                 <td><strong>${v.ownershipType}</strong><div style="font-size:10.5px; color:var(--text-muted);">${v.agency}</div></td>
                 <td>${v.powertrain}<div style="font-size:10.5px; color:var(--text-muted);">${v.makeModel || v.type}</div></td>
-                <td>${v.plate || 'â€”'}<div style="font-size:10.5px; color:${v.plateExpiringSoon ? 'var(--oos); font-weight:800;' : 'var(--text-muted);'}">Exp: ${v.plateExpDate}</div></td>
+                <td>${v.plate || '—'}<div style="font-size:10.5px; color:${v.plateExpiringSoon ? 'var(--oos); font-weight:800;' : 'var(--text-muted);'}">Exp: ${v.plateExpDate}</div></td>
                 <td style="color:${v.contractExpiringSoon ? 'var(--oos); font-weight:800;' : 'inherit'};">${v.contractEndDate}</td>
-                <td>${v.odometer ? Number(v.odometer).toLocaleString() : 'â€”'}</td>
-                <td>${v.samsaraActive ? 'ðŸ“¡âœ…' : 'ðŸ“¡âŒ'} ${v.coastEnrolled ? 'ðŸ’³âœ…' : 'ðŸ’³âŒ'}</td>
+                <td>${v.odometer ? Number(v.odometer).toLocaleString() : '—'}</td>
+                <td>${v.samsaraActive ? '📡✅' : '📡âŒ'} ${v.coastEnrolled ? '💳✅' : '💳âŒ'}</td>
               </tr>`
           )
           .join('') +
@@ -292,7 +303,7 @@
     if (subtitle) {
       subtitle.innerText =
         callOffCount > 0
-          ? `${dispatchedCount} dispatched â€¢ ${callOffCount} call-off${callOffCount === 1 ? '' : 's'} (Oppenheimer Export)`
+          ? `${dispatchedCount} dispatched • ${callOffCount} call-off${callOffCount === 1 ? '' : 's'} (Oppenheimer Export)`
           : `${dispatchedCount} active driver${dispatchedCount === 1 ? '' : 's'} (Oppenheimer Export)`;
     }
     if (previewEl) {
@@ -342,13 +353,13 @@
     const absenceCount = (rows || []).filter((r) => r.recordType === 'absence').length;
     const summaryCounts =
       absenceCount > 0
-        ? `${dispatchCount} dispatch${dispatchCount === 1 ? '' : 'es'} â€¢ ${absenceCount} call-off${absenceCount === 1 ? '' : 's'}`
+        ? `${dispatchCount} dispatch${dispatchCount === 1 ? '' : 'es'} • ${absenceCount} call-off${absenceCount === 1 ? '' : 's'}`
         : `${dispatchCount} dispatch${dispatchCount === 1 ? '' : 'es'}`;
 
     if (filters.mode === 'day') {
-      subtitle.innerText = `${filters.date} â€¢ ${filters.shift === 'All' ? 'All 3 Shifts' : filters.shift} (${summaryCounts})`;
+      subtitle.innerText = `${filters.date} • ${filters.shift === 'All' ? 'All 3 Shifts' : filters.shift} (${summaryCounts})`;
     } else {
-      subtitle.innerText = `${filters.driverName} â€¢ ${filters.daysBack === '0' ? 'All Time' : 'Last ' + filters.daysBack + ' Days'} (${summaryCounts})`;
+      subtitle.innerText = `${filters.driverName} • ${filters.daysBack === '0' ? 'All Time' : 'Last ' + filters.daysBack + ' Days'} (${summaryCounts})`;
     }
 
     if (!rows || rows.length === 0) {
@@ -358,10 +369,10 @@
     }
 
     if (filters.mode === 'day' && filters.shift === 'All') {
-      const shIcons = ['ðŸŒ…', 'â˜€ï¸', 'ðŸŒ™'];
+      const shIcons = ['🌅', '☀️', '🌙'];
       const shiftGroups = getActiveConfiguredShifts().map((s, idx) => ({
         key: s.name,
-        label: `${shIcons[idx] || 'ðŸ•’'} ${s.name}`,
+        label: `${shIcons[idx] || '🕒'} ${s.name}`,
         items: []
       }));
       const otherItems = [];
@@ -379,24 +390,24 @@
         if (match) match.items.push(r);
         else otherItems.push(r);
       });
-      if (otherItems.length > 0) shiftGroups.push({ key: 'Other', label: 'ðŸ“‹ Other / Unassigned', items: otherItems });
+      if (otherItems.length > 0) shiftGroups.push({ key: 'Other', label: '📋 Other / Unassigned', items: otherItems });
 
       const renderShiftCard = (d) => {
         if (d.recordType === 'absence') {
-          const absIcon = (d.status || '').toLowerCase() === 'sick' ? 'ðŸ¤¢' : 'ðŸš¨';
+          const absIcon = (d.status || '').toLowerCase() === 'sick' ? '🤢' : '🚨';
           const noteBox = d.instructions
             ? `<div class="sh-note-box" style="border-left-color:var(--oos);"><strong>Notes:</strong> ${d.instructions}</div>`
             : '';
-          return `<div class="sh-card" style="border:1px dashed var(--oos); background:rgba(255,59,48,0.06);"><div style="display:flex; justify-content:space-between; align-items:center; gap:6px;"><strong>ðŸ‘¤ ${d.tech}</strong><span class="d-badge b-fail">${absIcon} ${(d.status || 'ABSENT').toUpperCase()}</span></div>${noteBox}</div>`;
+          return `<div class="sh-card" style="border:1px dashed var(--oos); background:rgba(255,59,48,0.06);"><div style="display:flex; justify-content:space-between; align-items:center; gap:6px;"><strong>👤 ${d.tech}</strong><span class="d-badge b-fail">${absIcon} ${(d.status || 'ABSENT').toUpperCase()}</span></div>${noteBox}</div>`;
         }
         const driverLine = d.coDriver
           ? `<strong>${d.tech}</strong> <span style="color:var(--text-muted);">+ ${d.coDriver}</span>`
-          : `<strong>${d.tech || 'â€”'}</strong>`;
+          : `<strong>${d.tech || '—'}</strong>`;
         const trainTag = d.isTraining
           ? `<span class="d-badge" style="background:rgba(255,204,0,0.2); color:var(--text-main); margin-left:4px;">TRN</span>`
           : '';
         const focusLine = d.goals
-          ? `<span style="color:var(--veo-cyan-dark); font-weight:700;">ðŸŽ¯ ${d.goals}</span>`
+          ? `<span style="color:var(--veo-cyan-dark); font-weight:700;">🎯 ${d.goals}</span>`
           : '';
         const targetsLine = d.targets
           ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:4px;"><strong>Targets:</strong> ${d.targets}</div>`
@@ -417,12 +428,12 @@
         return `
                     <div class="sh-card">
                         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
-                            <div>ðŸ‘¤ ${driverLine}${trainTag}</div>
-                            <span style="font-size:10px; color:var(--text-muted); white-space:nowrap;">${d.timeOut} â€“ ${d.timeIn}</span>
+                            <div>👤 ${driverLine}${trainTag}</div>
+                            <span style="font-size:10px; color:var(--text-muted); white-space:nowrap;">${d.timeOut} – ${d.timeIn}</span>
                         </div>
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px; gap:6px; flex-wrap:wrap;">
                             <span style="font-weight:700;">ðŸš ${d.vehicle} <span style="font-weight:normal; color:var(--text-muted);">(${d.rentalId})</span></span>
-                            <span style="font-weight:800; color:var(--veo-cyan-dark);">ðŸ“ ${d.zone || 'â€”'}</span>
+                            <span style="font-weight:800; color:var(--veo-cyan-dark);">ðŸ“ ${d.zone || '—'}</span>
                         </div>
                         ${focusLine ? `<div style="margin-top:4px; font-size:11px;">${focusLine}</div>` : ''}
                         ${targetsLine}${dispByLine}${progHtml}${instrHtml}${checkInHtml}
@@ -436,7 +447,7 @@
           .map((g) => {
             const gAbs = g.items.filter((x) => x.recordType === 'absence').length;
             const gDisp = g.items.length - gAbs;
-            const countLabel = gAbs > 0 ? `${gDisp} out â€¢ ${gAbs} off` : `${gDisp}`;
+            const countLabel = gAbs > 0 ? `${gDisp} out • ${gAbs} off` : `${gDisp}`;
             return `<div class="sh-shift-col"><div class="sh-shift-col-head"><span>${g.label}</span><span style="font-size:11px; color:var(--text-muted);">${countLabel}</span></div>${g.items.length > 0 ? g.items.map(renderShiftCard).join('') : '<div style="font-size:12px; color:var(--text-muted); font-style:italic; padding:8px 4px;">No dispatches</div>'}</div>`;
           })
           .join('') +
@@ -450,9 +461,9 @@
 
     rows.forEach((d) => {
       if (d.recordType === 'absence') {
-        const absIcon = (d.status || '').toLowerCase() === 'sick' ? 'ðŸ¤¢' : 'ðŸš¨';
+        const absIcon = (d.status || '').toLowerCase() === 'sick' ? '🤢' : '🚨';
         const absBadge = `<span class="d-badge b-fail">${absIcon} ${(d.status || 'ABSENT').toUpperCase()}</span>`;
-        html += `<tr style="background:rgba(255,59,48,0.06);">${isDriverMode ? `<td style="white-space:nowrap;"><strong>${d.date}</strong><div style="font-size:11px; color:var(--text-muted);">${d.shift}</div></td><td>${absBadge}</td>` : `<td style="white-space:nowrap; color:var(--oos); font-weight:700;">Call-Off</td><td><strong>${d.tech}</strong><div style="margin-top:2px;">${absBadge}</div></td>`}<td style="color:var(--text-muted);">â€”</td><td style="color:var(--text-muted);">â€”</td><td style="color:var(--oos); font-weight:700;">${d.status}</td><td style="max-width:300px; word-break:break-word;">${d.instructions || '<span style="color:var(--text-muted);">â€”</span>'}</td>${isDriverMode ? '<td style="color:var(--text-muted);">â€”</td>' : ''}</tr>`;
+        html += `<tr style="background:rgba(255,59,48,0.06);">${isDriverMode ? `<td style="white-space:nowrap;"><strong>${d.date}</strong><div style="font-size:11px; color:var(--text-muted);">${d.shift}</div></td><td>${absBadge}</td>` : `<td style="white-space:nowrap; color:var(--oos); font-weight:700;">Call-Off</td><td><strong>${d.tech}</strong><div style="margin-top:2px;">${absBadge}</div></td>`}<td style="color:var(--text-muted);">—</td><td style="color:var(--text-muted);">—</td><td style="color:var(--oos); font-weight:700;">${d.status}</td><td style="max-width:300px; word-break:break-word;">${d.instructions || '<span style="color:var(--text-muted);">—</span>'}</td>${isDriverMode ? '<td style="color:var(--text-muted);">—</td>' : ''}</tr>`;
         return;
       }
       const roleLabel = isDriverMode
@@ -481,7 +492,7 @@
           `<div style="font-size:11px; color:#af52de; white-space:pre-line; margin-top:3px;"><strong>Progression:</strong>\n${d.changeLog}</div>`
         );
 
-      html += `<tr>${isDriverMode ? `<td style="white-space:nowrap;"><strong>${d.date}</strong><div style="font-size:11px; color:var(--text-muted);">${d.shift}</div></td><td>${roleLabel}</td>` : `<td style="white-space:nowrap;">${d.timeOut}<div style="font-size:11px; color:var(--text-muted);">${d.timeIn}</div></td><td>${driverCell}</td>`}<td style="white-space:nowrap;"><strong>${d.vehicle}</strong><div style="font-size:10px; color:var(--text-muted);">${d.rentalId}</div></td><td style="font-weight:700; color:var(--veo-cyan-dark);">${d.zone || 'â€”'}</td><td><div>${d.goals || 'â€”'}</div>${d.targets ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">${d.targets}</div>` : ''}</td><td style="max-width:300px; word-break:break-word;">${notesParts.join('') || '<span style="color:var(--text-muted);">â€”</span>'}</td>${isDriverMode ? `<td style="white-space:nowrap; font-size:11px;">${d.timeOut}<br><span style="color:var(--text-muted);">${d.timeIn}</span></td>` : ''}</tr>`;
+      html += `<tr>${isDriverMode ? `<td style="white-space:nowrap;"><strong>${d.date}</strong><div style="font-size:11px; color:var(--text-muted);">${d.shift}</div></td><td>${roleLabel}</td>` : `<td style="white-space:nowrap;">${d.timeOut}<div style="font-size:11px; color:var(--text-muted);">${d.timeIn}</div></td><td>${driverCell}</td>`}<td style="white-space:nowrap;"><strong>${d.vehicle}</strong><div style="font-size:10px; color:var(--text-muted);">${d.rentalId}</div></td><td style="font-weight:700; color:var(--veo-cyan-dark);">${d.zone || '—'}</td><td><div>${d.goals || '—'}</div>${d.targets ? `<div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">${d.targets}</div>` : ''}</td><td style="max-width:300px; word-break:break-word;">${notesParts.join('') || '<span style="color:var(--text-muted);">—</span>'}</td>${isDriverMode ? `<td style="white-space:nowrap; font-size:11px;">${d.timeOut}<br><span style="color:var(--text-muted);">${d.timeIn}</span></td>` : ''}</tr>`;
     });
     html += `</tbody></table>`;
     container.innerHTML = html;
@@ -560,7 +571,7 @@
     const total = payload ? payload.totalMatched : 0;
 
     const rangeLbl = filters.daysBack === '0' ? 'All Time' : `Last ${filters.daysBack} Days`;
-    subtitle.innerText = `System Audit Log â€¢ ${rangeLbl} (${entries.length}${total > entries.length ? ' of ' + total : ''} entries)`;
+    subtitle.innerText = `System Audit Log • ${rangeLbl} (${entries.length}${total > entries.length ? ' of ' + total : ''} entries)`;
 
     if (entries.length === 0) {
       container.innerHTML =
@@ -570,13 +581,13 @@
 
     const entityIcon = (ent) => {
       const e = String(ent || '').toLowerCase();
-      if (e.includes('tech')) return 'ðŸ‘¤';
+      if (e.includes('tech')) return '👤';
       if (e.includes('vehicle')) return 'ðŸš';
-      if (e.includes('deploy')) return 'ðŸš€';
-      if (e.includes('incident')) return 'ðŸ”§';
-      if (e.includes('accident')) return 'ðŸš¨';
-      if (e.includes('setting')) return 'âš™ï¸';
-      return 'ðŸ§¬';
+      if (e.includes('deploy')) return '🚀';
+      if (e.includes('incident')) return '🔧';
+      if (e.includes('accident')) return '🚨';
+      if (e.includes('setting')) return '⚙️';
+      return '🧬';
     };
 
     const rowsHtml = entries
@@ -588,16 +599,16 @@
             '<div class="al-diff-list">' +
             row.changes
               .map((c) => {
-                const hasOld = c.old && c.old !== 'â€”' && c.old !== 'New' && c.old !== 'New Hire';
+                const hasOld = c.old && c.old !== '—' && c.old !== 'New' && c.old !== 'New Hire';
                 const oldPart = hasOld
-                  ? `<span class="al-diff-old">${escapeAuditHtml(c.old)}</span><span class="al-diff-arrow">â†’</span>`
+                  ? `<span class="al-diff-old">${escapeAuditHtml(c.old)}</span><span class="al-diff-arrow">→</span>`
                   : '';
                 return `<span class="al-diff-chip"><span class="al-diff-field">${escapeAuditHtml(c.field)}:</span> ${oldPart}<span class="al-diff-new">${escapeAuditHtml(c.new)}</span></span>`;
               })
               .join('') +
             '</div>';
         } else {
-          changeHtml = `<div style="font-size:12px; color:var(--text-main); word-break:break-word;">${escapeAuditHtml(row.details || 'â€”')}</div>`;
+          changeHtml = `<div style="font-size:12px; color:var(--text-main); word-break:break-word;">${escapeAuditHtml(row.details || '—')}</div>`;
         }
 
         const showRecId =
@@ -619,7 +630,7 @@
                 </td>
                 <td style="min-width:165px;">
                   <div style="font-weight:800;">${entityIcon(row.entity)} ${escapeAuditHtml(row.targetName)}</div>
-                  <div style="font-size:10.5px; color:var(--text-muted);">${escapeAuditHtml(row.entity)}${showRecId ? ' â€¢ ' + escapeAuditHtml(row.recordId) : ''}</div>
+                  <div style="font-size:10.5px; color:var(--text-muted);">${escapeAuditHtml(row.entity)}${showRecId ? ' • ' + escapeAuditHtml(row.recordId) : ''}</div>
                 </td>
                 <td>${changeHtml}</td>
               </tr>
@@ -635,7 +646,7 @@
                 <th>Changed By</th>
                 <th>Action</th>
                 <th>Target</th>
-                <th>Changes (Before â†’ After)</th>
+                <th>Changes (Before → After)</th>
               </tr>
             </thead>
             <tbody>${rowsHtml}</tbody>
@@ -643,17 +654,18 @@
         `;
   }
 
-
   let lastServiceAuditPayload = null;
 
   function fetchServiceAuditData() {
     const container = document.getElementById('sr-results');
     const subtitle = document.getElementById('sh-subtitle');
-    const statusFilter = document.getElementById('svc-status-filter')?.value || (shiftHistoryMode === 'active_service' ? 'active' : 'all');
+    const statusFilter =
+      document.getElementById('svc-status-filter')?.value || (shiftHistoryMode === 'active_service' ? 'active' : 'all');
     const includeRetired = !!document.getElementById('svc-include-retired')?.checked;
 
     subtitle.innerText = 'Loading service records...';
-    container.innerHTML = '<div style="padding:32px; text-align:center; color:var(--text-muted);">Loading service records...</div>';
+    container.innerHTML =
+      '<div style="padding:32px; text-align:center; color:var(--text-muted);">Loading service records...</div>';
 
     google.script.run
       .withSuccessHandler((payload) => {
@@ -671,7 +683,14 @@
     const container = document.getElementById('sr-results');
     const subtitle = document.getElementById('sh-subtitle');
     const recs = (payload && payload.records) || [];
-    const s = (payload && payload.summary) || { total: 0, openCount: 0, resolvedCount: 0, oosCount: 0, minorCount: 0, avgDaysOpen: 0 };
+    const s = (payload && payload.summary) || {
+      total: 0,
+      openCount: 0,
+      resolvedCount: 0,
+      oosCount: 0,
+      minorCount: 0,
+      avgDaysOpen: 0
+    };
 
     const titleLabel =
       statusFilter === 'active'
@@ -691,7 +710,9 @@
       </div>`;
 
     if (recs.length === 0) {
-      container.innerHTML = pills + '<div style="padding:32px; text-align:center; color:var(--text-muted); font-style:italic;">No service records match the selected filter.</div>';
+      container.innerHTML =
+        pills +
+        '<div style="padding:32px; text-align:center; color:var(--text-muted); font-style:italic;">No service records match the selected filter.</div>';
       return;
     }
 
@@ -1123,8 +1144,8 @@
       const vanId = v.rentalId || (dep ? dep.rentalId : '') || '';
       const rawZone = dep && dep.zone ? dep.zone : v.zone || '';
       const rawTargetZone = dep && dep.targetZone ? dep.targetZone : v.targetZone || '';
-      const cleanOrigin = rawZone && rawZone !== '—' && rawZone !== 'â€”' ? rawZone.trim() : '';
-      const cleanTarget = rawTargetZone && rawTargetZone !== '—' && rawTargetZone !== 'â€”' ? rawTargetZone.trim() : '';
+      const cleanOrigin = rawZone && rawZone !== '—' && rawZone !== '—' ? rawZone.trim() : '';
+      const cleanTarget = rawTargetZone && rawTargetZone !== '—' && rawTargetZone !== '—' ? rawTargetZone.trim() : '';
       const zones =
         typeof formatZoneRouteDisplay_ === 'function'
           ? formatZoneRouteDisplay_(cleanOrigin, cleanTarget)
@@ -1139,7 +1160,7 @@
       const coDriver = dep && dep.coDriver ? dep.coDriver.trim() : '';
 
       [primaryDriver, coDriver].forEach((drv) => {
-        if (drv && drv !== 'â€”') {
+        if (drv && drv !== '—') {
           includedNames.add(drv.toLowerCase());
           rows.push({
             DRIVER_NAME: drv,
@@ -1235,7 +1256,6 @@
     onDone(ok);
   }
 
-
   function downloadActiveDispatchCSV() {
     const rows = getCurrentDispatchExportRows();
     if (rows.length === 0) {
@@ -1268,8 +1288,8 @@
       if (statusEl) {
         statusEl.style.display = 'block';
         statusEl.innerText = success
-          ? `âœ… Copied ${rows.length} driver record(s) to clipboard as ${format.toUpperCase()}!`
-          : `âš ï¸ Auto-copy blocked by browser â€” select and copy from the preview box below.`;
+          ? `✅ Copied ${rows.length} driver record(s) to clipboard as ${format.toUpperCase()}!`
+          : `⚠️ Auto-copy blocked by browser — select and copy from the preview box below.`;
       }
     });
   }
@@ -1299,7 +1319,7 @@
               if (res && res.authorized) {
                 verifiedSettingsPin = pin.trim();
                 populateAndOpenSettings_();
-              } else showAppAlert('Incorrect Admin PIN. Access denied.', 'ðŸ”’ Access Denied', 'error');
+              } else showAppAlert('Incorrect Admin PIN. Access denied.', '🔒 Access Denied', 'error');
             })
             .withFailureHandler((err) => {
               setWorking(false);
@@ -1307,7 +1327,7 @@
             })
             .verifySettingsPin(pin.trim());
         },
-        'ðŸ”’ Admin Authorization Required',
+        '🔒 Admin Authorization Required',
         'Enter Admin PIN...'
       );
       return;
@@ -1514,7 +1534,7 @@
         loadData();
         showAppAlert(
           `Settings saved (${res.changesCount || 0} change(s) logged to Audit_Log).`,
-          'âœ… Settings Updated',
+          '✅ Settings Updated',
           'info'
         );
       })
@@ -1535,7 +1555,7 @@
             setWorking(false);
             showAppAlert(
               `Scheduled fleet run complete: ${res.emailsSent || 0} email(s) sent.${res.snapshotUpdated ? ' _HQ_Snapshot refreshed.' : ''}`,
-              'ðŸ“¨ Scheduled Alerts Sent',
+              '📨 Scheduled Alerts Sent',
               'info'
             );
           })
@@ -1548,7 +1568,7 @@
             triggeredBy: getActiveDispatcherLabel() || 'Admin'
           });
       },
-      'ðŸ“¨ Run Scheduled Alerts Now',
+      '📨 Run Scheduled Alerts Now',
       'Send Now'
     );
   }

@@ -67,7 +67,7 @@ function processDispatchCheckout(data) {
     const timeStampShort = Utilities.formatDate(now, tz, 'HH:mm');
     const dispLabel = data.dispatchedBy || user;
     const initParts = [];
-    if (data.workZone) initParts.push(`Zone: ${data.workZone}${data.targetZone ? " --> " + data.targetZone : ""}`);
+    if (data.workZone) initParts.push(`Zone: ${data.workZone}${data.targetZone ? ' --> ' + data.targetZone : ''}`);
     if (data.goals) initParts.push(`Focus: ${data.goals}`);
     if (data.coDriver) initParts.push(`Co-Driver: ${data.coDriver}`);
     const initialLog = `[${timeStampShort} - ${dispLabel}] Start: ${initParts.join(' | ') || 'Dispatched'}`;
@@ -92,7 +92,12 @@ function processDispatchCheckout(data) {
     rowData[13] = now; // Col N (13): Timestamp
     rowData[14] = data.coDriver || ''; // Col O (14): Co-Driver
     rowData[15] = data.isTraining ? 'Yes' : 'No'; // Col P (15): Is Training
-    rowData[16] = String(data.eKey || '').trim().toLowerCase() === 'yes' ? 'Yes' : 'No'; // Col Q (16): E-Key (Yes/No)
+    rowData[16] =
+      String(data.eKey || '')
+        .trim()
+        .toLowerCase() === 'yes'
+        ? 'Yes'
+        : 'No'; // Col Q (16): E-Key (Yes/No)
     rowData[17] = ''; // Col R (17): (Unused)
     rowData[18] = ''; // Col S (18): (Unused)
     rowData[19] = data.dispatchNotes || ''; // Col T (19): Dispatch Notes
@@ -247,7 +252,7 @@ function updateDeploymentRecord(data) {
     const user = Session.getActiveUser().getEmail() || 'local-user';
     const actor = data.updatedBy || user;
 
-    // 1. UPDATE DEPLOYMENT LOG (Primary Driver is locked â€” never overwritten here)
+    // 1. UPDATE DEPLOYMENT LOG (Primary Driver is locked — never overwritten here)
     const dData = deploySheet.getDataRange().getValues();
     let dRow = -1;
     let primaryTech = '';
@@ -277,10 +282,17 @@ function updateDeploymentRecord(data) {
         if (data.batteryTarget !== undefined) deploySheet.getRange(dRow, 9).setValue(data.batteryTarget);
         if (data.coDriver !== undefined) deploySheet.getRange(dRow, 15).setValue(data.coDriver);
         if (data.isTraining !== undefined) deploySheet.getRange(dRow, 16).setValue(data.isTraining ? 'Yes' : 'No');
-        if (data.eKey !== undefined) deploySheet.getRange(dRow, 17).setValue(String(data.eKey || '').trim().toLowerCase() === 'yes' ? 'Yes' : 'No');
+        if (data.eKey !== undefined)
+          deploySheet.getRange(dRow, 17).setValue(
+            String(data.eKey || '')
+              .trim()
+              .toLowerCase() === 'yes'
+              ? 'Yes'
+              : 'No'
+          );
         if (data.dispatchNotes !== undefined) deploySheet.getRange(dRow, 20).setValue(data.dispatchNotes);
 
-        // Shift Baseline (Cols Vâ€“AC)
+        // Shift Baseline (Cols V–AC)
         if (data.tgtDM !== undefined) deploySheet.getRange(dRow, 22).setValue(data.tgtDM);
         if (data.tgtER !== undefined) deploySheet.getRange(dRow, 23).setValue(data.tgtER);
         if (data.tgtIB !== undefined) deploySheet.getRange(dRow, 24).setValue(data.tgtIB);
@@ -300,11 +312,11 @@ function updateDeploymentRecord(data) {
         const newBatt = String(data.batteryTarget || '').trim();
         const newTargetZone = data.targetZone !== undefined ? String(data.targetZone || '').trim() : oldTargetZone;
 
-        if (newZone !== oldZone) deltas.push(`Zone: ${oldZone || 'None'} â†’ ${newZone || 'None'}`);
-        if (newGoals !== oldGoals) deltas.push(`Focus: ${oldGoals || 'None'} â†’ ${newGoals || 'None'}`);
-        if (newCo !== oldCo) deltas.push(`Co-Driver: ${oldCo || 'None'} â†’ ${newCo || 'None'}`);
-        if (newRole !== oldRole) deltas.push(`Role: ${oldRole} â†’ ${newRole}`);
-        if (newBatt !== oldBatt) deltas.push(`Batt Out: ${oldBatt || '0'} â†’ ${newBatt || '0'}`);
+        if (newZone !== oldZone) deltas.push(`Zone: ${oldZone || 'None'} → ${newZone || 'None'}`);
+        if (newGoals !== oldGoals) deltas.push(`Focus: ${oldGoals || 'None'} → ${newGoals || 'None'}`);
+        if (newCo !== oldCo) deltas.push(`Co-Driver: ${oldCo || 'None'} → ${newCo || 'None'}`);
+        if (newRole !== oldRole) deltas.push(`Role: ${oldRole} → ${newRole}`);
+        if (newBatt !== oldBatt) deltas.push(`Batt Out: ${oldBatt || '0'} → ${newBatt || '0'}`);
 
         if (deltas.length > 0) {
           const timeStampShort = Utilities.formatDate(now, tz, 'HH:mm');
@@ -414,7 +426,7 @@ function queryShiftHistory(filters) {
           if (cutoffDateStr && rDate < cutoffDateStr) continue;
         }
 
-        const tOut = r[10] instanceof Date ? Utilities.formatDate(r[10], tz, 'hh:mm a') : String(r[10] || 'â€”');
+        const tOut = r[10] instanceof Date ? Utilities.formatDate(r[10], tz, 'hh:mm a') : String(r[10] || '—');
         const tIn = r[11] instanceof Date ? Utilities.formatDate(r[11], tz, 'hh:mm a') : String(r[11] || '');
 
         const tgtPairs = [
@@ -500,8 +512,8 @@ function queryShiftHistory(filters) {
             batteryOut: '',
             batteryIn: '',
             status: status,
-            timeOut: 'â€”',
-            timeIn: 'â€”',
+            timeOut: '—',
+            timeIn: '—',
             eKey: '',
             instructions: notes,
             checkInNotes: '',
@@ -540,7 +552,6 @@ function queryShiftHistory(filters) {
   }
 }
 
-
 function deleteDeploymentPermanent(data) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) {
@@ -568,7 +579,8 @@ function deleteDeploymentPermanent(data) {
         dRow = i + 1;
         const r = dData[i].slice();
         while (r.length < 34) r.push('');
-        const fmtVal = (v, fmt) => (v instanceof Date ? Utilities.formatDate(v, tz, fmt) : String(v === undefined || v === null ? '' : v));
+        const fmtVal = (v, fmt) =>
+          v instanceof Date ? Utilities.formatDate(v, tz, fmt) : String(v === undefined || v === null ? '' : v);
         snapshot = {
           id: String(r[0] || '').trim(),
           date: fmtVal(r[1], 'yyyy-MM-dd'),
@@ -616,7 +628,11 @@ function deleteDeploymentPermanent(data) {
     if (snapshot.status === 'Dispatched' && vehicleSheet) {
       const vData = vehicleSheet.getDataRange().getValues();
       for (let j = 1; j < vData.length; j++) {
-        if (String(vData[j][1] || '').trim().toLowerCase() === snapshot.rentalId.toLowerCase()) {
+        if (
+          String(vData[j][1] || '')
+            .trim()
+            .toLowerCase() === snapshot.rentalId.toLowerCase()
+        ) {
           const row = j + 1;
           if (String(vData[j][9] || '').trim() === 'Dispatched') {
             vehicleSheet.getRange(row, 10).setValue('Warehouse (Ready)');
@@ -744,7 +760,11 @@ function recoverDeletedShift(data) {
     if ((parsed.status || 'Dispatched') === 'Dispatched' && vehicleSheet) {
       const vData = vehicleSheet.getDataRange().getValues();
       for (let i = 1; i < vData.length; i++) {
-        if (String(vData[i][1] || '').trim().toLowerCase() === String(parsed.rentalId).trim().toLowerCase()) {
+        if (
+          String(vData[i][1] || '')
+            .trim()
+            .toLowerCase() === String(parsed.rentalId).trim().toLowerCase()
+        ) {
           if (String(vData[i][9] || '').trim() === 'Warehouse (Ready)') {
             const row = i + 1;
             const fullTech = parsed.coDriver ? `${parsed.tech} & ${parsed.coDriver}` : parsed.tech;
@@ -779,5 +799,12 @@ function recoverDeletedShift(data) {
 
 /* istanbul ignore next */
 if (typeof module !== 'undefined') {
-  module.exports = { processDispatchCheckout, endShift, updateDeploymentRecord, queryShiftHistory, deleteDeploymentPermanent, recoverDeletedShift };
+  module.exports = {
+    processDispatchCheckout,
+    endShift,
+    updateDeploymentRecord,
+    queryShiftHistory,
+    deleteDeploymentPermanent,
+    recoverDeletedShift
+  };
 }

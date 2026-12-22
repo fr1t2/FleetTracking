@@ -15,7 +15,7 @@ function parseAnalyticsDate_(val) {
   if (!val) return null;
   if (val instanceof Date) return isNaN(val.getTime()) ? null : val;
   const s = String(val).trim();
-  if (!s || s === 'N/A' || s === 'â€”') return null;
+  if (!s || s === 'N/A' || s === '—') return null;
   const isoMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
   if (isoMatch) {
     return new Date(Date.UTC(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]), 12, 0, 0));
@@ -31,7 +31,7 @@ function parseAnalyticsDate_(val) {
 function evaluatePmItem_(lastDateVal, intervalDays, warnLeadDays, nowMs, tz) {
   const lastDate = parseAnalyticsDate_(lastDateVal);
   if (!lastDate) {
-    return { lastDate: 'N/A', nextDue: 'â€”', daysLeft: null, status: 'Not Logged' };
+    return { lastDate: 'N/A', nextDue: '—', daysLeft: null, status: 'Not Logged' };
   }
   const dueMs = lastDate.getTime() + intervalDays * 86400000;
   const daysLeft = Math.ceil((dueMs - nowMs) / 86400000);
@@ -210,7 +210,7 @@ function getMarketFleetMetrics(options) {
           makeModel: String(r[3] || '').trim(),
           vin: String(r[4] || '').trim(),
           plate: String(r[5] || '').trim(),
-          plateExpDate: plateExpD ? Utilities.formatDate(plateExpD, tz, 'yyyy-MM-dd') : 'â€”',
+          plateExpDate: plateExpD ? Utilities.formatDate(plateExpD, tz, 'yyyy-MM-dd') : '—',
           plateDaysLeft: plateDaysLeft,
           plateExpiringSoon: plateDaysLeft !== null && plateDaysLeft <= 30,
           samsaraActive: String(r[7] || '').trim() !== '',
@@ -220,11 +220,11 @@ function getMarketFleetMetrics(options) {
               .toLowerCase() === 'yes',
           type: String(r[20] || 'Cargo Van').trim(),
           status: status,
-          driver: String(r[13] || 'â€”').trim(),
-          zone: String(r[12] || 'â€”').trim(),
+          driver: String(r[13] || '—').trim(),
+          zone: String(r[12] || '—').trim(),
           powertrain: powertrain,
           ownershipType: ownershipType,
-          contractEndDate: contractEndD ? Utilities.formatDate(contractEndD, tz, 'yyyy-MM-dd') : 'â€”',
+          contractEndDate: contractEndD ? Utilities.formatDate(contractEndD, tz, 'yyyy-MM-dd') : '—',
           contractDaysLeft: contractDaysLeft,
           contractExpiringSoon: contractDaysLeft !== null && contractDaysLeft <= 30,
           odometer: String(r[28] !== undefined && r[28] !== null ? r[28] : '').trim(),
@@ -673,11 +673,11 @@ function getTechProfileMetrics(techName) {
             shift: String(r[2] || '').trim(),
             vehicle: String(r[3] || '').trim(),
             rentalId: String(r[4] || '').trim(),
-            zone: String(r[6] || 'â€”').trim(),
-            goals: String(r[7] || 'â€”').trim(),
+            zone: String(r[6] || '—').trim(),
+            goals: String(r[7] || '—').trim(),
             status: String(r[9] || '').trim(),
-            timeOut: tOut ? Utilities.formatDate(tOut, tz, 'hh:mm a') : String(r[10] || 'â€”'),
-            timeIn: tIn ? Utilities.formatDate(tIn, tz, 'hh:mm a') : String(r[11] || 'â€”'),
+            timeOut: tOut ? Utilities.formatDate(tOut, tz, 'hh:mm a') : String(r[10] || '—'),
+            timeIn: tIn ? Utilities.formatDate(tIn, tz, 'hh:mm a') : String(r[11] || '—'),
             role: String(r[29] || 'Technician').trim(),
             isPrimary: isPrimary,
             partner: isPrimary ? coDriver : primary,
@@ -852,7 +852,6 @@ function getTechProfileMetrics(techName) {
     throw new Error('Failed to load employee metrics: ' + err.message);
   }
 }
-
 
 /**
  * Builds a cleaned, normalized service-record audit report across all vehicles.

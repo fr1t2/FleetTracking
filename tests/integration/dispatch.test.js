@@ -335,8 +335,8 @@ describe('DispatchManager.gs Integration Tests', () => {
     });
 
     expect(res.success).toBe(true);
-    expect(sheets.Deployments.data[1][31]).toContain('Zone: Zone 1A â†’ Zone 3C');
-    expect(sheets.Deployments.data[1][31]).toContain('Co-Driver: None â†’ Jordan');
+    expect(sheets.Deployments.data[1][31]).toContain('Zone: Zone 1A → Zone 3C');
+    expect(sheets.Deployments.data[1][31]).toContain('Co-Driver: None → Jordan');
     expect(sheets.Vehicles.data[2][13]).toBe('Alex & Jordan');
     expect(sheets.Tech_Profiles.data[2][18]).toBe('');
 

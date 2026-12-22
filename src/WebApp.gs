@@ -314,15 +314,15 @@ function getDashboardState() {
           makeModel: String(r[3] || ''),
           vin: String(r[4] || ''),
           plate: String(r[5] || ''),
-          plateExpDate: fmtDate(r[6], 'â€”'),
+          plateExpDate: fmtDate(r[6], '—'),
           samsaraSerial: String(r[7] || '').trim(),
           samsaraLink: rawLink,
           status: String(r[9] || 'Warehouse (Ready)').trim(),
-          pickupDate: fmtDate(r[10], 'â€”'),
+          pickupDate: fmtDate(r[10], '—'),
           serviceNum: String(r[11] || ''),
-          zone: String(r[12] || 'â€”'),
-          driver: String(r[13] || 'â€”'),
-          lastService: r[14] instanceof Date ? Utilities.formatDate(r[14], tz, 'yyyy-MM-dd') : 'â€”',
+          zone: String(r[12] || '—'),
+          driver: String(r[13] || '—'),
+          lastService: r[14] instanceof Date ? Utilities.formatDate(r[14], tz, 'yyyy-MM-dd') : '—',
           notes: String(r[15] || ''),
           addons: String(r[18] || ''),
           coast: String(r[19] || 'No'),
@@ -333,7 +333,7 @@ function getDashboardState() {
           retiredNotes: String(r[24] || '').trim(),
           powertrain: String(r[25] || 'ICE').trim(),
           ownershipType: String(r[26] || 'Rental').trim(),
-          contractEndDate: fmtDate(r[27], 'â€”'),
+          contractEndDate: fmtDate(r[27], '—'),
           odometer: rawOdo,
           lastTireRotation: fmtDate(r[29], 'N/A'),
           lastCleanedDate: fmtDate(r[30], 'N/A'),
@@ -460,7 +460,7 @@ function getDashboardState() {
         if (!r[0]) continue;
         let depDate =
           r[1] instanceof Date ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd') : String(r[1] || '').split(' ')[0];
-        let timeOut = r[10] instanceof Date ? Utilities.formatDate(r[10], tz, 'hh:mm a') : String(r[10] || 'â€”');
+        let timeOut = r[10] instanceof Date ? Utilities.formatDate(r[10], tz, 'hh:mm a') : String(r[10] || '—');
         let timeIn = r[11] instanceof Date ? Utilities.formatDate(r[11], tz, 'hh:mm a') : String(r[11] || '');
 
         deployments.push({
@@ -688,11 +688,11 @@ function resolveAuditActor_(rawActor, detailString, fallback) {
 function parseLegacyAuditChanges_(detailString) {
   const changes = [];
   const raw = String(detailString || '');
-  if (!raw.includes('->') && !raw.includes('â†’')) return changes;
+  if (!raw.includes('->') && !raw.includes('→')) return changes;
 
   raw.split('|').forEach((part) => {
     const seg = part.trim();
-    const m = /^([^:]+):\s*'?([^']*?)'?\s*(?:->|â†’)\s*'?([^']*?)'?$/.exec(seg);
+    const m = /^([^:]+):\s*'?([^']*?)'?\s*(?:->|→)\s*'?([^']*?)'?$/.exec(seg);
     if (m) {
       changes.push({
         field: m[1].trim(),
@@ -816,7 +816,7 @@ function queryAuditLog(filters) {
 
       const actor = resolveAuditActor_(r[7], details, userEmail);
 
-      const targetName = String(r[8] || '').trim() || recordId || 'â€”';
+      const targetName = String(r[8] || '').trim() || recordId || '—';
 
       let changes = [];
       const rawJson = String(r[9] || '').trim();

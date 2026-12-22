@@ -589,7 +589,7 @@ describe('WebApp.gs Integration Tests', () => {
       'EDIT_TECH',
       'Tech Profile',
       'Morgan Reed',
-      "Morgan Reed â€” Shift: 'First Shift' -> 'Second Shift'",
+      "Morgan Reed — Shift: 'First Shift' -> 'Second Shift'",
       {
         actor: 'Taylor Brooks (OS)',
         targetName: 'Morgan Reed',

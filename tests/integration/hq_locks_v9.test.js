@@ -3,7 +3,7 @@ const { loadAllGasGlobals } = require('../helpers/loadGas');
 
 const { schema, webApp, fleet } = loadAllGasGlobals();
 
-describe('Schema v9 â€” HQ_Locked_Fields Governance Enforcement', () => {
+describe('Schema v9 — HQ_Locked_Fields Governance Enforcement', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
