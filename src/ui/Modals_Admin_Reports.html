@@ -541,6 +541,24 @@
           </div>
         </div>
       </div>
+
+      <div class="settings-section" style="margin-bottom: 0; border-color: rgba(255, 59, 48, 0.35)">
+        <div class="settings-section-title" style="color: var(--oos)">Bulk Shift Reset</div>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+          <div style="font-size: 12px; color: var(--text-muted); flex: 1; min-width: 220px">
+            Check in all currently dispatched vans, match Batteries In to Batteries Out (net 0), mark checklists
+            complete, and return all vans to Warehouse (Ready).
+          </div>
+          <button
+            type="button"
+            class="btn btn-danger"
+            style="padding: 7px 12px; font-size: 12px; white-space: nowrap"
+            onclick="promptEndAllActiveShifts()"
+          >
+            🛑 End All Active Shifts
+          </button>
+        </div>
+      </div>
     </div>
 
     <div id="set-pane-notify" style="display: none">
@@ -614,9 +632,79 @@
             />
           </div>
         </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Technician Alerts Mode (Sick/NCNS, Vio, Restrict)</label>
+            <select id="cfg-n-tech-mode" class="form-control">
+              <option>Off</option>
+              <option>Immediate</option>
+              <option>Digest</option>
+              <option>Both</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Technician Alert Recipients</label>
+            <input
+              type="text"
+              id="cfg-n-tech-emails"
+              class="form-control"
+              placeholder="hr@company.com, ops@company.com"
+            />
+          </div>
+        </div>
         <div class="form-group" style="max-width: 220px; margin-bottom: 0">
           <label style="font-size: 11px; font-weight: 700">Daily Digest Hour (0–23)</label>
           <input type="number" id="cfg-n-digest-hr" class="form-control" min="0" max="23" style="margin-bottom: 0" />
+        </div>
+      </div>
+
+      <div class="settings-section" style="margin-top: 12px; margin-bottom: 0">
+        <div class="settings-section-title">Email Branding, Language &amp; Deep Links</div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Custom Header Title (Optional)</label>
+            <input
+              type="text"
+              id="cfg-n-header-title"
+              class="form-control"
+              placeholder="e.g. VEO Denver Fleet Operations"
+            />
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Logo Image URL (Optional)</label>
+            <input type="text" id="cfg-n-logo-url" class="form-control" placeholder="https://example.com/logo.png" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label style="font-size: 11px; font-weight: 700">Dashboard Web App URL Override (Optional)</label>
+          <input
+            type="text"
+            id="cfg-n-dash-url"
+            class="form-control"
+            placeholder="Leave blank to auto-detect Apps Script /exec URL"
+          />
+        </div>
+        <div class="form-grid-2" style="margin-bottom: 0">
+          <div class="form-group" style="margin-bottom: 0">
+            <label style="font-size: 11px; font-weight: 700">Custom Intro / Language Text</label>
+            <textarea
+              id="cfg-n-intro-text"
+              class="form-control"
+              rows="2"
+              placeholder="Optional greeting or custom alert wording..."
+              style="margin-bottom: 0"
+            ></textarea>
+          </div>
+          <div class="form-group" style="margin-bottom: 0">
+            <label style="font-size: 11px; font-weight: 700">Custom Footer Text</label>
+            <textarea
+              id="cfg-n-footer-text"
+              class="form-control"
+              rows="2"
+              placeholder="Optional sign-off or instructions..."
+              style="margin-bottom: 0"
+            ></textarea>
+          </div>
         </div>
       </div>
     </div>
@@ -754,7 +842,7 @@
             ><input type="text" id="cfg-sc-exp-emails" class="form-control" placeholder="ops@company.com" />
           </div>
         </div>
-        <div class="form-grid-3" style="margin-bottom: 0">
+        <div class="form-grid-3">
           <div class="form-group">
             <label style="font-size: 11px; font-weight: 700">💸 Idle Rentals &amp; Repeat</label
             ><select id="cfg-sc-idl-cad" class="form-control">
@@ -778,6 +866,32 @@
           <div class="form-group">
             <label style="font-size: 11px; font-weight: 700">Recipients</label
             ><input type="text" id="cfg-sc-idl-emails" class="form-control" placeholder="hq-fleet@company.com" />
+          </div>
+        </div>
+        <div class="form-grid-3" style="margin-bottom: 0">
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">👤 Tech Attendance &amp; Compliance</label
+            ><select id="cfg-sc-tech-cad" class="form-control">
+              <option>Off</option>
+              <option>Daily</option>
+              <option>Weekly</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Weekly Day</label
+            ><select id="cfg-sc-tech-day" class="form-control">
+              <option>Monday</option>
+              <option>Tuesday</option>
+              <option>Wednesday</option>
+              <option>Thursday</option>
+              <option>Friday</option>
+              <option>Saturday</option>
+              <option>Sunday</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Recipients</label
+            ><input type="text" id="cfg-sc-tech-emails" class="form-control" placeholder="hr@company.com" />
           </div>
         </div>
       </div>

@@ -228,6 +228,7 @@ function setupGasMocks(initialSheets = {}, options = {}) {
   };
 
   global.ScriptApp = {
+    getService: jest.fn(() => ({ getUrl: jest.fn(() => 'https://example.com/veo-dispatch/exec') })),
     getProjectTriggers: jest.fn(() => [...triggers]),
     deleteTrigger: jest.fn((t) => {
       const idx = triggers.indexOf(t);

@@ -11,6 +11,7 @@
   <?!= include('ui/Modals_Dispatch'); ?>
   <?!= include('ui/Modals_Fleet_Roster'); ?>
   <?!= include('ui/Modals_Admin_Reports'); ?>
+  <script>window.INITIAL_DEEP_LINK = <?!= typeof initialDeepLink !== 'undefined' ? initialDeepLink : '{}' ?>;</script>
   <?!= include('ui/JS_Core'); ?>
   <?!= include('ui/JS_Dispatch'); ?>
   <?!= include('ui/JS_Fleet_Roster'); ?>

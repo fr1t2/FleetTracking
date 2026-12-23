@@ -366,6 +366,7 @@
         if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
         if (isFleetView && typeof loadFleetViewData === 'function') loadFleetViewData(true);
         if (document.getElementById('tech-roster-modal')?.open) renderTechRoster();
+        applyInitialDeepLink_();
         if (isRosterView && typeof renderRosterView === 'function') renderRosterView();
 
         isLoadingData = false;
@@ -385,6 +386,45 @@
         }
       })
       .getDashboardState();
+  }
+
+  function applyInitialDeepLink_() {
+    const dl = window.INITIAL_DEEP_LINK;
+    if (!dl || typeof dl !== 'object') return;
+    if (!dl.openVan && !dl.openTech) return;
+    window.INITIAL_DEEP_LINK = null;
+
+    if (dl.openVan && typeof openVanModal === 'function') {
+      const target = String(dl.openVan).trim().toLowerCase();
+      const v = (globalState && globalState.vehicles ? globalState.vehicles : []).find(
+        (x) =>
+          String(x.rentalId || '')
+            .trim()
+            .toLowerCase() === target ||
+          String(x.cleanName || '')
+            .trim()
+            .toLowerCase() === target
+      );
+      if (v) {
+        openVanModal(v.rentalId);
+        if (String(dl.tab || '').toLowerCase() === 'service') {
+          const svcBtn = document.querySelector('#van-modal .tab-btn[onclick*="service-view"]');
+          if (svcBtn) svcBtn.click();
+        }
+      }
+      return;
+    }
+
+    if (dl.openTech && typeof openTechDetailModal === 'function') {
+      const targetTech = String(dl.openTech).trim().toLowerCase();
+      const t = (globalState && globalState.techs ? globalState.techs : []).find(
+        (x) =>
+          String(x.name || '')
+            .trim()
+            .toLowerCase() === targetTech
+      );
+      if (t) openTechDetailModal(t.name);
+    }
   }
 
   /* --- SMART MODAL STACK CONTROLLER --- */

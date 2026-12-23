@@ -823,11 +823,107 @@ function recoverDeletedShift(data) {
   }
 }
 
+function endAllActiveShifts(payload) {
+  if (typeof checkSettingsAuth_ === 'function') {
+    const auth = checkSettingsAuth_(payload && payload.adminPin);
+    if (!auth.authorized) {
+      throw new Error('Authorization failed. Valid Sheet Editor access or Admin PIN is required.');
+    }
+  }
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) {
+    throw new Error('System is busy processing another dispatch. Please try again.');
+  }
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const dSheet = ss.getSheetByName('Deployments');
+    const vSheet = ss.getSheetByName('Vehicles');
+    const now = new Date();
+    const user = Session.getActiveUser().getEmail() || 'local-user';
+    const actor = (payload && payload.endedBy) || user;
+    const noteText = `Ended via End All Active Shifts (System) by ${actor}`;
+
+    let endedCount = 0;
+    const affectedRentals = new Set();
+
+    if (dSheet && dSheet.getLastRow() > 1) {
+      const dRows = dSheet.getDataRange().getValues();
+      for (let i = 1; i < dRows.length; i++) {
+        if (
+          String(dRows[i][9] || '')
+            .trim()
+            .toLowerCase() === 'dispatched'
+        ) {
+          const row = i + 1;
+          const battOut = dRows[i][8] !== '' && dRows[i][8] !== undefined && dRows[i][8] !== null ? dRows[i][8] : 0;
+          const eKeyOut =
+            String(dRows[i][16] || '')
+              .trim()
+              .toLowerCase() === 'yes'
+              ? 'Yes'
+              : 'No';
+          const rId = String(dRows[i][4] || '').trim();
+          if (rId) affectedRentals.add(rId.toLowerCase());
+
+          dSheet.getRange(row, 10).setValue('Completed');
+          dSheet.getRange(row, 12).setValue(now);
+          dSheet.getRange(row, 18).setValue(battOut);
+          dSheet.getRange(row, 19).setValue(eKeyOut);
+          dSheet.getRange(row, 21).setValue(noteText);
+          dSheet.getRange(row, 33).setValue('Tools: Yes | Clean: Yes');
+          endedCount++;
+        }
+      }
+    }
+
+    let vehiclesReset = 0;
+    if (vSheet && vSheet.getLastRow() > 1) {
+      const vRows = vSheet.getDataRange().getValues();
+      for (let j = 1; j < vRows.length; j++) {
+        const rId = String(vRows[j][1] || '').trim();
+        const isDispatched =
+          String(vRows[j][9] || '')
+            .trim()
+            .toLowerCase() === 'dispatched';
+        if (isDispatched || (rId && affectedRentals.has(rId.toLowerCase()))) {
+          const row = j + 1;
+          if (isDispatched) {
+            vSheet.getRange(row, 10).setValue('Warehouse (Ready)');
+            vehiclesReset++;
+          }
+          vSheet.getRange(row, 13).clearContent();
+          vSheet.getRange(row, 14).clearContent();
+          vSheet.getRange(row, 34).clearContent();
+          vSheet.getRange(row, 17).setValue(actor);
+          vSheet.getRange(row, 18).setValue(now);
+          if (rId && typeof pushVehicleStatusToHQ_ === 'function') pushVehicleStatusToHQ_(ss, rId);
+        }
+      }
+    }
+
+    SpreadsheetApp.flush();
+    if (typeof logAudit === 'function') {
+      logAudit(
+        'END_ALL_SHIFTS',
+        'Deployment',
+        'Bulk',
+        `By: ${actor} | Ended Shifts: ${endedCount} | Vehicles Reset: ${vehiclesReset}`
+      );
+    }
+    return { success: true, endedCount, vehiclesReset };
+  } catch (err) {
+    throw new Error(err.message || 'End all shifts failed.');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 /* istanbul ignore next */
 if (typeof module !== 'undefined') {
   module.exports = {
     processDispatchCheckout,
     endShift,
+    endAllActiveShifts,
     updateDeploymentRecord,
     queryShiftHistory,
     deleteDeploymentPermanent,

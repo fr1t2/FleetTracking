@@ -977,6 +977,18 @@ function logTechAttendance(payload) {
   const user = Session.getActiveUser().getEmail() || 'local-user';
 
   aSheet.appendRow([dateStr, timeStr, payload.techName, payload.shift, payload.status, payload.notes, user]);
+  const stLow = String(payload.status || '')
+    .trim()
+    .toLowerCase();
+  if (stLow && !stLow.includes('reverted') && stLow !== 'present' && typeof notifyTechEvent === 'function') {
+    notifyTechEvent('ATTENDANCE', {
+      techName: payload.techName,
+      shift: payload.shift,
+      status: payload.status,
+      notes: payload.notes || '',
+      loggedBy: payload.loggedBy || user
+    });
+  }
 }
 
 function clearStagedTechs() {
@@ -1055,6 +1067,14 @@ function processRestrictionAction(payload) {
           ]
         }
       );
+      if (typeof notifyTechEvent === 'function') {
+        notifyTechEvent('RESTRICTION', {
+          techName: payload.techName,
+          status: 'Restricted (Co-Driver Only)',
+          reason: payload.reason || '',
+          loggedBy: rstActor
+        });
+      }
       return { success: true, id: rstId };
     } else if (payload.action === 'lift') {
       const rData = rSheet.getDataRange().getValues();
@@ -1290,6 +1310,14 @@ function deactivateTech(payload) {
         ]
       }
     );
+    if (typeof notifyTechEvent === 'function') {
+      notifyTechEvent('DEACTIVATION', {
+        techName: payload.techName,
+        status: payload.hrStatus || 'Terminated',
+        reason: payload.reason || 'Removed from roster',
+        loggedBy: actor
+      });
+    }
     return { success: true };
   } catch (err) {
     throw new Error('Deactivate tech failed: ' + err.message);
@@ -1434,6 +1462,14 @@ function processSamsaraAction(payload) {
           ]
         }
       );
+      if (typeof notifyTechEvent === 'function') {
+        notifyTechEvent('SAMSARA_VIOLATION', {
+          techName: payload.techName,
+          status: 'Active Violation',
+          note: vioNote,
+          loggedBy: actor
+        });
+      }
       return { success: true, id: vioId };
     } else if (payload.action === 'resolve') {
       const resNote = String(payload.resolutionNote || '').trim();

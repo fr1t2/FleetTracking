@@ -483,4 +483,91 @@ describe('DispatchManager.gs Integration Tests', () => {
     expect(sheets.Vehicles.data[1][9]).toBe('Dispatched');
     expect(sheets.Vehicles.data[1][33]).toBe('DEN OZ Group 1');
   });
+
+  test('endAllActiveShifts resets all dispatched shifts and vehicles, matching batteryOut to batteriesIn', () => {
+    const base = createBaseSheets();
+    // Add an orphaned dispatched vehicle (EP102) with no deployment row
+    base.Vehicles.push([
+      'Van 2',
+      'EP102',
+      'Enterprise',
+      'Ford Transit',
+      'VIN2',
+      'PLT2',
+      '2027-01-01',
+      'SAM2',
+      '',
+      'Dispatched',
+      '',
+      '',
+      '2B',
+      'Ghost Driver',
+      '',
+      '',
+      '',
+      '',
+      '',
+      'Yes',
+      'Cargo Van'
+    ]);
+    const { sheets } = setupGasMocks(base);
+
+    dispatch.processDispatchCheckout({
+      rentalId: 'EP101',
+      cleanName: 'Van 1',
+      assignedTech: 'Alex',
+      shift: 'First Shift',
+      workZone: '2C',
+      eKey: 'Yes',
+      batteryTarget: 6,
+      dispatchedBy: 'James Gordon (OS)'
+    });
+
+    const res = dispatch.endAllActiveShifts({ endedBy: 'James Gordon (OS)' });
+    expect(res.success).toBe(true);
+    expect(res.endedCount).toBe(1);
+    expect(res.vehiclesReset).toBe(2);
+
+    const depRow = sheets.Deployments.data[sheets.Deployments.data.length - 1];
+    expect(depRow[9]).toBe('Completed');
+    expect(depRow[17]).toBe(6); // Batteries In == Batteries Out
+    expect(depRow[18]).toBe('Yes'); // E-Key Returned
+    expect(depRow[20]).toContain('Ended via End All Active Shifts');
+    expect(depRow[32]).toBe('Tools: Yes | Clean: Yes');
+    expect(sheets.Vehicles.data[1][9]).toBe('Warehouse (Ready)');
+    expect(sheets.Vehicles.data[2][9]).toBe('Warehouse (Ready)');
+
+    // Lock timeout branch
+    setupGasMocks(createBaseSheets(), { lockGranted: false });
+    expect(() => dispatch.endAllActiveShifts({ endedBy: 'Admin' })).toThrow(/System is busy/);
+  });
+
+  test('recoverDeletedShift and deleteDeploymentPermanent handle invalid inputs and edge cases', () => {
+    const { sheets } = setupGasMocks(createBaseSheets());
+
+    expect(() => dispatch.deleteDeploymentPermanent({ id: '' })).toThrow(/Deployment ID is required/);
+    expect(() => dispatch.deleteDeploymentPermanent({ id: 'DEP-NOPE' })).toThrow(/not found/);
+    expect(() => dispatch.recoverDeletedShift({ recoveryPayload: '' })).toThrow(/Please paste/);
+    expect(() => dispatch.recoverDeletedShift({ recoveryPayload: 'not-json' })).toThrow(/Invalid recovery JSON/);
+    expect(() => dispatch.recoverDeletedShift({ recoveryPayload: '{"id":"DEP-1"}' })).toThrow(/missing required/);
+
+    // Recover raw JSON without prefix when ID already exists -> regenerates ID, skips non-ready vehicle
+    const existingId = sheets.Deployments.data[1][0];
+    sheets.Vehicles.data[1][9] = 'Out of Service';
+    const rawRec = dispatch.recoverDeletedShift({
+      recoveryPayload: JSON.stringify({
+        id: existingId,
+        rentalId: 'EP101',
+        tech: 'Alex',
+        shift: 'First Shift',
+        status: 'Dispatched',
+        customStart: '06:00',
+        customEnd: '14:00'
+      }),
+      recoveredBy: 'Admin'
+    });
+    expect(rawRec.success).toBe(true);
+    expect(rawRec.deploymentId).not.toBe(existingId);
+    expect(rawRec.vehicleRestored).toBe(false);
+  });
 });

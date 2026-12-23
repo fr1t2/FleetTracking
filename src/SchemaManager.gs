@@ -22,7 +22,7 @@
  * ============================================================================
  */
 
-const CURRENT_SCHEMA_VERSION = 13;
+const CURRENT_SCHEMA_VERSION = 14;
 
 /**
  * Called automatically at the start of getDashboardState() in WebApp.gs.
@@ -280,6 +280,22 @@ function ensureSchemaUpToDate_() {
     if (lockedCurrent < 13) {
       ensureColumnHeader_(ss, 'Deployments', 35, 'Custom Start'); // Col AI (35)
       ensureColumnHeader_(ss, 'Deployments', 36, 'Custom End'); // Col AJ (36)
+    }
+
+    // ------------------------------------------------------------------------
+    // STANZA v14: Email Branding, Deep Links & Technician Compliance Alerts
+    // ------------------------------------------------------------------------
+    if (lockedCurrent < 14) {
+      ensureConfigKey_(ss, 'Notify_Dashboard_Url', '');
+      ensureConfigKey_(ss, 'Notify_Email_Header_Title', '');
+      ensureConfigKey_(ss, 'Notify_Email_Logo_Url', '');
+      ensureConfigKey_(ss, 'Notify_Email_Intro_Text', '');
+      ensureConfigKey_(ss, 'Notify_Email_Footer_Text', '');
+      ensureConfigKey_(ss, 'Notify_Tech_Mode', 'Off');
+      ensureConfigKey_(ss, 'Notify_Tech_Emails', '');
+      ensureConfigKey_(ss, 'Sched_Tech_Cadence', 'Off');
+      ensureConfigKey_(ss, 'Sched_Tech_Day', 'Monday');
+      ensureConfigKey_(ss, 'Sched_Tech_Emails', '');
     }
 
     SpreadsheetApp.flush();

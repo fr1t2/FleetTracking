@@ -380,4 +380,96 @@ describe('NotificationManager.gs Integration Tests', () => {
     expect(spyWarn).toHaveBeenCalledWith(expect.stringContaining('Auto-trigger check skipped'));
     spyWarn.mockRestore();
   });
+
+  test('email branding, deep links, and notifyTechEvent work across immediate, digest, and scheduled reports', () => {
+    const base = baseNotifySheets('Both', false, 'Off');
+    base._Config.push(
+      ['Notify_Dashboard_Url', 'https://example.com/veo'],
+      ['Notify_Email_Header_Title', 'Custom VEO Header'],
+      ['Notify_Email_Logo_Url', 'https://example.com/logo.png'],
+      ['Notify_Email_Intro_Text', 'Custom intro message'],
+      ['Notify_Email_Footer_Text', 'Custom footer message'],
+      ['Notify_Tech_Mode', 'Both'],
+      ['Notify_Tech_Emails', 'hr@veo.com'],
+      ['Sched_Tech_Cadence', 'Weekly'],
+      ['Sched_Tech_Day', 'Monday'],
+      ['Sched_Tech_Emails', 'weekly-hr@veo.com']
+    );
+    base.Attendance_Log = [
+      ['Date', 'Time', 'Tech Name', 'Shift', 'Status', 'Notes', 'Logged By'],
+      [new Date(), '08:00:00', 'Alex Tech', 'First Shift', 'Sick', 'Flu', 'admin@veo.com']
+    ];
+    base.Samsara_Log = [
+      [
+        'Violation ID',
+        'Tech Name',
+        'Status',
+        'Date Logged',
+        'Violation Note',
+        'Logged By',
+        'Date Resolved',
+        'Resolution Note',
+        'Resolved By'
+      ],
+      ['SAM-1', 'Alex Tech', 'Active', new Date(), 'Speeding', 'admin@veo.com', '', '', '']
+    ];
+    base.Restriction_Log = [
+      [
+        'Restriction ID',
+        'Tech Name',
+        'Status',
+        'Date Restricted',
+        'Reason',
+        'Restricted By',
+        'Date Lifted',
+        'Lift Note',
+        'Lifted By'
+      ],
+      ['RST-1', 'Alex Tech', 'Active', new Date(), 'Safety hold', 'admin@veo.com', '', '', '']
+    ];
+    base.Audit_Log.push([
+      'LOG-99',
+      new Date(),
+      '09:00',
+      'DEACTIVATE_TECH',
+      'Tech Profile',
+      'Bob Tech',
+      'Resigned',
+      'admin@veo.com',
+      'admin',
+      ''
+    ]);
+
+    const { sentEmails } = setupGasMocks(base);
+
+    notifications.notifyTechEvent('ATTENDANCE', {
+      techName: 'Alex Tech',
+      shift: 'First Shift',
+      status: 'Sick',
+      notes: 'Flu',
+      loggedBy: 'Admin'
+    });
+    notifications.notifyTechEvent('SAMSARA_VIOLATION', { techName: 'Alex Tech', note: 'Speeding', loggedBy: 'Admin' });
+    notifications.notifyTechEvent('RESTRICTION', { techName: 'Alex Tech', reason: 'Hold', loggedBy: 'Admin' });
+    notifications.notifyTechEvent('DEACTIVATION', { techName: 'Bob Tech', reason: 'Resigned', loggedBy: 'Admin' });
+
+    expect(sentEmails).toHaveLength(4);
+    expect(sentEmails[0].htmlBody).toContain('Custom VEO Header');
+    expect(sentEmails[0].htmlBody).toContain('https://example.com/logo.png');
+    expect(sentEmails[0].htmlBody).toContain('Custom intro message');
+    expect(sentEmails[0].htmlBody).toContain('Custom footer message');
+    expect(sentEmails[0].htmlBody).toContain('openTech=Alex%20Tech');
+
+    notifications.sendDailyDigestEmail();
+    const digestEmail = sentEmails.find((e) => e.to === 'hr@veo.com' && e.subject.includes('Daily Fleet Digest'));
+    expect(digestEmail).toBeDefined();
+    expect(digestEmail.htmlBody).toContain('Technician Attendance &amp; Compliance');
+    expect(digestEmail.htmlBody).toContain('openTech=Alex%20Tech');
+
+    const schedRes = notifications.sendScheduledFleetReports({ forceSend: true, weekdayOverride: 'Monday' });
+    expect(schedRes.emailsSent).toBeGreaterThanOrEqual(1);
+    const weeklyTech = sentEmails.find((e) => e.to === 'weekly-hr@veo.com');
+    expect(weeklyTech).toBeDefined();
+    expect(weeklyTech.htmlBody).toContain('openTech=Alex%20Tech');
+  });
 });

@@ -1493,7 +1493,14 @@
     document.getElementById('cfg-n-flt-emails').value = n.fleetEmails || '';
     document.getElementById('cfg-n-acc-mode').value = normMode(n.accidentMode);
     document.getElementById('cfg-n-acc-emails').value = n.accidentEmails || '';
+    document.getElementById('cfg-n-tech-mode').value = normMode(n.techMode);
+    document.getElementById('cfg-n-tech-emails').value = n.techEmails || '';
     document.getElementById('cfg-n-digest-hr').value = n.digestHour ?? 7;
+    document.getElementById('cfg-n-header-title').value = n.emailHeaderTitle || '';
+    document.getElementById('cfg-n-logo-url').value = n.emailLogoUrl || '';
+    document.getElementById('cfg-n-dash-url').value = n.dashboardUrl || '';
+    document.getElementById('cfg-n-intro-text').value = n.emailIntroText || '';
+    document.getElementById('cfg-n-footer-text').value = n.emailFooterText || '';
 
     const pm = cfg.pm || {};
     document.getElementById('cfg-pm-oil-days').value = pm.oilDays ?? 90;
@@ -1522,6 +1529,9 @@
     document.getElementById('cfg-sc-idl-cad').value = normCad(sc.idle?.cadence);
     document.getElementById('cfg-sc-idl-day').value = sc.idle?.day || 'Monday';
     document.getElementById('cfg-sc-idl-emails').value = sc.idle?.emails || '';
+    document.getElementById('cfg-sc-tech-cad').value = normCad(sc.tech?.cadence);
+    document.getElementById('cfg-sc-tech-day').value = sc.tech?.day || 'Monday';
+    document.getElementById('cfg-sc-tech-emails').value = sc.tech?.emails || '';
     document.getElementById('cfg-hq-auto-snap').checked = sc.hqAutoSnapshot !== false;
 
     const dispLines = (globalState.dispatchers || []).map((d) => (d.title ? `${d.name} | ${d.title}` : d.name));
@@ -1542,6 +1552,74 @@
     const dlg = document.getElementById('settings-modal');
     dlg.dataset.dirty = 'false';
     openStackModal('settings-modal');
+  }
+
+  function promptEndAllActiveShifts() {
+    if (!requireActiveDispatcher()) return;
+    const activeVans = (globalState && globalState.vehicles ? globalState.vehicles : []).filter(
+      (v) => v.status === 'Dispatched'
+    );
+    const activeDeps = (globalState && globalState.deployments ? globalState.deployments : []).filter(
+      (d) => d.status === 'Dispatched'
+    );
+    const count = Math.max(activeVans.length, activeDeps.length);
+    if (count === 0) {
+      showAppAlert('There are currently no active dispatched shifts to end.', 'ℹ️ No Active Shifts', 'info');
+      return;
+    }
+
+    showAppPrompt(
+      `This will end ALL ${count} active shift(s), return every dispatched van to Warehouse (Ready), match Batteries In = Batteries Out (net 0), mark checklists complete, and log your name (${getActiveDispatcherLabel()}).\n\nType END ALL below to confirm:`,
+      (typed) => {
+        if (
+          String(typed || '')
+            .trim()
+            .toUpperCase() !== 'END ALL'
+        ) {
+          showAppAlert(
+            'Verification failed — you must type END ALL exactly to run Bulk Shift Reset.',
+            '🛑 Cancelled',
+            'error'
+          );
+          return;
+        }
+        closeCurrentModal();
+        (globalState.vehicles || []).forEach((v) => {
+          if (v.status === 'Dispatched') {
+            v.status = 'Warehouse (Ready)';
+            v.driver = '—';
+            v.zone = '—';
+            v.targetZone = '';
+          }
+        });
+        (globalState.deployments || []).forEach((d) => {
+          if (d.status === 'Dispatched') d.status = 'Completed';
+        });
+        if (typeof renderGrid === 'function') renderGrid();
+
+        setWorking(true, 'Ending all active shifts...');
+        google.script.run
+          .withSuccessHandler((res) => {
+            loadData();
+            showAppAlert(
+              `Ended ${res && res.endedCount !== undefined ? res.endedCount : count} shift(s) and reset ${res && res.vehiclesReset !== undefined ? res.vehiclesReset : count} vehicle(s) to Warehouse (Ready).`,
+              '✅ All Active Shifts Ended',
+              'info'
+            );
+          })
+          .withFailureHandler((err) => {
+            setWorking(false);
+            showAppAlert('Bulk end shift failed: ' + err.message);
+            loadData();
+          })
+          .endAllActiveShifts({
+            adminPin: verifiedSettingsPin,
+            endedBy: getActiveDispatcherLabel()
+          });
+      },
+      '🛑 Confirm End All Active Shifts',
+      'Type END ALL to confirm...'
+    );
   }
 
   function submitEnterpriseSettings() {
@@ -1592,7 +1670,14 @@
         Notify_Fleet_Emails: document.getElementById('cfg-n-flt-emails').value.trim(),
         Notify_Accident_Mode: document.getElementById('cfg-n-acc-mode').value,
         Notify_Accident_Emails: document.getElementById('cfg-n-acc-emails').value.trim(),
+        Notify_Tech_Mode: document.getElementById('cfg-n-tech-mode').value,
+        Notify_Tech_Emails: document.getElementById('cfg-n-tech-emails').value.trim(),
         Notify_Digest_Hour: document.getElementById('cfg-n-digest-hr').value,
+        Notify_Email_Header_Title: document.getElementById('cfg-n-header-title').value.trim(),
+        Notify_Email_Logo_Url: document.getElementById('cfg-n-logo-url').value.trim(),
+        Notify_Dashboard_Url: document.getElementById('cfg-n-dash-url').value.trim(),
+        Notify_Email_Intro_Text: document.getElementById('cfg-n-intro-text').value.trim(),
+        Notify_Email_Footer_Text: document.getElementById('cfg-n-footer-text').value.trim(),
         PM_Oil_Days: document.getElementById('cfg-pm-oil-days').value,
         PM_Oil_Miles: document.getElementById('cfg-pm-oil-miles').value,
         PM_Warn_Lead_Days: document.getElementById('cfg-pm-warn-days').value,
@@ -1611,6 +1696,9 @@
         Sched_Idle_Cadence: document.getElementById('cfg-sc-idl-cad').value,
         Sched_Idle_Day: document.getElementById('cfg-sc-idl-day').value,
         Sched_Idle_Emails: document.getElementById('cfg-sc-idl-emails').value.trim(),
+        Sched_Tech_Cadence: document.getElementById('cfg-sc-tech-cad').value,
+        Sched_Tech_Day: document.getElementById('cfg-sc-tech-day').value,
+        Sched_Tech_Emails: document.getElementById('cfg-sc-tech-emails').value.trim(),
         HQ_Auto_Snapshot: document.getElementById('cfg-hq-auto-snap').checked ? 'TRUE' : 'FALSE'
       },
       lists: {

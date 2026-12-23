@@ -3,7 +3,16 @@
  */
 
 function doGet(e) {
-  return HtmlService.createTemplateFromFile('Dashboard_App')
+  const tpl = HtmlService.createTemplateFromFile('Dashboard_App');
+  const params = (e && e.parameter) || {};
+  tpl.initialDeepLink = JSON.stringify({
+    view: params.view || '',
+    openVan: params.openVan || '',
+    tab: params.tab || '',
+    ticketId: params.ticketId || '',
+    openTech: params.openTech || ''
+  });
+  return tpl
     .evaluate()
     .setTitle('VEO Dispatch')
     .addMetaTag(
@@ -233,7 +242,14 @@ function getDashboardState() {
         fleetEmails: cfgStr('Notify_Fleet_Emails', ''),
         accidentMode: cfgStr('Notify_Accident_Mode', 'Off'),
         accidentEmails: cfgStr('Notify_Accident_Emails', ''),
-        digestHour: cfgNum('Notify_Digest_Hour', 7)
+        techMode: cfgStr('Notify_Tech_Mode', 'Off'),
+        techEmails: cfgStr('Notify_Tech_Emails', ''),
+        digestHour: cfgNum('Notify_Digest_Hour', 7),
+        dashboardUrl: cfgStr('Notify_Dashboard_Url', ''),
+        emailHeaderTitle: cfgStr('Notify_Email_Header_Title', ''),
+        emailLogoUrl: cfgStr('Notify_Email_Logo_Url', ''),
+        emailIntroText: cfgStr('Notify_Email_Intro_Text', ''),
+        emailFooterText: cfgStr('Notify_Email_Footer_Text', '')
       },
       scheduledAlerts: {
         pm: {
@@ -255,6 +271,11 @@ function getDashboardState() {
           cadence: cfgStr('Sched_Idle_Cadence', 'Off'),
           day: cfgStr('Sched_Idle_Day', 'Monday'),
           emails: cfgStr('Sched_Idle_Emails', '')
+        },
+        tech: {
+          cadence: cfgStr('Sched_Tech_Cadence', 'Off'),
+          day: cfgStr('Sched_Tech_Day', 'Monday'),
+          emails: cfgStr('Sched_Tech_Emails', '')
         },
         hqAutoSnapshot: cfgStr('HQ_Auto_Snapshot', 'TRUE').toLowerCase() !== 'false'
       },

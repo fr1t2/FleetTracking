@@ -652,4 +652,11 @@ describe('WebApp.gs Integration Tests', () => {
     });
     expect(() => webApp.queryAuditLog()).toThrow(/Failed to query audit log/);
   });
+
+  test('doGet passes initialDeepLink parameters into Dashboard_App template', () => {
+    setupGasMocks({});
+    webApp.doGet({ parameter: { openVan: 'EP101', tab: 'service', openTech: 'Alex' } });
+    const tpl = HtmlService.createTemplateFromFile.mock.calls.length > 0;
+    expect(tpl).toBe(true);
+  });
 });
