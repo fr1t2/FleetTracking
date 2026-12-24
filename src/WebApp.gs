@@ -160,19 +160,18 @@ function doGet(e) {
   const authToken = params.auth || '';
   const auth = checkDashboardAuth_(authToken);
 
-  if (!auth.authorized) {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!auth.authorized && auth.reason === 'denied') {
     const tpl = HtmlService.createTemplateFromFile('AuthGate');
     tpl.authConfigJson = JSON.stringify({
-      mode: auth.reason || 'signin_required',
+      mode: 'denied',
       email: auth.email || '',
-      tokenRejected: !!auth.tokenRejected,
       marketName: getMarketDisplayName_(ss),
       deepLink: deepLink
     });
     return tpl
       .evaluate()
-      .setTitle('VEO Dispatch — Sign In')
+      .setTitle('VEO Dispatch — Access Denied')
       .addMetaTag(
         'viewport',
         'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'
@@ -183,6 +182,8 @@ function doGet(e) {
   const tpl = HtmlService.createTemplateFromFile('Dashboard_App');
   tpl.initialDeepLink = JSON.stringify(deepLink);
   tpl.authToken = JSON.stringify(authToken);
+  tpl.authRequired = JSON.stringify(!auth.authorized);
+  tpl.authMarketName = JSON.stringify(getMarketDisplayName_(ss));
   return tpl
     .evaluate()
     .setTitle('VEO Dispatch')

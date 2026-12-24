@@ -682,10 +682,10 @@ describe('WebApp.gs Integration Tests', () => {
       { activeUserEmail: '', editorEmails: ['driver@gmail.com'] }
     );
     webApp.doGet({ parameter: { openVan: 'P100' } });
+    expect(HtmlService.createTemplateFromFile).toHaveBeenCalledWith('Dashboard_App');
     tpl = HtmlService.createTemplateFromFile.mock.results[0].value;
-    const cfg = JSON.parse(tpl.authConfigJson);
-    expect(cfg.mode).toBe('signin_required');
-    expect(cfg.deepLink.openVan).toBe('P100');
+    expect(JSON.parse(tpl.authRequired)).toBe(true);
+    expect(JSON.parse(tpl.initialDeepLink).openVan).toBe('P100');
 
     const badReq = webApp.requestDashboardOtp('nope@gmail.com');
     expect(badReq.success).toBe(false);
