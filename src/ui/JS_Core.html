@@ -337,6 +337,18 @@
     loadData();
   };
 
+  function getDashboardAuthToken_() {
+    try {
+      if (window.AUTH_TOKEN) {
+        sessionStorage.setItem('veo_auth_token', window.AUTH_TOKEN);
+        return window.AUTH_TOKEN;
+      }
+      return sessionStorage.getItem('veo_auth_token') || '';
+    } catch (e) {
+      return window.AUTH_TOKEN || '';
+    }
+  }
+
   // --- MAIN DATA LOADER (STRICT BOOLEAN SILENT CHECK) ---
   function loadData(silent = false) {
     const isSilent = silent === true;
@@ -380,12 +392,21 @@
       .withFailureHandler((err) => {
         isLoadingData = false;
         window._reloadAfterCurrentLoad = false;
+        if (err && err.message && String(err.message).includes('AUTH_REQUIRED:')) {
+          try {
+            sessionStorage.removeItem('veo_auth_token');
+          } catch (e) {}
+          const u = new URL(window.location.href);
+          u.searchParams.delete('auth');
+          window.location.replace(u.toString());
+          return;
+        }
         if (!isSilent) {
           setWorking(false);
           showAppAlert('Error loading data: ' + err.message);
         }
       })
-      .getDashboardState();
+      .getDashboardState(getDashboardAuthToken_());
   }
 
   function applyInitialDeepLink_() {

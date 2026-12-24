@@ -2,16 +2,187 @@
  * @fileoverview Web App Router & Dashboard State Compiler
  */
 
+function getAuthorizedSheetUsers_(ss) {
+  const allowed = new Set();
+  const addEmail = (val) => {
+    const clean = String(val || '')
+      .trim()
+      .toLowerCase();
+    if (clean && clean.includes('@')) allowed.add(clean);
+  };
+  try {
+    const owner = ss.getOwner && ss.getOwner();
+    if (owner) addEmail(owner.getEmail());
+  } catch (e) {}
+  try {
+    const editors = (ss.getEditors && ss.getEditors()) || [];
+    editors.forEach((u) => addEmail(u && u.getEmail && u.getEmail()));
+  } catch (e) {}
+  try {
+    const viewers = (ss.getViewers && ss.getViewers()) || [];
+    viewers.forEach((u) => addEmail(u && u.getEmail && u.getEmail()));
+  } catch (e) {}
+  return allowed;
+}
+
+function getMarketDisplayName_(ss) {
+  try {
+    const cSheet = ss.getSheetByName('_Config');
+    if (cSheet && cSheet.getLastRow() > 1) {
+      const rows = cSheet.getDataRange().getValues();
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0] || '').trim() === 'Market_Name') {
+          const val = String(rows[i][1] || '').trim();
+          if (val) return val;
+        }
+      }
+    }
+  } catch (e) {}
+  return 'VEO Dispatch';
+}
+
+function checkDashboardAuth_(authToken) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const allowed = getAuthorizedSheetUsers_(ss);
+
+  let ssoEmail = '';
+  try {
+    ssoEmail = String(Session.getActiveUser().getEmail() || '')
+      .trim()
+      .toLowerCase();
+  } catch (e) {}
+
+  if (ssoEmail) {
+    if (allowed.has(ssoEmail)) {
+      return { authorized: true, method: 'sso', email: ssoEmail };
+    }
+    return { authorized: false, reason: 'denied', email: ssoEmail };
+  }
+
+  const cleanToken = String(authToken || '').trim();
+  if (cleanToken) {
+    try {
+      const raw = CacheService.getScriptCache().get('AUTH_SESSION_' + cleanToken);
+      if (raw) {
+        const sessionObj = JSON.parse(raw);
+        const sessionEmail = String((sessionObj && sessionObj.email) || '')
+          .trim()
+          .toLowerCase();
+        if (sessionEmail && allowed.has(sessionEmail)) {
+          return { authorized: true, method: 'otp', email: sessionEmail };
+        }
+        if (sessionEmail) {
+          return { authorized: false, reason: 'denied', email: sessionEmail, tokenRejected: true };
+        }
+      }
+    } catch (e) {}
+    return { authorized: false, reason: 'signin_required', email: '', tokenRejected: true };
+  }
+
+  return { authorized: false, reason: 'signin_required', email: '' };
+}
+
+function requestDashboardOtp(email) {
+  const cleanEmail = String(email || '')
+    .trim()
+    .toLowerCase();
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    return { success: false, message: 'Please enter a valid email address.' };
+  }
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const allowed = getAuthorizedSheetUsers_(ss);
+  if (!allowed.has(cleanEmail)) {
+    return {
+      success: false,
+      message: 'This email is not shared on the market Google Sheet. Ask an admin to share the Sheet with you first.'
+    };
+  }
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  const marketName = getMarketDisplayName_(ss);
+  CacheService.getScriptCache().put('AUTH_OTP_' + cleanEmail, JSON.stringify({ code: code, attempts: 0 }), 600);
+  MailApp.sendEmail({
+    to: cleanEmail,
+    subject: `[${marketName}] Your VEO Dispatch Sign-In Code: ${code}`,
+    body: `Your 6-digit verification code for ${marketName} is: ${code}\n\nThis code expires in 10 minutes.`
+  });
+  return { success: true };
+}
+
+function verifyDashboardOtp(email, code) {
+  const cleanEmail = String(email || '')
+    .trim()
+    .toLowerCase();
+  const cleanCode = String(code || '').trim();
+  if (!cleanEmail || !cleanCode) {
+    return { success: false, message: 'Email and 6-digit code are required.' };
+  }
+  const cache = CacheService.getScriptCache();
+  const raw = cache.get('AUTH_OTP_' + cleanEmail);
+  if (!raw) {
+    return { success: false, message: 'Verification code expired or not found. Request a new code.' };
+  }
+  let otpObj;
+  try {
+    otpObj = JSON.parse(raw);
+  } catch (e) {
+    return { success: false, message: 'Invalid verification state. Request a new code.' };
+  }
+  if ((otpObj.attempts || 0) >= 5) {
+    return { success: false, message: 'Too many failed attempts. Please request a new code.' };
+  }
+  if (String(otpObj.code) !== cleanCode) {
+    otpObj.attempts = (otpObj.attempts || 0) + 1;
+    cache.put('AUTH_OTP_' + cleanEmail, JSON.stringify(otpObj), 600);
+    return { success: false, message: 'Incorrect verification code. Please try again.' };
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const allowed = getAuthorizedSheetUsers_(ss);
+  if (!allowed.has(cleanEmail)) {
+    return { success: false, message: 'Access revoked: this email is no longer shared on the Google Sheet.' };
+  }
+
+  const token = Utilities.getUuid();
+  cache.put('AUTH_SESSION_' + token, JSON.stringify({ email: cleanEmail }), 21600);
+  cache.put('AUTH_OTP_' + cleanEmail, '', 1);
+  return { success: true, token: token, email: cleanEmail };
+}
+
 function doGet(e) {
-  const tpl = HtmlService.createTemplateFromFile('Dashboard_App');
   const params = (e && e.parameter) || {};
-  tpl.initialDeepLink = JSON.stringify({
+  const deepLink = {
     view: params.view || '',
     openVan: params.openVan || '',
     tab: params.tab || '',
     ticketId: params.ticketId || '',
     openTech: params.openTech || ''
-  });
+  };
+  const authToken = params.auth || '';
+  const auth = checkDashboardAuth_(authToken);
+
+  if (!auth.authorized) {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const tpl = HtmlService.createTemplateFromFile('AuthGate');
+    tpl.authConfigJson = JSON.stringify({
+      mode: auth.reason || 'signin_required',
+      email: auth.email || '',
+      tokenRejected: !!auth.tokenRejected,
+      marketName: getMarketDisplayName_(ss),
+      deepLink: deepLink
+    });
+    return tpl
+      .evaluate()
+      .setTitle('VEO Dispatch — Sign In')
+      .addMetaTag(
+        'viewport',
+        'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'
+      )
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  }
+
+  const tpl = HtmlService.createTemplateFromFile('Dashboard_App');
+  tpl.initialDeepLink = JSON.stringify(deepLink);
+  tpl.authToken = JSON.stringify(authToken);
   return tpl
     .evaluate()
     .setTitle('VEO Dispatch')
@@ -26,8 +197,12 @@ function include(filename) {
   return HtmlService.createHtmlOutputFromFile(filename).getContent();
 }
 
-function getDashboardState() {
+function getDashboardState(authToken) {
   try {
+    const auth = checkDashboardAuth_(authToken);
+    if (!auth.authorized) {
+      throw new Error('AUTH_REQUIRED: Access restricted to users shared on this market Google Sheet.');
+    }
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     if (typeof ensureSchemaUpToDate_ === 'function') ensureSchemaUpToDate_();
 
@@ -286,6 +461,13 @@ function getDashboardState() {
         idleThresholdPct: cfgNum('Util_Idle_Threshold_Pct', 30),
         baselineDate: cfgStr('Util_Baseline_Date', '')
       },
+      spreadsheetUrl: (() => {
+        try {
+          return typeof ss.getUrl === 'function' ? ss.getUrl() || '' : '';
+        } catch (e) {
+          return '';
+        }
+      })(),
       hasAdminPin: cfgStr('Settings_Admin_PIN', '') !== '',
       shiftLateBufferMins: cfgNum('Shift_Late_Buffer_Mins', 0),
       canEditSettings: canEditSettings
@@ -903,6 +1085,10 @@ if (typeof module !== 'undefined') {
   module.exports = {
     doGet,
     include,
+    getAuthorizedSheetUsers_,
+    checkDashboardAuth_,
+    requestDashboardOtp,
+    verifyDashboardOtp,
     getDashboardState,
     bumpStateVersion_,
     getStateVersion,

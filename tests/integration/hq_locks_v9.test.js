@@ -9,17 +9,20 @@ describe('Schema v9 — HQ_Locked_Fields Governance Enforcement', () => {
   });
 
   test('ensureSchemaUpToDate_ upgrades to v9 and seeds HQ_Locked_Fields default', () => {
-    const { sheets, propsStore } = setupGasMocks({
-      _Config: [
-        ['Key', 'Value'],
-        ['Market_ID', 'DEN-01']
-      ],
-      Vehicles: [new Array(33).fill('H')],
-      Tech_Profiles: [new Array(21).fill('H')],
-      Deployments: [new Array(33).fill('H')],
-      Incidents_Service: [new Array(16).fill('H')],
-      Audit_Log: [['Log ID', 'Timestamp', 'User Email', 'Action Type', 'Target Entity', 'Record ID', 'Details']]
-    });
+    const { sheets, propsStore } = setupGasMocks(
+      {
+        _Config: [
+          ['Key', 'Value'],
+          ['Market_ID', 'DEN-01']
+        ],
+        Vehicles: [new Array(33).fill('H')],
+        Tech_Profiles: [new Array(21).fill('H')],
+        Deployments: [new Array(33).fill('H')],
+        Incidents_Service: [new Array(16).fill('H')],
+        Audit_Log: [['Log ID', 'Timestamp', 'User Email', 'Action Type', 'Target Entity', 'Record ID', 'Details']]
+      },
+      { activeUserEmail: 'editor@example.com' }
+    );
 
     schema.ensureSchemaUpToDate_();
     expect(propsStore.SCHEMA_VERSION).toBe('14');
@@ -30,18 +33,21 @@ describe('Schema v9 — HQ_Locked_Fields Governance Enforcement', () => {
   });
 
   test('getDashboardState exposes parsed config.hqLockedFields and handles malformed JSON safely', () => {
-    const { sheets } = setupGasMocks({
-      _Config: [
-        ['Key', 'Value'],
-        ['Market_ID', 'DEN-01'],
-        ['HQ_Locked_Fields', '["vin","agency","contractEndDate"]']
-      ],
-      Vehicles: [new Array(33).fill('H')],
-      Tech_Profiles: [new Array(21).fill('H')],
-      Deployments: [new Array(33).fill('H')],
-      Incidents_Service: [new Array(16).fill('H')],
-      Audit_Log: [['Log ID', 'Timestamp', 'User Email', 'Action Type', 'Target Entity', 'Record ID', 'Details']]
-    });
+    const { sheets } = setupGasMocks(
+      {
+        _Config: [
+          ['Key', 'Value'],
+          ['Market_ID', 'DEN-01'],
+          ['HQ_Locked_Fields', '["vin","agency","contractEndDate"]']
+        ],
+        Vehicles: [new Array(33).fill('H')],
+        Tech_Profiles: [new Array(21).fill('H')],
+        Deployments: [new Array(33).fill('H')],
+        Incidents_Service: [new Array(16).fill('H')],
+        Audit_Log: [['Log ID', 'Timestamp', 'User Email', 'Action Type', 'Target Entity', 'Record ID', 'Details']]
+      },
+      { activeUserEmail: 'editor@example.com' }
+    );
 
     const state = JSON.parse(webApp.getDashboardState());
     expect(state.config.hqLockedFields).toEqual(['vin', 'agency', 'contractEndDate']);

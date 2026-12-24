@@ -1548,6 +1548,16 @@
         globalState.rosterRoles || ['Tech', 'OS', 'Pitmaster', 'OM', 'Lead']
       ).join('\n');
 
+    const sheetLink = document.getElementById('cfg-open-sheet-link');
+    if (sheetLink) {
+      if (cfg.spreadsheetUrl) {
+        sheetLink.href = cfg.spreadsheetUrl;
+        sheetLink.style.display = 'inline-flex';
+      } else {
+        sheetLink.style.display = 'none';
+      }
+    }
+
     switchSettingsTab('general');
     const dlg = document.getElementById('settings-modal');
     dlg.dataset.dirty = 'false';

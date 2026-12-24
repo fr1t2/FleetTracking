@@ -1,0 +1,308 @@
+<!doctype html>
+<html>
+  <head>
+    <base target="_top" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #f4f7f9;
+        --card: #ffffff;
+        --text: #1c2434;
+        --muted: #64748b;
+        --border: #e2e8f0;
+        --cyan: #00b8cc;
+        --cyan-dark: #0092a3;
+        --danger: #ff3b30;
+        --ready: #34c759;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family:
+          'Inter',
+          -apple-system,
+          BlinkMacSystemFont,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      .auth-card {
+        width: 100%;
+        max-width: 420px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-top: 5px solid var(--cyan);
+        border-radius: 12px;
+        padding: 28px 24px;
+        box-shadow: 0 14px 36px rgba(15, 23, 42, 0.1);
+      }
+      .auth-card.denied {
+        border-top-color: var(--danger);
+      }
+      .brand {
+        font-size: 12px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--cyan-dark);
+        margin-bottom: 6px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 20px;
+        font-weight: 800;
+      }
+      p {
+        margin: 0 0 16px;
+        font-size: 13.5px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+      label {
+        display: block;
+        font-size: 12px;
+        font-weight: 700;
+        margin-bottom: 5px;
+      }
+      input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 14px;
+        margin-bottom: 12px;
+        font-family: inherit;
+      }
+      input:focus {
+        outline: none;
+        border-color: var(--cyan);
+        box-shadow: 0 0 0 3px rgba(0, 184, 204, 0.15);
+      }
+      .btn {
+        width: 100%;
+        padding: 10px 14px;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        background: var(--cyan-dark);
+        color: #fff;
+      }
+      .btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .btn-link {
+        background: transparent;
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 8px;
+      }
+      .status-box {
+        display: none;
+        padding: 10px 12px;
+        border-radius: 8px;
+        font-size: 12.5px;
+        font-weight: 600;
+        margin-bottom: 12px;
+      }
+      .status-box.err {
+        display: block;
+        background: rgba(255, 59, 48, 0.1);
+        color: var(--danger);
+        border: 1px solid rgba(255, 59, 48, 0.35);
+      }
+      .status-box.ok {
+        display: block;
+        background: rgba(52, 199, 89, 0.12);
+        color: #15803d;
+        border: 1px solid rgba(52, 199, 89, 0.4);
+      }
+      .pill-email {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #f1f5f9;
+        font-family: monospace;
+        font-size: 12px;
+        color: var(--text);
+        margin-bottom: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="auth-card"
+      class="auth-card"
+      data-auth-config="<?= typeof authConfigJson !== 'undefined' ? authConfigJson : '{}' ?>"
+    >
+      <div class="brand" id="auth-market">VEO Dispatch</div>
+      <h1 id="auth-heading">🔒 Sign In Required</h1>
+      <p id="auth-subtext">Access is restricted to team members shared on this market's Google Sheet.</p>
+
+      <div id="auth-denied-box" style="display: none">
+        <div class="pill-email" id="denied-email-pill"></div>
+        <p style="margin-bottom: 0">
+          Ask a market administrator to share the underlying Google Sheet with this email address, then refresh this
+          page.
+        </p>
+      </div>
+
+      <div id="auth-status" class="status-box"></div>
+
+      <div id="step-email" style="display: none">
+        <label for="otp-email">Your Google Account Email</label>
+        <input type="email" id="otp-email" placeholder="name@gmail.com" autocomplete="email" />
+        <button type="button" id="btn-send-otp" class="btn" onclick="sendOtpCode()">
+          Send 6-Digit Verification Code
+        </button>
+      </div>
+
+      <div id="step-code" style="display: none">
+        <label for="otp-code">6-Digit Code</label>
+        <input
+          type="text"
+          id="otp-code"
+          placeholder="123456"
+          maxlength="6"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+        />
+        <button type="button" id="btn-verify-otp" class="btn" onclick="verifyOtpCode()">
+          Verify &amp; Open Dashboard
+        </button>
+        <button type="button" class="btn btn-link" onclick="resetToEmailStep()">Use a different email</button>
+      </div>
+    </div>
+
+    <script>
+      let AUTH_CONFIG = {};
+      try {
+        AUTH_CONFIG = JSON.parse(document.getElementById('auth-card').getAttribute('data-auth-config') || '{}');
+      } catch (e) {
+        AUTH_CONFIG = {};
+      }
+
+      (function initAuthGate() {
+        const mEl = document.getElementById('auth-market');
+        if (mEl && AUTH_CONFIG.marketName) mEl.innerText = AUTH_CONFIG.marketName;
+
+        if (AUTH_CONFIG.mode === 'denied') {
+          document.getElementById('auth-card').classList.add('denied');
+          document.getElementById('auth-heading').innerText = '⛔ Access Denied';
+          document.getElementById('auth-subtext').innerText =
+            "Your Google account is not currently shared on this market's Google Sheet.";
+          document.getElementById('auth-denied-box').style.display = 'block';
+          document.getElementById('denied-email-pill').innerText = AUTH_CONFIG.email || 'Unknown Account';
+          return;
+        }
+
+        try {
+          const savedToken = sessionStorage.getItem('veo_auth_token');
+          if (savedToken && !AUTH_CONFIG.tokenRejected) {
+            redirectWithToken(savedToken);
+            return;
+          }
+        } catch (e) {}
+
+        document.getElementById('step-email').style.display = 'block';
+        setTimeout(() => document.getElementById('otp-email')?.focus(), 50);
+      })();
+
+      function setAuthStatus(msg, isErr) {
+        const el = document.getElementById('auth-status');
+        el.className = 'status-box ' + (isErr ? 'err' : 'ok');
+        el.innerText = msg;
+      }
+
+      function redirectWithToken(token) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('auth', token);
+        const dl = AUTH_CONFIG.deepLink || {};
+        ['view', 'openVan', 'tab', 'ticketId', 'openTech'].forEach((k) => {
+          if (dl[k]) url.searchParams.set(k, dl[k]);
+        });
+        window.location.replace(url.toString());
+      }
+
+      function sendOtpCode() {
+        const email = (document.getElementById('otp-email').value || '').trim();
+        if (!email || !email.includes('@')) {
+          setAuthStatus('Please enter a valid email address.', true);
+          return;
+        }
+        const btn = document.getElementById('btn-send-otp');
+        btn.disabled = true;
+        btn.innerText = 'Sending...';
+        google.script.run
+          .withSuccessHandler((res) => {
+            btn.disabled = false;
+            btn.innerText = 'Send 6-Digit Verification Code';
+            if (res && res.success) {
+              setAuthStatus('Verification code sent to ' + email + '. Check your inbox.', false);
+              document.getElementById('step-email').style.display = 'none';
+              document.getElementById('step-code').style.display = 'block';
+              setTimeout(() => document.getElementById('otp-code')?.focus(), 50);
+            } else {
+              setAuthStatus((res && res.message) || 'Could not send verification code.', true);
+            }
+          })
+          .withFailureHandler((err) => {
+            btn.disabled = false;
+            btn.innerText = 'Send 6-Digit Verification Code';
+            setAuthStatus(err.message || 'Verification request failed.', true);
+          })
+          .requestDashboardOtp(email);
+      }
+
+      function verifyOtpCode() {
+        const email = (document.getElementById('otp-email').value || '').trim();
+        const code = (document.getElementById('otp-code').value || '').trim();
+        if (!code || code.length < 6) {
+          setAuthStatus('Enter the 6-digit code from your email.', true);
+          return;
+        }
+        const btn = document.getElementById('btn-verify-otp');
+        btn.disabled = true;
+        btn.innerText = 'Verifying...';
+        google.script.run
+          .withSuccessHandler((res) => {
+            btn.disabled = false;
+            btn.innerText = 'Verify & Open Dashboard';
+            if (res && res.success && res.token) {
+              try {
+                sessionStorage.setItem('veo_auth_token', res.token);
+              } catch (e) {}
+              redirectWithToken(res.token);
+            } else {
+              setAuthStatus((res && res.message) || 'Invalid or expired code.', true);
+            }
+          })
+          .withFailureHandler((err) => {
+            btn.disabled = false;
+            btn.innerText = 'Verify & Open Dashboard';
+            setAuthStatus(err.message || 'Verification failed.', true);
+          })
+          .verifyDashboardOtp(email, code);
+      }
+
+      function resetToEmailStep() {
+        document.getElementById('auth-status').className = 'status-box';
+        document.getElementById('step-code').style.display = 'none';
+        document.getElementById('step-email').style.display = 'block';
+      }
+    </script>
+  </body>
+</html>
