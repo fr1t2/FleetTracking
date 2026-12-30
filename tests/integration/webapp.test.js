@@ -708,4 +708,30 @@ describe('WebApp.gs Integration Tests', () => {
     const state = JSON.parse(webApp.getDashboardState(okVer.token));
     expect(state.config.marketName).toBe('Denver Ops');
   });
+
+  test('OTP auth edge cases: viewer access, invalid email, expired/corrupt/locked OTP, and revoked token', () => {
+    const { cacheStore } = setupGasMocks(
+      {},
+      { activeUserEmail: '', editorEmails: ['editor@example.com'], viewerEmails: ['viewer@gmail.com'] }
+    );
+
+    expect(webApp.requestDashboardOtp('invalid-email').success).toBe(false);
+    expect(webApp.requestDashboardOtp('viewer@gmail.com').success).toBe(true);
+
+    expect(webApp.verifyDashboardOtp('', '').success).toBe(false);
+    expect(webApp.verifyDashboardOtp('nobody@gmail.com', '123456').success).toBe(false);
+
+    cacheStore['AUTH_OTP_viewer@gmail.com'] = '{bad-json';
+    expect(webApp.verifyDashboardOtp('viewer@gmail.com', '123456').success).toBe(false);
+
+    cacheStore['AUTH_OTP_viewer@gmail.com'] = JSON.stringify({ code: '654321', attempts: 5 });
+    expect(webApp.verifyDashboardOtp('viewer@gmail.com', '654321').message).toMatch(/Too many failed attempts/);
+
+    cacheStore['AUTH_SESSION_revoked-tok'] = JSON.stringify({ email: 'removed@gmail.com' });
+    const deniedRes = webApp.doGet({ parameter: { auth: 'revoked-tok' } });
+    expect(deniedRes).toBeTruthy();
+
+    const expiredRes = webApp.doGet({ parameter: { auth: 'missing-tok' } });
+    expect(expiredRes).toBeTruthy();
+  });
 });

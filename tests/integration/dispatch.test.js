@@ -130,7 +130,7 @@ describe('DispatchManager.gs Integration Tests', () => {
         ],
         [
           'DEP-OLD',
-          new Date(Date.UTC(2026, 10, 27, 8, 0)),
+          new Date(Date.now() - 2 * 86400000),
           'First Shift',
           'Van 102',
           'EP102',
@@ -139,10 +139,10 @@ describe('DispatchManager.gs Integration Tests', () => {
           'Rebalance',
           10,
           'Dispatched',
-          new Date(Date.UTC(2026, 10, 27, 8, 0)),
+          new Date(Date.now() - 2 * 86400000),
           '',
           'dispatcher@example.com',
-          new Date(Date.UTC(2026, 10, 27, 8, 0)),
+          new Date(Date.now() - 2 * 86400000),
           '',
           'No',
           '123',
@@ -207,7 +207,7 @@ describe('DispatchManager.gs Integration Tests', () => {
       Attendance_Log: [
         ['Date', 'Time', 'Tech Name', 'Shift', 'Status', 'Notes', 'Logged By'],
         [
-          new Date(Date.UTC(2026, 10, 27, 6, 0)),
+          new Date(Date.now() - 2 * 86400000),
           '06:00:00',
           'Sam',
           'First Shift',
@@ -217,7 +217,7 @@ describe('DispatchManager.gs Integration Tests', () => {
         ],
         ['2020-01-01', '06:00:00', 'Sam', 'First Shift', 'Sick', 'Old absence', 'dispatcher@example.com'],
         [
-          new Date(Date.UTC(2026, 10, 27, 6, 5)),
+          new Date(Date.now() - 2 * 86400000),
           '06:05:00',
           'Taylor',
           'Second Shift',
@@ -226,7 +226,7 @@ describe('DispatchManager.gs Integration Tests', () => {
           'dispatcher@example.com'
         ],
         [
-          new Date(Date.UTC(2026, 10, 27, 6, 20)),
+          new Date(Date.now() - 2 * 86400000),
           '06:20:00',
           'Taylor',
           'Second Shift',
@@ -401,14 +401,15 @@ describe('DispatchManager.gs Integration Tests', () => {
   test('queryShiftHistory covers day view, driver view with cutoff, empty driver, and error handling', () => {
     setupGasMocks(createBaseSheets());
 
+    const recentIso = new Date(Date.now() - 2 * 86400000).toISOString().split('T')[0];
     // Day mode: all shifts
-    const dayAll = dispatch.queryShiftHistory({ mode: 'day', date: '2026-11-27', shift: 'All' });
+    const dayAll = dispatch.queryShiftHistory({ mode: 'day', date: recentIso, shift: 'All' });
     expect(dayAll.some((r) => r.recordType === 'dispatch' && r.tech === 'Alex')).toBe(true);
     expect(dayAll.some((r) => r.recordType === 'absence' && r.tech === 'Sam')).toBe(true);
     expect(dayAll.some((r) => r.tech === 'Taylor')).toBe(false);
 
     // Day mode: filtered shift
-    const secondOnly = dispatch.queryShiftHistory({ mode: 'day', date: '2026-11-27', shift: 'Second Shift' });
+    const secondOnly = dispatch.queryShiftHistory({ mode: 'day', date: recentIso, shift: 'Second Shift' });
     expect(secondOnly).toHaveLength(0);
 
     // Driver mode with 30-day cutoff (filters out 2020 records)

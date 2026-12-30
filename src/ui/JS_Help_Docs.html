@@ -67,6 +67,21 @@
         title: 'FAQ: How Do I Export Reports (Oppenheimer & Service Audits)?',
         tags: 'beginner export oppenheimer csv pdf service audit report',
         body: '<strong>Oppenheimer Dispatch Export:</strong> Click <strong>📊 Reports → 📋 Active Dispatch</strong>, then click <strong>⬇️ Download CSV</strong> or <strong>📄 Copy CSV</strong>. Both the nice name (<code>VAN</code>) and official ID (<code>VAN_ID</code>) are included.<br><strong>Service Audits:</strong> In <strong>📊 Reports</strong>, click <strong>🔧 Active Service</strong> for all currently open tickets, or <strong>📋 Service Audit</strong> for the full cleaned history across every van. Use <strong>📥 CSV</strong> or <strong>🖨️ PDF</strong> to export.'
+      },
+      {
+        title: 'FAQ: How Do I Sign In? (Sheet-Based Access Control)',
+        tags: 'beginner sign in login otp code email access denied share google sheet',
+        body: "Access to VEO Dispatch is controlled by who is shared on your market's Google Sheet.<br><strong>1. Same-Company Account:</strong> If your Google account is in the same Workspace domain and shared on the Sheet, the dashboard opens automatically.<br><strong>2. Personal Gmail / External Account:</strong> You will see a <strong>🔒 Sign In Required</strong> screen. Type your shared email, click <strong>Send 6-Digit Verification Code</strong>, check your inbox, and enter the 6-digit code.<br><strong>3. Need Access?</strong> Ask a market admin to share the Google Sheet with your email address and refresh the page."
+      },
+      {
+        title: 'FAQ: How Do I Log Sick / NCNS Call-Offs, Restrictions, or Samsara Violations?',
+        tags: 'beginner sick ncns calloff restriction samsara violation coaching tech',
+        body: '<strong>Sick / NCNS (Today Only):</strong> In <strong>🚀 Staging</strong>, click a staged tech in the Bullpen and choose <strong>🤢 Sick</strong> or <strong>🚨 NCNS</strong>.<br><strong>Driving Restriction (Co-Driver Only):</strong> Open <strong>👥 Roster</strong> → click the tech (or use their row action) → <strong>🛑 Restrict</strong> and enter the reason. They can only be dispatched as a Co-Driver until lifted.<br><strong>Samsara Violation:</strong> Open <strong>👥 Roster</strong> (or the Driver tab on an active van) → <strong>🚨 Samsara</strong> to log a violation or enter a coaching note to clear it.'
+      },
+      {
+        title: 'FAQ: How Do I End All Active Shifts at Once?',
+        tags: 'beginner end all active shifts bulk reset settings pin',
+        body: '<strong>1.</strong> Pick your name in <strong>👤 On Desk</strong> in the top bar.<br><strong>2.</strong> Open <strong>⚙️ Settings</strong> (enter the Admin PIN if prompted).<br><strong>3.</strong> Scroll to the bottom of the <strong>🏢 Market &amp; Shifts</strong> tab and click <strong>🛑 End All Active Shifts</strong>.<br><strong>4.</strong> Type <code>END ALL</code> to confirm. Every active van returns to <strong>Warehouse (Ready)</strong>, Batteries In matches Batteries Out, checklists mark complete, and your name is logged.'
       }
     ],
     dispatch: [
@@ -214,9 +229,9 @@
     ],
     settings: [
       {
-        title: '1. Access Control (Workspace Editors & Admin PIN)',
-        tags: 'settings auth workspace editor admin pin',
-        body: 'Google Sheet <strong>Owners</strong> and <strong>Editors</strong> open <strong>⚙️ Enterprise Settings</strong> immediately with no prompt. Non-editors (or iframe embeds where Google email is masked) authenticate using the optional <code>Settings_Admin_PIN</code>.'
+        title: '1. Access Control (Sheet-Share Auth Gate & Admin PIN)',
+        tags: 'settings auth workspace editor admin pin otp sign in share revoke',
+        body: "<strong>Dashboard Access:</strong> Only users shared on the underlying Google Sheet (Owner, Editors, or Viewers) can load VEO Dispatch. Same-domain Workspace accounts sign in automatically; personal Gmail or cross-domain accounts verify via a <strong>6-digit email OTP code</strong> (valid 6 hours). Removing someone from the Sheet's Share list revokes access immediately.<br><strong>Settings Access:</strong> Google Sheet Owners and Editors open <strong>⚙️ Enterprise Settings</strong> immediately; other users enter the optional <code>Settings_Admin_PIN</code>."
       },
       {
         title: '2. Tab 1: Market, Shifts, Headcount & Bulk Shift Reset',
@@ -274,6 +289,11 @@
         title: '7. How to View or Manually Fix the Raw Google Sheet Data',
         tags: 'google sheet raw data manual edit settings open sheet',
         body: 'If you ever need to inspect or manually repair a row in the underlying database, open <strong>⚙️ Settings</strong> and click <strong>📊 Open Sheet Data</strong> in the bottom-left corner.<br><strong>Key tabs:</strong> <code>Vehicles</code> (van roster), <code>Deployments</code> (shift history), <code>Tech_Profiles</code> (drivers), <code>Incidents_Service</code> (service tickets), <code>_Config</code> (settings), and <code>Audit_Log</code>.<br><em>Tip:</em> Always prefer editing through the app first so changes are logged automatically, and refresh the app after any manual sheet edit.'
+      },
+      {
+        title: '8. "Access Denied" or Missing 6-Digit Sign-In Code',
+        tags: 'access denied sign in otp code not arriving gmail share revoked',
+        body: "<strong>Access Denied screen:</strong> Your Google account is not shared on the market's Google Sheet. Ask an admin to share the Sheet with your exact email, then refresh.<br><strong>6-digit code not arriving:</strong> Check Spam/Junk for <code>Your VEO Dispatch Sign-In Code</code>, confirm you typed the exact email shared on the Sheet, and wait 60 seconds before requesting a new code (codes expire after 10 minutes)."
       }
     ],
     reference: [

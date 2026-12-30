@@ -139,6 +139,7 @@ function setupGasMocks(initialSheets = {}, options = {}) {
   const activeEmail = options.activeUserEmail !== undefined ? options.activeUserEmail : 'dispatcher@example.com';
   const ownerEmail = options.ownerEmail !== undefined ? options.ownerEmail : 'owner@example.com';
   const editorEmails = options.editorEmails || ['editor@example.com'];
+  const viewerEmails = options.viewerEmails || [];
   const lockGranted = options.lockGranted !== undefined ? options.lockGranted : true;
 
   const mockLock = {
@@ -153,7 +154,9 @@ function setupGasMocks(initialSheets = {}, options = {}) {
       return sheets[name];
     }),
     getOwner: jest.fn(() => ({ getEmail: () => ownerEmail })),
-    getEditors: jest.fn(() => editorEmails.map((e) => ({ getEmail: () => e })))
+    getEditors: jest.fn(() => editorEmails.map((e) => ({ getEmail: () => e }))),
+    getViewers: jest.fn(() => viewerEmails.map((e) => ({ getEmail: () => e }))),
+    getUrl: jest.fn(() => options.spreadsheetUrl || 'https://docs.google.com/spreadsheets/d/mock-id/edit')
   };
 
   global.SpreadsheetApp = {
