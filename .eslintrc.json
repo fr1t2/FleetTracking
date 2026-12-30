@@ -51,7 +51,8 @@
         "ensureDailyDigestTrigger_": "readonly",
         "checkSettingsAuth_": "readonly",
         "getMarketFleetMetrics": "readonly",
-        "writeHqSnapshot_": "readonly"
+        "writeHqSnapshot_": "readonly",
+        "notifyTechEvent": "readonly"
       },
       "rules": {
         "no-undef": "error"
@@ -99,7 +100,8 @@
         "ensureDailyDigestTrigger_": "readonly",
         "checkSettingsAuth_": "readonly",
         "getMarketFleetMetrics": "readonly",
-        "writeHqSnapshot_": "readonly"
+        "writeHqSnapshot_": "readonly",
+        "notifyTechEvent": "readonly"
       },
       "rules": {
         "no-undef": "error"

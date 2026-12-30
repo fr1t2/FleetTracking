@@ -327,14 +327,32 @@
         </select>
       </div>
       <div class="form-group">
-        <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px">E-Key Number</label>
-        <input type="text" id="ed-ekey" class="form-control" placeholder="e.g. 1234" />
+        <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px">E-Key</label>
+        <select id="ed-ekey" class="form-control">
+          <option value="No">No</option>
+          <option value="Yes">Yes</option>
+        </select>
       </div>
       <div class="form-group">
         <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px">Training</label>
         <label class="form-check-box">
           <input type="checkbox" id="ed-training" style="transform: scale(1.15)" /> Training Shift
         </label>
+      </div>
+    </div>
+
+    <div class="dispatch-shift-times-row">
+      <div class="form-group" style="margin-bottom: 0">
+        <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px"
+          >Shift Start (Optional Override)</label
+        >
+        <input type="text" id="ed-shift-start" class="form-control" placeholder="e.g. 05:00 or 08:00 (partial)" />
+      </div>
+      <div class="form-group" style="margin-bottom: 0">
+        <label style="font-size: 11.5px; font-weight: 700; display: block; margin-bottom: 4px"
+          >Shift End (Optional Override)</label
+        >
+        <input type="text" id="ed-shift-end" class="form-control" placeholder="e.g. 13:30 or 12:00 (partial)" />
       </div>
     </div>
 
@@ -385,6 +403,40 @@
       <div class="form-group">
         <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px">Battery Out</label>
         <input type="number" id="ed-battery" class="form-control" placeholder="0" />
+      </div>
+    </div>
+
+    <div class="form-group" id="ed-target-zone-group" style="display: none">
+      <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px; color: var(--veo-cyan-dark)">
+        Rebalance Target Drop-off Zone(s)
+      </label>
+      <div class="multi-select-container" style="position: relative">
+        <div
+          class="form-control"
+          style="cursor: pointer; display: flex; justify-content: space-between; align-items: center; user-select: none"
+          onclick="toggleTargetZoneDropdownEdit()"
+        >
+          <span id="ed-target-zone-display-text" style="color: var(--text-muted)">-- Select Target Zones --</span>
+          <span style="font-size: 10px">▼</span>
+        </div>
+        <div
+          id="ed-target-zone-dropdown"
+          style="
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            max-height: 170px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+            padding: 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+          "
+        ></div>
       </div>
     </div>
 
@@ -504,6 +556,9 @@
     </div>
 
     <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none">
+      <button class="btn btn-danger" type="button" style="margin-right: auto" onclick="confirmDeleteShiftPermanent()">
+        🗑️ Delete Shift
+      </button>
       <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
       <button class="btn btn-primary" type="button" onclick="submitEditDispatch()">Save Changes</button>
     </div>
@@ -610,14 +665,14 @@
           border: 1px solid var(--border-color);
           border-radius: 8px;
           padding: 12px;
-          margin-bottom: 14px;
+          margin-bottom: 10px;
           display: flex;
           flex-direction: column;
           gap: 8px;
         "
       >
         <label style="font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase"
-          >End-of-Shift Check-In</label
+          >End-of-Shift Check-In (Required)</label
         >
         <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer">
           <input type="checkbox" id="es_tools" style="transform: scale(1.15)" /> 🧰 Tools / Tool Bag Returned
@@ -625,15 +680,39 @@
         <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer">
           <input type="checkbox" id="es_clean" style="transform: scale(1.15)" /> 🧹 Van Clean &amp; Trash Removed
         </label>
+      </div>
+
+      <div
+        style="
+          background: rgba(255, 59, 48, 0.06);
+          border: 1px dashed rgba(255, 59, 48, 0.45);
+          border-radius: 8px;
+          padding: 10px 12px;
+          margin-bottom: 14px;
+        "
+      >
+        <div
+          style="
+            font-size: 10.5px;
+            font-weight: 800;
+            color: var(--oos);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-bottom: 6px;
+          "
+        >
+          Only If Needed
+        </div>
         <label
           style="
             display: flex;
             align-items: center;
             gap: 8px;
             font-size: 13px;
-            font-weight: 600;
+            font-weight: 700;
             color: var(--oos);
             cursor: pointer;
+            margin: 0;
           "
         >
           <input type="checkbox" id="es_report_issue" style="transform: scale(1.15)" /> 🔧 Report a Van Issue after
@@ -653,7 +732,7 @@
 
       <div class="dlg-footer" style="padding: 16px 0 0 0; background: transparent; border-top: none">
         <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
-        <button class="btn btn-dark" type="submit">Complete Shift</button>
+        <button class="btn btn-success" type="submit">Complete Shift</button>
       </div>
     </form>
   </div>

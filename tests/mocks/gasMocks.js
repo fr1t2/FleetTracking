@@ -29,6 +29,12 @@ class MockSheet {
     this.data.push([...row]);
   }
 
+  deleteRow(rowPosition) {
+    if (rowPosition >= 1 && rowPosition <= this.data.length) {
+      this.data.splice(rowPosition - 1, 1);
+    }
+  }
+
   getDataRange() {
     const rows = Math.max(this.data.length, 1);
     const cols = Math.max(1, ...this.data.map((r) => r.length));
@@ -133,6 +139,7 @@ function setupGasMocks(initialSheets = {}, options = {}) {
   const activeEmail = options.activeUserEmail !== undefined ? options.activeUserEmail : 'dispatcher@example.com';
   const ownerEmail = options.ownerEmail !== undefined ? options.ownerEmail : 'owner@example.com';
   const editorEmails = options.editorEmails || ['editor@example.com'];
+  const viewerEmails = options.viewerEmails || [];
   const lockGranted = options.lockGranted !== undefined ? options.lockGranted : true;
 
   const mockLock = {
@@ -147,7 +154,9 @@ function setupGasMocks(initialSheets = {}, options = {}) {
       return sheets[name];
     }),
     getOwner: jest.fn(() => ({ getEmail: () => ownerEmail })),
-    getEditors: jest.fn(() => editorEmails.map((e) => ({ getEmail: () => e })))
+    getEditors: jest.fn(() => editorEmails.map((e) => ({ getEmail: () => e }))),
+    getViewers: jest.fn(() => viewerEmails.map((e) => ({ getEmail: () => e }))),
+    getUrl: jest.fn(() => options.spreadsheetUrl || 'https://docs.google.com/spreadsheets/d/mock-id/edit')
   };
 
   global.SpreadsheetApp = {
@@ -222,6 +231,7 @@ function setupGasMocks(initialSheets = {}, options = {}) {
   };
 
   global.ScriptApp = {
+    getService: jest.fn(() => ({ getUrl: jest.fn(() => 'https://example.com/veo-dispatch/exec') })),
     getProjectTriggers: jest.fn(() => [...triggers]),
     deleteTrigger: jest.fn((t) => {
       const idx = triggers.indexOf(t);

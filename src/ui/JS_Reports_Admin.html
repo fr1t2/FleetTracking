@@ -42,7 +42,18 @@
     shiftHistoryMode = mode;
     const isFleetMode = FLEET_REPORT_MODES.includes(mode);
 
-    ['export', 'day', 'driver', 'utilization', 'downtime', 'pm', 'assets', 'audit'].forEach((m) => {
+    [
+      'export',
+      'day',
+      'driver',
+      'utilization',
+      'downtime',
+      'pm',
+      'assets',
+      'active_service',
+      'all_service',
+      'audit'
+    ].forEach((m) => {
       const el = document.getElementById('sh-tab-' + m);
       if (el) el.classList.toggle('active', m === mode);
     });
@@ -54,6 +65,15 @@
     if (fc) fc.style.display = isFleetMode ? 'flex' : 'none';
     const ac = document.getElementById('sh-audit-controls');
     if (ac) ac.style.display = mode === 'audit' ? 'flex' : 'none';
+    const sc = document.getElementById('sh-service-controls');
+    if (sc) sc.style.display = mode === 'active_service' || mode === 'all_service' ? 'flex' : 'none';
+    if (mode === 'active_service') {
+      const sel = document.getElementById('svc-status-filter');
+      if (sel) sel.value = 'active';
+    } else if (mode === 'all_service') {
+      const sel = document.getElementById('svc-status-filter');
+      if (sel) sel.value = 'all';
+    }
 
     document.getElementById('sh-export-body').style.display = mode === 'export' ? 'block' : 'none';
     document.getElementById('sr-results').style.display = mode === 'export' ? 'none' : 'block';
@@ -62,6 +82,7 @@
 
     if (mode === 'export') renderActiveDispatchExportTab();
     else if (mode === 'audit') fetchAuditLogData();
+    else if (mode === 'active_service' || mode === 'all_service') fetchServiceAuditData();
     else if (isFleetMode) fetchFleetReportData();
     else fetchShiftHistory();
   }
@@ -633,7 +654,295 @@
         `;
   }
 
+  let lastServiceAuditPayload = null;
+
+  function fetchServiceAuditData() {
+    const container = document.getElementById('sr-results');
+    const subtitle = document.getElementById('sh-subtitle');
+    const statusFilter =
+      document.getElementById('svc-status-filter')?.value || (shiftHistoryMode === 'active_service' ? 'active' : 'all');
+    const includeRetired = !!document.getElementById('svc-include-retired')?.checked;
+
+    subtitle.innerText = 'Loading service records...';
+    container.innerHTML =
+      '<div style="padding:32px; text-align:center; color:var(--text-muted);">Loading service records...</div>';
+
+    google.script.run
+      .withSuccessHandler((payload) => {
+        lastServiceAuditPayload = payload;
+        renderServiceAuditReport(payload, statusFilter);
+      })
+      .withFailureHandler((err) => {
+        subtitle.innerText = 'Error';
+        container.innerHTML = `<div style="padding:16px; color:var(--oos); font-weight:700;">Error loading service audit: ${err.message}</div>`;
+      })
+      .queryServiceAuditReport({ statusFilter, includeRetired });
+  }
+
+  function renderServiceAuditReport(payload, statusFilter) {
+    const container = document.getElementById('sr-results');
+    const subtitle = document.getElementById('sh-subtitle');
+    const recs = (payload && payload.records) || [];
+    const s = (payload && payload.summary) || {
+      total: 0,
+      openCount: 0,
+      resolvedCount: 0,
+      oosCount: 0,
+      minorCount: 0,
+      avgDaysOpen: 0
+    };
+
+    const titleLabel =
+      statusFilter === 'active'
+        ? 'Active Service Records Audit'
+        : statusFilter === 'resolved'
+          ? 'Resolved Service Records Audit'
+          : 'All Service Records Audit (Cleaned)';
+    subtitle.innerText = `${titleLabel} • ${recs.length} Record${recs.length === 1 ? '' : 's'}`;
+
+    const pills = `
+      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
+        <span class="kpi-pill kpi-pill-cyan">📋 Total: ${s.total}</span>
+        <span class="kpi-pill ${s.openCount > 0 ? 'kpi-pill-warn' : 'kpi-pill-ok'}">🔧 Open: ${s.openCount}</span>
+        <span class="kpi-pill ${s.oosCount > 0 ? 'kpi-pill-danger' : ''}">🔴 OOS: ${s.oosCount}</span>
+        <span class="kpi-pill">✅ Resolved: ${s.resolvedCount}</span>
+        <span class="kpi-pill">⏱️ Avg Days Open: ${s.avgDaysOpen}d</span>
+      </div>`;
+
+    if (recs.length === 0) {
+      container.innerHTML =
+        pills +
+        '<div style="padding:32px; text-align:center; color:var(--text-muted); font-style:italic;">No service records match the selected filter.</div>';
+      return;
+    }
+
+    const rowsHtml = recs
+      .map((r) => {
+        const statusBadge =
+          r.status === 'Open'
+            ? `<span class="d-badge ${r.isOos ? 'b-fail' : ''}" style="${!r.isOos ? 'background:rgba(255,204,0,0.25); color:var(--text-main);' : ''}">${r.isOos ? 'OPEN (OOS)' : 'OPEN (MINOR)'}</span>`
+            : '<span class="d-badge b-pass">RESOLVED</span>';
+        return `
+          <tr>
+            <td style="white-space:nowrap;"><strong>${r.id}</strong><div style="font-size:10.5px; color:var(--text-muted);">${r.dateReported}</div></td>
+            <td><strong>${r.vanName}</strong><div style="font-size:10.5px; color:var(--text-muted);">${r.rentalId}${r.vin && r.vin !== '—' ? ' • ' + r.vin : ''}</div></td>
+            <td>${statusBadge}<div style="font-size:10.5px; color:var(--text-muted); margin-top:2px;">${r.daysOpen}d • Wt: ${r.impactWeight}</div></td>
+            <td><strong>${r.category}</strong><div style="font-size:11px; color:var(--text-muted);">${r.issue || '—'}</div></td>
+            <td style="max-width:260px; font-size:11.5px;">${r.description || '—'}${r.progressNotes ? `<div style="margin-top:3px; color:var(--text-muted); font-size:10.5px;"><strong>Notes:</strong> ${r.progressNotes}</div>` : ''}</td>
+            <td style="max-width:220px; font-size:11.5px;">${r.status === 'Resolved' ? `${r.resolution || 'Closed'}<div style="font-size:10.5px; color:var(--text-muted);">${r.dateResolved}${r.resolvedBy ? ' • ' + r.resolvedBy : ''}</div>` : `<span style="color:var(--text-muted);">Logged by ${r.loggedBy || '—'}</span>`}</td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    container.innerHTML =
+      pills +
+      `<div style="overflow-x:auto;"><table class="sh-table"><thead><tr><th>Ticket</th><th>Vehicle</th><th>Status / Age</th><th>Category &amp; Issue</th><th>Details &amp; Progress</th><th>Resolution / Auditor</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>`;
+  }
+
+  function openRecoverShiftModal() {
+    const ta = document.getElementById('rec-shift-json');
+    if (ta) ta.value = '';
+    openStackModal('recover-shift-modal');
+  }
+
+  function submitRecoverShift() {
+    if (!requireActiveDispatcher()) return;
+    const raw = (document.getElementById('rec-shift-json')?.value || '').trim();
+    if (!raw) {
+      showAppAlert('Please paste the RECOVERY_JSON or Audit Log details first.');
+      return;
+    }
+
+    let jsonStr = raw;
+    const markerIdx = raw.indexOf('RECOVERY_JSON:');
+    if (markerIdx > -1) {
+      jsonStr = raw.slice(markerIdx + 'RECOVERY_JSON:'.length).trim();
+    } else {
+      const firstBrace = raw.indexOf('{');
+      const lastBrace = raw.lastIndexOf('}');
+      if (firstBrace > -1 && lastBrace > firstBrace) {
+        jsonStr = raw.slice(firstBrace, lastBrace + 1);
+      }
+    }
+
+    let parsed;
+    try {
+      parsed = JSON.parse(jsonStr);
+    } catch (e) {
+      showAppAlert('Invalid recovery JSON format. Paste the full Audit Log details or JSON object.');
+      return;
+    }
+
+    if (!parsed || !parsed.rentalId || !parsed.tech) {
+      showAppAlert('Recovery data is missing required rentalId or tech fields.');
+      return;
+    }
+
+    // Close Recover modal immediately & apply optimistic local state update
+    closeCurrentModal();
+
+    const targetStatus = parsed.status || 'Dispatched';
+    const tempId = parsed.id || 'temp-' + Date.now();
+    const formatLocalTime = (val) => {
+      if (!val) return '';
+      const d = new Date(val);
+      if (isNaN(d.getTime())) return String(val);
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    };
+
+    if (globalState) {
+      if (!Array.isArray(globalState.deployments)) globalState.deployments = [];
+      globalState.deployments.unshift({
+        id: tempId,
+        date: parsed.date || new Date().toISOString().slice(0, 10),
+        shift: parsed.shift || 'First Shift',
+        vehicle: parsed.vehicle || parsed.rentalId,
+        rentalId: parsed.rentalId,
+        tech: parsed.tech,
+        zone: parsed.zone || '',
+        targetZone: parsed.targetZone || '',
+        goals: parsed.goals || '',
+        battery: parsed.batteryOut !== undefined && parsed.batteryOut !== '' ? String(parsed.batteryOut) : '0',
+        status: targetStatus,
+        departureTime: formatLocalTime(parsed.timeOut) || '—',
+        returnTime: formatLocalTime(parsed.timeIn),
+        coDriver: parsed.coDriver || '',
+        isTraining: String(parsed.isTraining || '').toLowerCase() === 'yes',
+        eKey: parsed.eKey || 'No',
+        dispatchNotes: parsed.dispatchNotes || '',
+        customStart: parsed.customStart || '',
+        customEnd: parsed.customEnd || '',
+        role: parsed.role || 'Technician',
+        dispatchedBy: parsed.dispatchedBy || getActiveDispatcherLabel(),
+        changeLog: parsed.changeLog || '',
+        endShiftChecklist: parsed.endShiftChecklist || '',
+        targets: {
+          dm: parsed.tgtDM || '',
+          er: parsed.tgtER || '',
+          ib: parsed.tgtIB || '',
+          id: parsed.tgtID || '',
+          lb: parsed.tgtLB || '',
+          of: parsed.tgtOF || '',
+          rt: parsed.tgtRT || '',
+          tk: parsed.tgtTK || ''
+        }
+      });
+
+      if (targetStatus === 'Dispatched' && Array.isArray(globalState.vehicles)) {
+        const v = globalState.vehicles.find(
+          (x) =>
+            String(x.rentalId || '')
+              .trim()
+              .toLowerCase() === String(parsed.rentalId).trim().toLowerCase()
+        );
+        if (v && v.status === 'Warehouse (Ready)') {
+          v.status = 'Dispatched';
+          v.driver = parsed.coDriver ? `${parsed.tech} & ${parsed.coDriver}` : parsed.tech;
+          v.zone = parsed.zone || '';
+          v.targetZone = parsed.targetZone || '';
+        }
+      }
+    }
+
+    [parsed.tech, parsed.coDriver].filter(Boolean).forEach((name) => {
+      const idx = stagedTechs.indexOf(name);
+      if (idx > -1) stagedTechs.splice(idx, 1);
+    });
+    if (typeof renderGrid === 'function') renderGrid();
+    if (isCommandCenter && typeof renderBullpen === 'function') renderBullpen();
+
+    setWorking(true, 'Recovering shift...');
+    google.script.run
+      .withSuccessHandler((res) => {
+        loadData();
+        if (shiftHistoryMode === 'audit') fetchAuditLogData();
+        showAppAlert(
+          `Shift ${res && res.deploymentId ? res.deploymentId : ''} recovered into Deployments.${res && res.vehicleRestored ? ' Vehicle status restored to Dispatched.' : ' (Vehicle was not Warehouse Ready, so only the deployment log row was restored.)'}`,
+          '♻️ Shift Recovered',
+          'success'
+        );
+      })
+      .withFailureHandler((err) => {
+        setWorking(false);
+        showAppAlert('Recovery failed: ' + err.message);
+        loadData();
+      })
+      .recoverDeletedShift({
+        recoveryPayload: raw,
+        recoveredBy: getActiveDispatcherLabel()
+      });
+  }
+
   function exportShiftHistoryCSV() {
+    if (shiftHistoryMode === 'active_service' || shiftHistoryMode === 'all_service') {
+      const recs = lastServiceAuditPayload && lastServiceAuditPayload.records ? lastServiceAuditPayload.records : [];
+      if (recs.length === 0) {
+        showAppAlert('No service records to export.');
+        return;
+      }
+      const headers = [
+        'Ticket ID',
+        'Status',
+        'Date Reported',
+        'Date Resolved',
+        'Days Open',
+        'Van Name',
+        'Official ID (Rental ID)',
+        'VIN',
+        'Plate',
+        'Agency',
+        'Vehicle Status',
+        'Severity',
+        'Impact Weight',
+        'Category',
+        'Issue Summary',
+        'Description',
+        'Progress Notes',
+        'Resolution Notes',
+        'Resolved By',
+        'Logged By'
+      ];
+      const lines = [headers.join(',')];
+      recs.forEach((r) => {
+        lines.push(
+          [
+            r.id,
+            r.status,
+            r.dateReported,
+            r.dateResolved,
+            r.daysOpen,
+            r.vanName,
+            r.rentalId,
+            r.vin,
+            r.plate,
+            r.agency,
+            r.vehicleStatus,
+            r.severity,
+            r.impactWeight,
+            r.category,
+            r.issue,
+            r.description,
+            r.progressNotes,
+            r.resolution,
+            r.resolvedBy,
+            r.loggedBy
+          ]
+            .map(shEscapeCsv)
+            .join(',')
+        );
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `VEO_${shiftHistoryMode === 'active_service' ? 'Active_Service_Audit' : 'Full_Service_Audit'}_${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      return;
+    }
     if (shiftHistoryMode === 'audit') {
       const entries = lastAuditLogPayload && lastAuditLogPayload.entries ? lastAuditLogPayload.entries : [];
       if (entries.length === 0) {
@@ -881,6 +1190,14 @@
   }
 
   function exportShiftHistoryPDF() {
+    if (shiftHistoryMode === 'active_service' || shiftHistoryMode === 'all_service') {
+      if (!lastServiceAuditPayload || !lastServiceAuditPayload.records?.length) {
+        showAppAlert('No service records to print.');
+        return;
+      }
+      window.print();
+      return;
+    }
     if (shiftHistoryMode === 'audit') {
       if (!lastAuditLogPayload || !lastAuditLogPayload.entries?.length) {
         showAppAlert('No audit log entries to print.');
@@ -925,7 +1242,15 @@
       const vanName = v.cleanName || (dep ? dep.vehicle : '') || v.rentalId;
       const vanId = v.rentalId || (dep ? dep.rentalId : '') || '';
       const rawZone = dep && dep.zone ? dep.zone : v.zone || '';
-      const zones = rawZone && rawZone !== '—' ? rawZone.trim() : '';
+      const rawTargetZone = dep && dep.targetZone ? dep.targetZone : v.targetZone || '';
+      const cleanOrigin = rawZone && rawZone !== '—' && rawZone !== '—' ? rawZone.trim() : '';
+      const cleanTarget = rawTargetZone && rawTargetZone !== '—' && rawTargetZone !== '—' ? rawTargetZone.trim() : '';
+      const zones =
+        typeof formatZoneRouteDisplay_ === 'function'
+          ? formatZoneRouteDisplay_(cleanOrigin, cleanTarget)
+          : cleanOrigin && cleanTarget
+            ? `${cleanOrigin} --> ${cleanTarget}`
+            : cleanOrigin;
       const taskFocus = dep && dep.goals ? dep.goals.trim() : '';
       const notes = dep && dep.dispatchNotes ? dep.dispatchNotes.trim() : '';
       const dispBy = dep && dep.dispatchedBy ? dep.dispatchedBy.trim() : '';
@@ -1028,6 +1353,24 @@
     }
     document.body.removeChild(ta);
     onDone(ok);
+  }
+
+  function downloadActiveDispatchCSV() {
+    const rows = getCurrentDispatchExportRows();
+    if (rows.length === 0) {
+      showAppAlert('No active dispatches to export.');
+      return;
+    }
+    const csv = formatDispatchCSV(rows);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Oppenheimer_Active_Dispatch_${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   }
 
   function copyDispatchExport(format) {
@@ -1150,7 +1493,14 @@
     document.getElementById('cfg-n-flt-emails').value = n.fleetEmails || '';
     document.getElementById('cfg-n-acc-mode').value = normMode(n.accidentMode);
     document.getElementById('cfg-n-acc-emails').value = n.accidentEmails || '';
+    document.getElementById('cfg-n-tech-mode').value = normMode(n.techMode);
+    document.getElementById('cfg-n-tech-emails').value = n.techEmails || '';
     document.getElementById('cfg-n-digest-hr').value = n.digestHour ?? 7;
+    document.getElementById('cfg-n-header-title').value = n.emailHeaderTitle || '';
+    document.getElementById('cfg-n-logo-url').value = n.emailLogoUrl || '';
+    document.getElementById('cfg-n-dash-url').value = n.dashboardUrl || '';
+    document.getElementById('cfg-n-intro-text').value = n.emailIntroText || '';
+    document.getElementById('cfg-n-footer-text').value = n.emailFooterText || '';
 
     const pm = cfg.pm || {};
     document.getElementById('cfg-pm-oil-days').value = pm.oilDays ?? 90;
@@ -1179,6 +1529,9 @@
     document.getElementById('cfg-sc-idl-cad').value = normCad(sc.idle?.cadence);
     document.getElementById('cfg-sc-idl-day').value = sc.idle?.day || 'Monday';
     document.getElementById('cfg-sc-idl-emails').value = sc.idle?.emails || '';
+    document.getElementById('cfg-sc-tech-cad').value = normCad(sc.tech?.cadence);
+    document.getElementById('cfg-sc-tech-day').value = sc.tech?.day || 'Monday';
+    document.getElementById('cfg-sc-tech-emails').value = sc.tech?.emails || '';
     document.getElementById('cfg-hq-auto-snap').checked = sc.hqAutoSnapshot !== false;
 
     const dispLines = (globalState.dispatchers || []).map((d) => (d.title ? `${d.name} | ${d.title}` : d.name));
@@ -1195,10 +1548,88 @@
         globalState.rosterRoles || ['Tech', 'OS', 'Pitmaster', 'OM', 'Lead']
       ).join('\n');
 
+    const sheetLink = document.getElementById('cfg-open-sheet-link');
+    if (sheetLink) {
+      if (cfg.spreadsheetUrl) {
+        sheetLink.href = cfg.spreadsheetUrl;
+        sheetLink.style.display = 'inline-flex';
+      } else {
+        sheetLink.style.display = 'none';
+      }
+    }
+
     switchSettingsTab('general');
     const dlg = document.getElementById('settings-modal');
     dlg.dataset.dirty = 'false';
     openStackModal('settings-modal');
+  }
+
+  function promptEndAllActiveShifts() {
+    if (!requireActiveDispatcher()) return;
+    const activeVans = (globalState && globalState.vehicles ? globalState.vehicles : []).filter(
+      (v) => v.status === 'Dispatched'
+    );
+    const activeDeps = (globalState && globalState.deployments ? globalState.deployments : []).filter(
+      (d) => d.status === 'Dispatched'
+    );
+    const count = Math.max(activeVans.length, activeDeps.length);
+    if (count === 0) {
+      showAppAlert('There are currently no active dispatched shifts to end.', 'ℹ️ No Active Shifts', 'info');
+      return;
+    }
+
+    showAppPrompt(
+      `This will end ALL ${count} active shift(s), return every dispatched van to Warehouse (Ready), match Batteries In = Batteries Out (net 0), mark checklists complete, and log your name (${getActiveDispatcherLabel()}).\n\nType END ALL below to confirm:`,
+      (typed) => {
+        if (
+          String(typed || '')
+            .trim()
+            .toUpperCase() !== 'END ALL'
+        ) {
+          showAppAlert(
+            'Verification failed — you must type END ALL exactly to run Bulk Shift Reset.',
+            '🛑 Cancelled',
+            'error'
+          );
+          return;
+        }
+        closeCurrentModal();
+        (globalState.vehicles || []).forEach((v) => {
+          if (v.status === 'Dispatched') {
+            v.status = 'Warehouse (Ready)';
+            v.driver = '—';
+            v.zone = '—';
+            v.targetZone = '';
+          }
+        });
+        (globalState.deployments || []).forEach((d) => {
+          if (d.status === 'Dispatched') d.status = 'Completed';
+        });
+        if (typeof renderGrid === 'function') renderGrid();
+
+        setWorking(true, 'Ending all active shifts...');
+        google.script.run
+          .withSuccessHandler((res) => {
+            loadData();
+            showAppAlert(
+              `Ended ${res && res.endedCount !== undefined ? res.endedCount : count} shift(s) and reset ${res && res.vehiclesReset !== undefined ? res.vehiclesReset : count} vehicle(s) to Warehouse (Ready).`,
+              '✅ All Active Shifts Ended',
+              'info'
+            );
+          })
+          .withFailureHandler((err) => {
+            setWorking(false);
+            showAppAlert('Bulk end shift failed: ' + err.message);
+            loadData();
+          })
+          .endAllActiveShifts({
+            adminPin: verifiedSettingsPin,
+            endedBy: getActiveDispatcherLabel()
+          });
+      },
+      '🛑 Confirm End All Active Shifts',
+      'Type END ALL to confirm...'
+    );
   }
 
   function submitEnterpriseSettings() {
@@ -1249,7 +1680,14 @@
         Notify_Fleet_Emails: document.getElementById('cfg-n-flt-emails').value.trim(),
         Notify_Accident_Mode: document.getElementById('cfg-n-acc-mode').value,
         Notify_Accident_Emails: document.getElementById('cfg-n-acc-emails').value.trim(),
+        Notify_Tech_Mode: document.getElementById('cfg-n-tech-mode').value,
+        Notify_Tech_Emails: document.getElementById('cfg-n-tech-emails').value.trim(),
         Notify_Digest_Hour: document.getElementById('cfg-n-digest-hr').value,
+        Notify_Email_Header_Title: document.getElementById('cfg-n-header-title').value.trim(),
+        Notify_Email_Logo_Url: document.getElementById('cfg-n-logo-url').value.trim(),
+        Notify_Dashboard_Url: document.getElementById('cfg-n-dash-url').value.trim(),
+        Notify_Email_Intro_Text: document.getElementById('cfg-n-intro-text').value.trim(),
+        Notify_Email_Footer_Text: document.getElementById('cfg-n-footer-text').value.trim(),
         PM_Oil_Days: document.getElementById('cfg-pm-oil-days').value,
         PM_Oil_Miles: document.getElementById('cfg-pm-oil-miles').value,
         PM_Warn_Lead_Days: document.getElementById('cfg-pm-warn-days').value,
@@ -1268,6 +1706,9 @@
         Sched_Idle_Cadence: document.getElementById('cfg-sc-idl-cad').value,
         Sched_Idle_Day: document.getElementById('cfg-sc-idl-day').value,
         Sched_Idle_Emails: document.getElementById('cfg-sc-idl-emails').value.trim(),
+        Sched_Tech_Cadence: document.getElementById('cfg-sc-tech-cad').value,
+        Sched_Tech_Day: document.getElementById('cfg-sc-tech-day').value,
+        Sched_Tech_Emails: document.getElementById('cfg-sc-tech-emails').value.trim(),
         HQ_Auto_Snapshot: document.getElementById('cfg-hq-auto-snap').checked ? 'TRUE' : 'FALSE'
       },
       lists: {

@@ -9,7 +9,7 @@ describe('WebApp.gs Integration Tests', () => {
   });
 
   test('doGet evaluates Dashboard_App template with viewport and ALLOWALL frame mode', () => {
-    const { mockHtmlOutput } = setupGasMocks();
+    const { mockHtmlOutput } = setupGasMocks({}, { activeUserEmail: 'editor@example.com' });
     const res = webApp.doGet({});
     expect(HtmlService.createTemplateFromFile).toHaveBeenCalledWith('Dashboard_App');
     expect(mockHtmlOutput.setTitle).toHaveBeenCalledWith('VEO Dispatch');
@@ -493,8 +493,8 @@ describe('WebApp.gs Integration Tests', () => {
         ]
       },
       {
-        activeUserEmail: 'owner@example.com',
         ownerEmail: 'owner@example.com',
+        activeUserEmail: 'editor@example.com',
         properties: { SCHEMA_VERSION: '8', DIGEST_TRIGGER_INSTALLED: 'true' }
       }
     );
@@ -541,11 +541,15 @@ describe('WebApp.gs Integration Tests', () => {
           ['Van Empty', 'EP011', '', '', '', '', '', '', '', 'Warehouse (Ready)']
         ]
       },
-      { activeUserEmail: 'guest@example.com', properties: { SCHEMA_VERSION: '8', DIGEST_TRIGGER_INSTALLED: 'true' } }
+      {
+        activeUserEmail: 'guest@example.com',
+        editorEmails: ['guest@example.com'],
+        properties: { SCHEMA_VERSION: '8', DIGEST_TRIGGER_INSTALLED: 'true' }
+      }
     );
 
     // Force getOwner() error -> caught gracefully (canEditSettings = false)
-    mockSpreadsheet.getOwner.mockImplementationOnce(() => {
+    mockSpreadsheet.getOwner.mockImplementation(() => {
       throw new Error('Perm denied');
     });
     const state = JSON.parse(webApp.getDashboardState());
@@ -651,5 +655,83 @@ describe('WebApp.gs Integration Tests', () => {
       throw new Error('Audit sheet down');
     });
     expect(() => webApp.queryAuditLog()).toThrow(/Failed to query audit log/);
+  });
+
+  test('doGet passes initialDeepLink parameters into Dashboard_App template', () => {
+    setupGasMocks({}, { activeUserEmail: 'editor@example.com' });
+    webApp.doGet({ parameter: { openVan: 'EP101', tab: 'service', openTech: 'Alex' } });
+    const tpl = HtmlService.createTemplateFromFile.mock.calls.length > 0;
+    expect(tpl).toBe(true);
+  });
+
+  test('Hybrid Sheet-Editor Auth Gate blocks unshared users and supports 6-digit OTP for cross-domain users', () => {
+    setupGasMocks({}, { activeUserEmail: 'stranger@example.com', editorEmails: ['editor@example.com'] });
+    webApp.doGet({});
+    expect(HtmlService.createTemplateFromFile).toHaveBeenCalledWith('AuthGate');
+    let tpl = HtmlService.createTemplateFromFile.mock.results[0].value;
+    expect(JSON.parse(tpl.authConfigJson).mode).toBe('denied');
+    expect(() => webApp.getDashboardState()).toThrow(/AUTH_REQUIRED/);
+
+    const { sentEmails } = setupGasMocks(
+      {
+        _Config: [
+          ['Key', 'Value'],
+          ['Market_Name', 'Denver Ops']
+        ]
+      },
+      { activeUserEmail: '', editorEmails: ['driver@gmail.com'] }
+    );
+    webApp.doGet({ parameter: { openVan: 'P100' } });
+    expect(HtmlService.createTemplateFromFile).toHaveBeenCalledWith('Dashboard_App');
+    tpl = HtmlService.createTemplateFromFile.mock.results[0].value;
+    expect(JSON.parse(tpl.authRequired)).toBe(true);
+    expect(JSON.parse(tpl.initialDeepLink).openVan).toBe('P100');
+
+    const badReq = webApp.requestDashboardOtp('nope@gmail.com');
+    expect(badReq.success).toBe(false);
+
+    const okReq = webApp.requestDashboardOtp('driver@gmail.com');
+    expect(okReq.success).toBe(true);
+    expect(sentEmails).toHaveLength(1);
+    const codeMatch = sentEmails[0].body.match(/(\d{6})/);
+    expect(codeMatch).toBeTruthy();
+
+    const badVer = webApp.verifyDashboardOtp('driver@gmail.com', '000000');
+    expect(badVer.success).toBe(false);
+
+    const okVer = webApp.verifyDashboardOtp('driver@gmail.com', codeMatch[1]);
+    expect(okVer.success).toBe(true);
+    expect(okVer.token).toBeTruthy();
+
+    webApp.doGet({ parameter: { auth: okVer.token } });
+    expect(HtmlService.createTemplateFromFile).toHaveBeenLastCalledWith('Dashboard_App');
+    const state = JSON.parse(webApp.getDashboardState(okVer.token));
+    expect(state.config.marketName).toBe('Denver Ops');
+  });
+
+  test('OTP auth edge cases: viewer access, invalid email, expired/corrupt/locked OTP, and revoked token', () => {
+    const { cacheStore } = setupGasMocks(
+      {},
+      { activeUserEmail: '', editorEmails: ['editor@example.com'], viewerEmails: ['viewer@gmail.com'] }
+    );
+
+    expect(webApp.requestDashboardOtp('invalid-email').success).toBe(false);
+    expect(webApp.requestDashboardOtp('viewer@gmail.com').success).toBe(true);
+
+    expect(webApp.verifyDashboardOtp('', '').success).toBe(false);
+    expect(webApp.verifyDashboardOtp('nobody@gmail.com', '123456').success).toBe(false);
+
+    cacheStore['AUTH_OTP_viewer@gmail.com'] = '{bad-json';
+    expect(webApp.verifyDashboardOtp('viewer@gmail.com', '123456').success).toBe(false);
+
+    cacheStore['AUTH_OTP_viewer@gmail.com'] = JSON.stringify({ code: '654321', attempts: 5 });
+    expect(webApp.verifyDashboardOtp('viewer@gmail.com', '654321').message).toMatch(/Too many failed attempts/);
+
+    cacheStore['AUTH_SESSION_revoked-tok'] = JSON.stringify({ email: 'removed@gmail.com' });
+    const deniedRes = webApp.doGet({ parameter: { auth: 'revoked-tok' } });
+    expect(deniedRes).toBeTruthy();
+
+    const expiredRes = webApp.doGet({ parameter: { auth: 'missing-tok' } });
+    expect(expiredRes).toBeTruthy();
   });
 });

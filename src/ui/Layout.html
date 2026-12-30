@@ -73,6 +73,35 @@
 
 <div id="main-view">
   <div id="main-kpi-strip" class="kpi-strip"></div>
+  <div class="dashboard-toolbar">
+    <input
+      type="search"
+      id="global-search"
+      class="form-control"
+      placeholder="🔍 Search vans, IDs, drivers, zones, focus, roles..."
+      oninput="
+        renderGrid();
+        renderCommandCenter();
+      "
+    />
+    <div class="sort-toggle-group">
+      <label
+        for="van-sort-mode"
+        style="font-size: 11.5px; font-weight: 700; color: var(--text-muted); white-space: nowrap"
+      >
+        Sort:
+      </label>
+      <select
+        id="van-sort-mode"
+        class="form-control"
+        style="width: auto; margin-bottom: 0; padding: 6px 10px; font-size: 12px"
+        onchange="setVanSortMode(this.value)"
+      >
+        <option value="numeric">🔢 Numerical</option>
+        <option value="waves">🌊 Dispatch Waves</option>
+      </select>
+    </div>
+  </div>
   <div class="grid-container" id="fleet-grid"></div>
 </div>
 

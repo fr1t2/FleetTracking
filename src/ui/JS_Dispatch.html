@@ -20,6 +20,294 @@
     return (hasAll ? ['All Zones'] : []).concat(normal, oz);
   }
 
+  function formatSingleZoneList_(rawZone) {
+    const raw = String(rawZone || '').trim();
+    if (!raw || raw === '—' || raw === '—') return '';
+    const zArray = raw
+      .split(',')
+      .map((z) => z.trim())
+      .filter(Boolean);
+    if (zArray.length === 1) {
+      let zText = zArray[0];
+      if (!zText.toLowerCase().includes('zone') && !isOzZone(zText)) zText = 'Zone ' + zText;
+      return zText;
+    }
+    return zArray.join(', ');
+  }
+
+  function formatZoneRouteDisplay_(rawZone, rawTargetZone) {
+    const origin = formatSingleZoneList_(rawZone);
+    const target = formatSingleZoneList_(rawTargetZone);
+    if (origin && target) return `${origin} --> ${target}`;
+    return origin || target || '';
+  }
+
+  window.vanSortMode = window.vanSortMode || 'numeric';
+  function setVanSortMode(mode) {
+    window.vanSortMode = mode === 'waves' ? 'waves' : 'numeric';
+    const sel = document.getElementById('van-sort-mode');
+    if (sel && sel.value !== window.vanSortMode) sel.value = window.vanSortMode;
+    renderGrid();
+  }
+
+  function matchesGlobalSearch_(v, dep, q) {
+    if (!q) return true;
+    const hay = [
+      v.cleanName,
+      v.rentalId,
+      v.driver,
+      v.zone,
+      v.targetZone,
+      v.type,
+      v.makeModel,
+      v.plate,
+      v.status,
+      dep && dep.tech,
+      dep && dep.coDriver,
+      dep && dep.zone,
+      dep && dep.targetZone,
+      dep && dep.goals,
+      dep && dep.role,
+      dep && dep.shift,
+      dep && dep.dispatchNotes,
+      dep && dep.departureTime,
+      dep && dep.dispatchedBy
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return hay.includes(q);
+  }
+
+  function filterZoneDropdown(inputEl) {
+    if (!inputEl || !inputEl.parentElement) return;
+    const q = String(inputEl.value || '')
+      .trim()
+      .toLowerCase();
+    inputEl.parentElement.querySelectorAll('.multi-select-option').forEach((lbl) => {
+      const txt = String(lbl.textContent || '')
+        .trim()
+        .toLowerCase();
+      lbl.style.display = !q || txt.includes(q) ? '' : 'none';
+    });
+  }
+
+  function buildZoneCheckboxesHtml(onchangeFn, selectedCsv = '') {
+    const selectedSet = new Set(
+      String(selectedCsv || '')
+        .split(',')
+        .map((z) => z.trim().toLowerCase())
+        .filter(Boolean)
+    );
+    const searchInput = `<input type="text" class="form-control zone-filter-input" placeholder="Type to search zones..." autocomplete="off" style="padding:5px 8px; font-size:12px; margin-bottom:6px; position:sticky; top:0; z-index:2;" onclick="event.stopPropagation()" onkeyup="filterZoneDropdown(this)">`;
+    const items = (globalState.zones || [])
+      .map((z) => {
+        const safe = String(z).replace(/"/g, '&quot;');
+        const checked = selectedSet.has(String(z).trim().toLowerCase()) ? 'checked' : '';
+        return `<label class="multi-select-option"><input type="checkbox" value="${safe}" ${checked} onchange="${onchangeFn}(this)" style="margin-right:8px; transform:scale(1.2);"> ${z}</label>`;
+      })
+      .join('');
+    return searchInput + items;
+  }
+
+  function parseMinutesSafe_(timeStr) {
+    const clean = String(timeStr || '').trim();
+    const m = clean.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
+    if (!m) return 0;
+    let hh = parseInt(m[1], 10);
+    const mm = parseInt(m[2], 10);
+    const mer = m[3] ? m[3].toUpperCase() : '';
+    if (mer === 'PM' && hh < 12) hh += 12;
+    if (mer === 'AM' && hh === 12) hh = 0;
+    return (hh % 24) * 60 + mm;
+  }
+
+  function normalizeShiftSafe_(s) {
+    if (typeof normalizeShiftName === 'function') return normalizeShiftName(s);
+    return String(s || '').trim();
+  }
+
+  function getMarketNowMinutes_() {
+    const cfg = globalState && globalState.config ? globalState.config : {};
+    const tz = cfg.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const now = new Date();
+    try {
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: tz,
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).formatToParts(now);
+      const hh = parseInt((parts.find((p) => p.type === 'hour') || {}).value || '0', 10) % 24;
+      const mm = parseInt((parts.find((p) => p.type === 'minute') || {}).value || '0', 10);
+      return hh * 60 + mm;
+    } catch (e) {
+      return now.getHours() * 60 + now.getMinutes();
+    }
+  }
+
+  function getUpcomingShiftWindow_() {
+    const shifts = typeof getActiveConfiguredShifts === 'function' ? getActiveConfiguredShifts() : [];
+    const nowMins = getMarketNowMinutes_();
+
+    for (let i = 0; i < shifts.length; i++) {
+      const sStart = parseMinutesSafe_(shifts[i].start);
+      let diff = sStart - nowMins;
+      if (diff < -720) diff += 1440;
+      if (diff >= 0 && diff <= 60) {
+        return { inHandoffWindow: true, upcomingShift: shifts[i], minutesUntilStart: diff };
+      }
+    }
+
+    const cur = typeof getCurrentMarketShift === 'function' ? getCurrentMarketShift() : {};
+    const curName = cur.activeShift || (shifts[0] ? shifts[0].name : 'First Shift');
+    const matched = shifts.find((s) => s.name === curName) || shifts[0] || { name: curName, start: '', end: '' };
+    return { inHandoffWindow: false, upcomingShift: matched, minutesUntilStart: null };
+  }
+
+  function getMarketTodayDateStr_() {
+    const cfg = globalState && globalState.config ? globalState.config : {};
+    const tz = cfg.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const now = new Date();
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: tz,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(now);
+      const y = (parts.find((p) => p.type === 'year') || {}).value;
+      const m = (parts.find((p) => p.type === 'month') || {}).value;
+      const d = (parts.find((p) => p.type === 'day') || {}).value;
+      if (y && m && d) return `${y}-${m}-${d}`;
+    } catch (e) {
+      // fallback
+    }
+    return now.toISOString().slice(0, 10);
+  }
+
+  function getMinsUntilShiftEnd_(effectiveEnd) {
+    if (!effectiveEnd) return null;
+    const nowMins = getMarketNowMinutes_();
+    const endMins = parseMinutesSafe_(effectiveEnd);
+    let diff = endMins - nowMins;
+    if (diff < -720) diff += 1440;
+    if (diff > 720) diff -= 1440;
+    return diff;
+  }
+
+  function isShiftIncomingNow_(shiftName, customEnd) {
+    const shifts = typeof getActiveConfiguredShifts === 'function' ? getActiveConfiguredShifts() : [];
+    const shiftCfg = shifts.find((s) => normalizeShiftSafe_(s.name) === normalizeShiftSafe_(shiftName));
+    const rawEnd = customEnd || (shiftCfg && shiftCfg.end) || '';
+    if (!rawEnd) return false;
+    const minsLeft = getMinsUntilShiftEnd_(rawEnd);
+    return minsLeft !== null && minsLeft > 15 && minsLeft <= 60;
+  }
+
+  function formatShiftWindowText_(shiftName, customStart, customEnd) {
+    const label = shiftName || 'Shift not set';
+    if (customStart || customEnd) {
+      return `${label} (${customStart || '—'}–${customEnd || '—'})`;
+    }
+    const shifts = typeof getActiveConfiguredShifts === 'function' ? getActiveConfiguredShifts() : [];
+    const cfg = shifts.find((s) => normalizeShiftSafe_(s.name) === normalizeShiftSafe_(label));
+    if (cfg && (cfg.start || cfg.end)) {
+      return `${label} (${cfg.start || '—'}–${cfg.end || '—'})`;
+    }
+    return label;
+  }
+
+  function resolveDeploymentShiftTimes_(v, dep) {
+    const depShift = (dep && dep.shift) || (v && v.shift) || '';
+    const shifts = typeof getActiveConfiguredShifts === 'function' ? getActiveConfiguredShifts() : [];
+    const shiftCfg = shifts.find((s) => normalizeShiftSafe_(s.name) === normalizeShiftSafe_(depShift));
+
+    const rawDriver = String((dep && dep.tech) || (v && v.driver) || '').trim();
+    const primaryDriverName = rawDriver.split('&')[0].trim().toLowerCase();
+    const tech = primaryDriverName
+      ? (globalState && globalState.techs ? globalState.techs : []).find(
+          (t) =>
+            String(t.name || '')
+              .trim()
+              .toLowerCase() === primaryDriverName
+        )
+      : null;
+
+    const techStart = tech ? String(tech.start || tech.shiftStart || '').trim() : '';
+    const techEnd = tech ? String(tech.end || tech.shiftEnd || '').trim() : '';
+
+    const effectiveStart =
+      String((dep && dep.customStart) || '').trim() || techStart || String((shiftCfg && shiftCfg.start) || '').trim();
+    const effectiveEnd =
+      String((dep && dep.customEnd) || '').trim() || techEnd || String((shiftCfg && shiftCfg.end) || '').trim();
+
+    return { depShift, effectiveStart, effectiveEnd };
+  }
+
+  function getShiftStatusFlags_(v, dep) {
+    const { depShift, effectiveStart, effectiveEnd } = resolveDeploymentShiftTimes_(v, dep);
+    const shiftText = formatShiftWindowText_(depShift, effectiveStart, effectiveEnd);
+
+    let isIncoming = false;
+    let isLate = false;
+
+    if (effectiveEnd) {
+      const todayStr = getMarketTodayDateStr_();
+      const depDate = dep && dep.date ? String(dep.date).slice(0, 10) : '';
+      const isOvernightShift = effectiveStart && parseMinutesSafe_(effectiveStart) > parseMinutesSafe_(effectiveEnd);
+
+      if (depDate && depDate < todayStr && !isOvernightShift) {
+        isLate = true;
+      } else {
+        const minsLeft = getMinsUntilShiftEnd_(effectiveEnd);
+        if (minsLeft !== null) {
+          if (minsLeft <= 15) {
+            isLate = true;
+          } else if (minsLeft <= 60) {
+            isIncoming = true;
+          }
+        }
+      }
+    }
+
+    const incomingBadge = isIncoming ? '<span class="incoming-tag" title="Due back within 1 hour">Incoming</span>' : '';
+    const lateBadge = isLate ? '<span class="late-pill" title="Within 15 min of or past shift end">Late</span>' : '';
+
+    return {
+      isIncoming,
+      isLate,
+      cardClass: isLate ? 'st-late' : isIncoming ? 'st-incoming' : '',
+      lateBadgeHtml: `${incomingBadge}${lateBadge}`,
+      shiftText
+    };
+  }
+
+  function applyShiftAndTimesToDispatchForm_(techName) {
+    const shiftSel = document.getElementById('sel-shift');
+    const startInp = document.getElementById('sel-shift-start');
+    const endInp = document.getElementById('sel-shift-end');
+    const tech = (globalState && globalState.techs ? globalState.techs : []).find((t) => t.name === techName);
+    const storedShift = (tech && (tech.shift || (tech.stagedInfo && tech.stagedInfo.shift))) || '';
+
+    if (shiftSel && storedShift) {
+      const opt = Array.from(shiftSel.options).find(
+        (o) => o.value === storedShift || normalizeShiftSafe_(o.value) === normalizeShiftSafe_(storedShift)
+      );
+      if (opt) shiftSel.value = opt.value;
+    }
+
+    const activeShift = shiftSel ? shiftSel.value : storedShift;
+    const shifts = typeof getActiveConfiguredShifts === 'function' ? getActiveConfiguredShifts() : [];
+    const shiftCfg = shifts.find((s) => normalizeShiftSafe_(s.name) === normalizeShiftSafe_(activeShift));
+
+    const cleanStart = tech && tech.start ? String(tech.start).replace(/^'/, '').trim() : '';
+    const cleanEnd = tech && tech.end ? String(tech.end).replace(/^'/, '').trim() : '';
+
+    if (startInp) startInp.value = cleanStart || (shiftCfg && shiftCfg.start) || '';
+    if (endInp) endInp.value = cleanEnd || (shiftCfg && shiftCfg.end) || '';
+  }
+
   // --- LIVE SHIFT METRICS & BULLPEN PAIRING MATH ---
   function computeShiftMetrics() {
     const vehicles = globalState && globalState.vehicles ? globalState.vehicles : [];
@@ -30,24 +318,56 @@
     const readyVans = vehicles.filter((v) => v.status === 'Warehouse (Ready)');
     const inServiceVans = dispatchedVans.length + readyVans.length;
 
+    const curShiftObj = typeof getCurrentMarketShift === 'function' ? getCurrentMarketShift() : {};
+    const curMarketShift = normalizeShiftSafe_(curShiftObj.activeShift || '');
+
     let techsInField = 0;
     let batteriesOut = 0;
     let allZonesCount = 0;
+    let incomingVansCount = 0;
+    let lastShiftDispatchedCount = 0;
     const zoneSet = new Set();
+    const activeDepShifts = new Set();
+    const currentlyOutDrivers = new Set();
 
     dispatchedVans.forEach((v) => {
       const dep = deployments.find((d) => d.rentalId === v.rentalId && d.status === 'Dispatched');
+      const primary = (dep && dep.tech ? dep.tech : v.driver || '').trim();
+      const coDriver = (dep && dep.coDriver ? dep.coDriver : '').trim();
+
       if (dep) {
-        if (dep.tech && dep.tech.trim() && dep.tech !== '—') techsInField++;
-        if (dep.coDriver && dep.coDriver.trim() && dep.coDriver !== '—') techsInField++;
+        if (primary && primary !== '—') {
+          techsInField++;
+          primary.split('&').forEach((n) => {
+            const clean = n.trim().toLowerCase();
+            if (clean && clean !== '—') currentlyOutDrivers.add(clean);
+          });
+        }
+        if (coDriver && coDriver !== '—') {
+          techsInField++;
+          currentlyOutDrivers.add(coDriver.toLowerCase());
+        }
         const b = parseInt(dep.battery, 10);
         if (!isNaN(b) && b > 0) batteriesOut += b;
-      } else if (v.driver && v.driver !== '—') {
-        techsInField += v.driver
+      } else if (primary && primary !== '—') {
+        const parts = primary
           .split('&')
           .map((s) => s.trim())
-          .filter(Boolean).length;
+          .filter(Boolean);
+        techsInField += parts.length;
+        parts.forEach((n) => currentlyOutDrivers.add(n.toLowerCase()));
       }
+
+      const dShift = (dep && dep.shift) || v.shift || '';
+      if (dShift) activeDepShifts.add(dShift);
+
+      const flags = getShiftStatusFlags_(v, dep);
+      const isFromLastShift =
+        flags.isIncoming ||
+        (curMarketShift && normalizeShiftSafe_(dShift) && normalizeShiftSafe_(dShift) !== curMarketShift);
+
+      if (flags.isIncoming) incomingVansCount++;
+      if (isFromLastShift) lastShiftDispatchedCount++;
 
       const rawZone = dep && dep.zone ? dep.zone : v.zone || '';
       if (rawZone && rawZone !== '—') {
@@ -68,7 +388,16 @@
     const specificZones = sortZoneList(Array.from(zoneSet).filter((z) => z.toLowerCase() !== 'all zones'));
     const coveredStandardCount = specificZones.filter((z) => !isOzZone(z)).length;
 
+    const bullpenShifts = new Set();
     const activeBullpenCount = (stagedTechs || []).filter((name) => {
+      if (
+        currentlyOutDrivers.has(
+          String(name || '')
+            .trim()
+            .toLowerCase()
+        )
+      )
+        return false;
       const t = techs.find((x) => x.name === name);
       if (!t) return false;
       const absentStatus =
@@ -77,19 +406,25 @@
           : t.todayAttendance
             ? t.todayAttendance.status
             : null;
-      return !absentStatus;
+      if (absentStatus) return false;
+      const tShift = (t.stagedInfo && t.stagedInfo.shift) || t.shift || '';
+      if (tShift) bullpenShifts.add(tShift);
+      return true;
     }).length;
 
+    const win = getUpcomingShiftWindow_();
     const readyCount = readyVans.length;
-    const maxSeats = readyCount * 2;
+    const expectedReturningCount = win.inHandoffWindow ? incomingVansCount : lastShiftDispatchedCount;
+    const effectiveAvailableVans = readyCount + expectedReturningCount;
+    const maxSeats = effectiveAvailableVans * 2;
     let doubleUpVans = 0;
     let shortageTechs = 0;
 
-    if (activeBullpenCount > readyCount) {
+    if (activeBullpenCount > effectiveAvailableVans) {
       if (activeBullpenCount <= maxSeats) {
-        doubleUpVans = activeBullpenCount - readyCount;
+        doubleUpVans = activeBullpenCount - effectiveAvailableVans;
       } else {
-        doubleUpVans = readyCount;
+        doubleUpVans = effectiveAvailableVans;
         shortageTechs = activeBullpenCount - maxSeats;
       }
     }
@@ -97,6 +432,13 @@
     return {
       vansOut: dispatchedVans.length,
       readyVans: readyCount,
+      incomingVansCount,
+      lastShiftDispatchedCount,
+      expectedReturningCount,
+      effectiveAvailableVans,
+      inHandoffWindow: win.inHandoffWindow,
+      activeDepShifts: Array.from(activeDepShifts),
+      bullpenShifts: Array.from(bullpenShifts),
       inServiceVans,
       techsInField,
       batteriesOut,
@@ -178,8 +520,14 @@
             <button type="button" class="kpi-pill kpi-pill-cyan kpi-zones-btn" onclick="openZoneCoverageModal()" title="Click to view active zone coverage breakdown">📍 Zones: ${m.coveredStandardCount}/${m.totalStandardZones}</button>
         `;
 
+    const outShiftLabel = m.activeDepShifts.length ? m.activeDepShifts.join(', ') : 'None';
+    const bpShiftLabel = m.bullpenShifts.length ? m.bullpenShifts.join(', ') : 'None';
+    const handoffNote =
+      m.expectedReturningCount > 0 ? ` (+${m.expectedReturningCount} incoming <=1h = ${m.effectiveAvailableVans})` : '';
     const bullpenPillsHtml = `
-            <span class="kpi-pill" title="Active bullpen techs waiting vs Ready vehicles in service">📋 ${m.activeBullpenCount} Tech${m.activeBullpenCount === 1 ? '' : 's'} vs ${m.readyVans} Ready Van${m.readyVans === 1 ? '' : 's'}</span>
+            <span class="kpi-pill" title="Active bullpen techs waiting vs Ready vehicles (plus incoming vans within 1h of next shift)">📋 ${m.activeBullpenCount} Tech${m.activeBullpenCount === 1 ? '' : 's'} vs ${m.readyVans} Ready${handoffNote}</span>
+            <span class="kpi-pill" title="Shift of active deployments currently out">🚚 Out Shift: ${outShiftLabel}</span>
+            <span class="kpi-pill" title="Assigned shift of staged bullpen drivers">⏱️ Bullpen Shift: ${bpShiftLabel}</span>
             ${pairingPill}
         `;
 
@@ -315,22 +663,31 @@
   function renderGrid() {
     if (!globalState) return;
     const searchEl = document.getElementById('global-search');
-    const q = searchEl ? searchEl.value.toLowerCase() : '';
+    const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+    const sortMode = window.vanSortMode || 'numeric';
     let vans = [...(globalState.vehicles || [])];
 
     const statusWeight = { Dispatched: 1, 'Warehouse (Ready)': 2, 'Out of Service': 3, Decommissioned: 4 };
+    const natCmp = (a, b) =>
+      (a.cleanName || '').localeCompare(b.cleanName || '', undefined, { numeric: true, sensitivity: 'base' });
+
     vans.sort((a, b) => {
       const weightA = statusWeight[a.status] || 99;
       const weightB = statusWeight[b.status] || 99;
       if (weightA !== weightB) return weightA - weightB;
-      if (a.type !== b.type) return (a.type || '').localeCompare(b.type || '');
-      return a.cleanName.localeCompare(b.cleanName);
+      return natCmp(a, b);
     });
 
+    const gridEl = document.getElementById('fleet-grid');
+    if (gridEl) gridEl.classList.toggle('wave-mode', sortMode === 'waves');
+
     let html = '';
-    vans.forEach((v) => {
-      if (v.status === 'Decommissioned') return;
-      if (q && !v.cleanName.toLowerCase().includes(q) && !(v.driver || '').toLowerCase().includes(q)) return;
+    const buildVanCardHtml = (v) => {
+      const dep =
+        v.status === 'Dispatched'
+          ? (globalState.deployments || []).find((d) => d.rentalId === v.rentalId && d.status === 'Dispatched')
+          : null;
+      if (!matchesGlobalSearch_(v, dep, q)) return '';
 
       let bClass = 'st-ready';
       if (v.status === 'Dispatched') bClass = 'st-dispatched';
@@ -367,8 +724,10 @@
       let subText = '';
       let zoneRightSide = '';
 
+      let handoffCardClass = '';
       if (v.status === 'Dispatched') {
-        const dep = (globalState.deployments || []).find((d) => d.rentalId === v.rentalId && d.status === 'Dispatched');
+        const flags = getShiftStatusFlags_(v, dep);
+        handoffCardClass = flags.cardClass;
         const roleVal = dep && dep.role ? dep.role : 'Technician';
         const isRover = roleVal.toLowerCase() === 'rover';
         const rolePill = `<span class="role-pill ${isRover ? 'role-rover' : 'role-tech'}" title="Shift Role: ${roleVal}">${isRover ? '🧭' : '🔧'} ${roleVal}</span>`;
@@ -383,23 +742,11 @@
             ? ` <span style="font-size:11px; color:var(--text-muted); font-weight:600;">+ ${dep.coDriver}</span>`
             : '';
 
-        subText = `<div><div style="font-weight:700; color:var(--dispatched);">👤 ${primaryDriver}${coDriverHtml}</div><div class="card-tag-row">${rolePill}${taskPill}</div></div>`;
+        subText = `<div><div style="font-weight:700; color:var(--dispatched);">👤 ${primaryDriver}${coDriverHtml}</div><div class="card-shift-meta"><span>🕒 ${flags.shiftText}</span>${flags.lateBadgeHtml}</div><div class="card-tag-row">${rolePill}${taskPill}</div></div>`;
 
-        let rawZone = v.zone || '';
-        let displayZone = '';
-        if (rawZone && rawZone !== '—') {
-          let zArray = rawZone
-            .split(',')
-            .map((z) => z.trim())
-            .filter(Boolean);
-          if (zArray.length === 1) {
-            let zText = zArray[0];
-            if (!zText.toLowerCase().includes('zone') && !isOzZone(zText)) zText = 'Zone ' + zText;
-            displayZone = zText;
-          } else if (zArray.length > 1) {
-            displayZone = zArray.join(', ');
-          }
-        }
+        const rawZone = (dep && dep.zone) || v.zone || '';
+        const rawTargetZone = (dep && dep.targetZone) || v.targetZone || '';
+        const displayZone = formatZoneRouteDisplay_(rawZone, rawTargetZone);
         let zSize = displayZone.length > 12 ? '13px' : '15px';
         zoneRightSide = `<div style="font-size:${zSize}; font-weight:800; color:var(--veo-cyan-dark); margin-top:4px; text-align:right; max-width:140px; line-height:1.2;">${displayZone}</div>`;
       } else {
@@ -420,8 +767,8 @@
           ? `<span style="font-size:10px; padding:3px 6px; border-radius:4px; background:rgba(255,59,48,0.15); color:var(--danger); font-weight:800;" title="Samsara Issue or Missing">📡 ❌</span>`
           : `<span style="font-size:10px; padding:3px 6px; border-radius:4px; background:rgba(52,199,89,0.15); color:var(--ready); font-weight:800;" title="Samsara Active">📡 ✅</span>`;
 
-      html += `
-          <div class="van-card ${bClass}" onclick="openVanModal('${v.rentalId}')">
+      return `
+          <div class="van-card ${bClass} ${handoffCardClass}" onclick="openVanModal('${v.rentalId}')">
             ${ribbon}
             <div class="van-card-top">
                 <span class="van-card-name">${v.cleanName}</span>
@@ -436,15 +783,84 @@
             </div>
           </div>
         `;
-    });
-    document.getElementById('fleet-grid').innerHTML = html;
+    };
+
+    if (sortMode === 'waves') {
+      const waveMap = new Map();
+      const readyCards = [];
+      const oosCards = [];
+
+      vans.forEach((v) => {
+        if (v.status === 'Decommissioned') return;
+        const cardHtml = buildVanCardHtml(v);
+        if (!cardHtml) return;
+        if (v.status === 'Dispatched') {
+          const dep = (globalState.deployments || []).find(
+            (d) => d.rentalId === v.rentalId && d.status === 'Dispatched'
+          );
+          const rawTime =
+            dep && dep.departureTime && dep.departureTime !== '—' && dep.departureTime !== '—'
+              ? dep.departureTime
+              : 'Unscheduled';
+          const mins = rawTime === 'Unscheduled' ? 9999 : parseMinutesSafe_(rawTime);
+          const bucketMins = mins === 9999 ? 9999 : Math.floor(mins / 30) * 30;
+          if (!waveMap.has(bucketMins)) {
+            let label = 'Unscheduled Wave';
+            if (bucketMins !== 9999) {
+              const hh24 = Math.floor(bucketMins / 60) % 24;
+              const mm = bucketMins % 60;
+              const mer = hh24 >= 12 ? 'PM' : 'AM';
+              const hh12 = hh24 % 12 || 12;
+              label = `${hh12}:${String(mm).padStart(2, '0')} ${mer} Wave`;
+            }
+            waveMap.set(bucketMins, { label, sortKey: bucketMins, cards: [] });
+          }
+          waveMap.get(bucketMins).cards.push({ cardHtml, mins, v });
+        } else if (v.status === 'Out of Service') {
+          oosCards.push(cardHtml);
+        } else {
+          readyCards.push(cardHtml);
+        }
+      });
+
+      const sections = [];
+      Array.from(waveMap.values())
+        .sort((a, b) => a.sortKey - b.sortKey)
+        .forEach((w) => {
+          w.cards.sort((a, b) => a.mins - b.mins || natCmp(a.v, b.v));
+          sections.push(
+            `<div class="wave-section"><div class="wave-header"><span>🌊 ${w.label}</span><span>${w.cards.length} van${w.cards.length === 1 ? '' : 's'}</span></div><div class="wave-grid">${w.cards.map((c) => c.cardHtml).join('')}</div></div>`
+          );
+        });
+      if (readyCards.length > 0) {
+        sections.push(
+          `<div class="wave-section"><div class="wave-header"><span>🟢 Warehouse (Ready)</span><span>${readyCards.length} van${readyCards.length === 1 ? '' : 's'}</span></div><div class="wave-grid">${readyCards.join('')}</div></div>`
+        );
+      }
+      if (oosCards.length > 0) {
+        sections.push(
+          `<div class="wave-section"><div class="wave-header"><span>🔴 Out of Service</span><span>${oosCards.length} van${oosCards.length === 1 ? '' : 's'}</span></div><div class="wave-grid">${oosCards.join('')}</div></div>`
+        );
+      }
+      html = sections.join('');
+    } else {
+      vans.forEach((v) => {
+        if (v.status === 'Decommissioned') return;
+        html += buildVanCardHtml(v);
+      });
+    }
+    if (gridEl) gridEl.innerHTML = html;
     renderShiftMetrics();
     if (isCommandCenter) renderCommandCenter();
   }
 
-  function switchTab(tab) {
+  function switchTab(tab, evt) {
     document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
-    event.currentTarget.classList.add('active');
+    const targetBtn =
+      (evt && evt.currentTarget) ||
+      (typeof window !== 'undefined' && window.event && window.event.currentTarget) ||
+      null;
+    if (targetBtn) targetBtn.classList.add('active');
     document.querySelectorAll('.tab-content').forEach((c) => c.classList.remove('active'));
     document.getElementById('tab-' + tab).classList.add('active');
   }
@@ -497,6 +913,27 @@
     if (dd) dd.style.display = dd.style.display === 'none' || !dd.style.display ? 'block' : 'none';
   }
 
+  function toggleRebalanceTargetZoneVisibility_(focusDropdownId) {
+    const dd = document.getElementById(focusDropdownId);
+    if (!dd) return;
+    const vals = Array.from(dd.querySelectorAll('input[type="checkbox"]:checked')).map((cb) => cb.value);
+    const hasRebalance = vals.some((v) => v.toLowerCase().includes('rebalance'));
+    const isEdit = focusDropdownId === 'ed-focus-dropdown';
+    const grp = document.getElementById(isEdit ? 'ed-target-zone-group' : 'target-zone-group');
+    if (!grp) return;
+    grp.style.display = hasRebalance ? 'block' : 'none';
+    if (!hasRebalance) {
+      const tdd = document.getElementById(isEdit ? 'ed-target-zone-dropdown' : 'target-zone-dropdown');
+      if (tdd) {
+        tdd.querySelectorAll('input[type="checkbox"]:checked').forEach((cb) => {
+          cb.checked = false;
+        });
+        if (isEdit) updateTargetZoneDisplayEdit();
+        else updateTargetZoneDisplay();
+      }
+    }
+  }
+
   function syncFocusDropdownSelection(dropdownId, displayId) {
     const dd = document.getElementById(dropdownId);
     const disp = document.getElementById(displayId);
@@ -504,6 +941,7 @@
     const vals = Array.from(dd.querySelectorAll('input[type="checkbox"]:checked')).map((cb) => cb.value);
     disp.innerText = vals.length > 0 ? vals.join(', ') : '-- Select Tasks --';
     disp.style.color = vals.length > 0 ? 'var(--text-main)' : 'var(--text-muted)';
+    toggleRebalanceTargetZoneVisibility_(dropdownId);
   }
 
   function getSelectedFocusTasks(dropdownId, fallbackSelectId) {
@@ -600,12 +1038,8 @@
             `<option value="${s.replace(/"/g, '&quot;')}"${s === currentShiftName ? ' selected' : ''}>${s}</option>`
         )
         .join('');
-      let zoneCheckboxes = (globalState.zones || [])
-        .map(
-          (z) =>
-            `<label class="multi-select-option"><input type="checkbox" value="${z}" onchange="updateZoneDisplay(this)" style="margin-right:8px; transform:scale(1.2);"> ${z}</label>`
-        )
-        .join('');
+      let zoneCheckboxes = buildZoneCheckboxesHtml('updateZoneDisplay');
+      let targetZoneCheckboxes = buildZoneCheckboxesHtml('updateTargetZoneDisplay');
 
       dHtml = `
           <div class="form-grid-2">
@@ -627,19 +1061,32 @@
           <div class="form-grid-4">
             <div class="form-group">
               <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Shift</label>
-              <select id="sel-shift" class="form-control">${shiftOpts}</select>
+              <select id="sel-shift" class="form-control" onchange="applyShiftAndTimesToDispatchForm_(document.getElementById('vm-selected-tech').value)">${shiftOpts}</select>
             </div>
             <div class="form-group">
               <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Role</label>
               <select id="sel-role" class="form-control">${buildRoleOptionsHtml()}</select>
             </div>
             <div class="form-group">
-              <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">E-Key Number</label>
-              <input type="text" id="sel-ekey" class="form-control" placeholder="e.g. 1234">
+              <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">E-Key</label>
+              <select id="sel-ekey" class="form-control">
+                <option value="No">No</option>
+                <option value="Yes">Yes</option>
+              </select>
             </div>
             <div class="form-group">
               <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Training</label>
               <label class="form-check-box"><input type="checkbox" id="sel-training" style="transform:scale(1.15);"> Training Shift</label>
+            </div>
+          </div>
+          <div class="dispatch-shift-times-row">
+            <div class="form-group" style="margin-bottom:0;">
+              <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">Shift Start (Optional Override)</label>
+              <input type="text" id="sel-shift-start" class="form-control" placeholder="e.g. 05:00 or 08:00 (partial)">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label style="font-size:11.5px; font-weight:700; display:block; margin-bottom:4px;">Shift End (Optional Override)</label>
+              <input type="text" id="sel-shift-end" class="form-control" placeholder="e.g. 13:30 or 12:00 (partial)">
             </div>
           </div>
           <div class="form-grid-3">
@@ -666,6 +1113,16 @@
             <div class="form-group">
               <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px;">Battery Out</label>
               <input type="number" id="sel-battery" class="form-control" placeholder="0">
+            </div>
+          </div>
+          <div class="form-group" id="target-zone-group" style="display:none;">
+            <label style="font-size:12px; font-weight:700; display:block; margin-bottom:4px; color:var(--veo-cyan-dark);">Rebalance Target Drop-off Zone(s)</label>
+            <div class="multi-select-container" style="position:relative;">
+              <div class="form-control" style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; user-select:none;" onclick="toggleTargetZoneDropdown()">
+                <span id="target-zone-display-text" style="color:var(--text-muted);">-- Select Target Zones --</span>
+                <span style="font-size:10px;">▼</span>
+              </div>
+              <div id="target-zone-dropdown" style="position:absolute; top:100%; left:0; right:0; background:var(--bg-panel); border:1px solid var(--border-color); border-radius:6px; max-height:170px; overflow-y:auto; z-index:1000; display:none; padding:8px; box-shadow:0 8px 24px rgba(0,0,0,0.15);">${targetZoneCheckboxes}</div>
             </div>
           </div>
           <label style="font-size:12px; font-weight:700; margin-top:4px; margin-bottom:6px; display:inline-block; cursor:help; border-bottom:1px dotted var(--text-muted);"
@@ -722,12 +1179,12 @@
           </div>
           <div class="spec-grid">
             <div class="spec-item"><div class="spec-label">Driver${dep && dep.coDriver ? 's' : ''}</div><div class="spec-val">${dep ? dep.tech : v.driver}${dep && dep.coDriver ? ` <span style="color:var(--text-muted); font-weight:500;">+ ${dep.coDriver}</span>` : ''}</div></div>
-            <div class="spec-item"><div class="spec-label">Zone(s)</div><div class="spec-val" style="color:var(--veo-cyan-dark);">${dep && dep.zone ? dep.zone : v.zone || '—'}</div></div>
+            <div class="spec-item"><div class="spec-label">Zone(s)</div><div class="spec-val" style="color:var(--veo-cyan-dark);">${formatZoneRouteDisplay_(dep && dep.zone ? dep.zone : v.zone, dep && dep.targetZone ? dep.targetZone : v.targetZone) || '—'}</div></div>
             <div class="spec-item"><div class="spec-label">Shift</div><div class="spec-val">${dep && dep.shift ? dep.shift : '—'}</div></div>
             <div class="spec-item"><div class="spec-label">Out Since</div><div class="spec-val">${dep ? dep.departureTime : 'Unknown'}</div></div>
             <div class="spec-item"><div class="spec-label">Shift Focus</div><div class="spec-val">${dep && dep.goals ? dep.goals : '—'}</div></div>
             <div class="spec-item"><div class="spec-label">Battery Out</div><div class="spec-val">${dep && dep.battery ? dep.battery : '0'}</div></div>
-            <div class="spec-item"><div class="spec-label">E-Key #</div><div class="spec-val">${dep && dep.eKey ? dep.eKey : '—'}</div></div>
+            <div class="spec-item"><div class="spec-label">E-Key</div><div class="spec-val">${dep && dep.eKey ? dep.eKey : '—'}</div></div>
             <div class="spec-item"><div class="spec-label">Dispatched By</div><div class="spec-val">${dep && dep.dispatchedBy ? dep.dispatchedBy : '—'}</div></div>
             ${notesHtml}${baselineHtml}${progressionHtml}
           </div>
@@ -812,6 +1269,8 @@
           </div>
         </div>
         <div class="spec-grid">
+          <div class="spec-item"><div class="spec-label">Van Name</div><div class="spec-val">${v.cleanName || '—'}</div></div>
+          <div class="spec-item"><div class="spec-label">Vehicle ID</div><div class="spec-val" style="font-family:monospace; font-size:12px;">${v.rentalId || '—'}</div></div>
           <div class="spec-item"><div class="spec-label">Powertrain</div><div class="spec-val">${ptBadge}</div></div>
           <div class="spec-item"><div class="spec-label">Ownership</div><div class="spec-val">${ownType}${contractPart}</div></div>
           <div class="spec-item"><div class="spec-label">Owner / Agency</div><div class="spec-val">${v.agency || '—'}</div></div>
@@ -1119,9 +1578,8 @@
     document.getElementById(inputId).value = name;
     document.getElementById(resultId).style.display = 'none';
     document.getElementById('van-modal').dataset.dirty = 'true';
-    if (type === 'primary' && tech && tech.shift) {
-      const shiftEl = document.getElementById('sel-shift');
-      if (shiftEl && Array.from(shiftEl.options).some((opt) => opt.value === tech.shift)) shiftEl.value = tech.shift;
+    if (type === 'primary') {
+      applyShiftAndTimesToDispatchForm_(name);
     }
     if (type === 'primary' && tech) {
       promptDriverSelectionWarnings(tech);
@@ -1138,17 +1596,34 @@
     }, 150);
   }
 
+  function toggleDropdownWithSearch_(ddId) {
+    const dd = document.getElementById(ddId);
+    if (!dd) return;
+    const opening = dd.style.display === 'none' || !dd.style.display;
+    dd.style.display = opening ? 'block' : 'none';
+    if (opening) {
+      const inp = dd.querySelector('.zone-filter-input');
+      if (inp) {
+        inp.value = '';
+        filterZoneDropdown(inp);
+        setTimeout(() => inp.focus(), 10);
+      }
+    }
+  }
   function toggleZoneDropdown() {
-    const dd = document.getElementById('zone-dropdown');
-    dd.style.display = dd.style.display === 'none' || !dd.style.display ? 'block' : 'none';
+    toggleDropdownWithSearch_('zone-dropdown');
+  }
+  function toggleTargetZoneDropdown() {
+    toggleDropdownWithSearch_('target-zone-dropdown');
   }
   function toggleZoneDropdownEdit() {
-    const dd = document.getElementById('ed-zone-dropdown');
-    dd.style.display = dd.style.display === 'none' || !dd.style.display ? 'block' : 'none';
+    toggleDropdownWithSearch_('ed-zone-dropdown');
+  }
+  function toggleTargetZoneDropdownEdit() {
+    toggleDropdownWithSearch_('ed-target-zone-dropdown');
   }
   function toggleZoneDropdownTechAction() {
-    const dd = document.getElementById('ta-zone-dropdown');
-    dd.style.display = dd.style.display === 'none' || !dd.style.display ? 'block' : 'none';
+    toggleDropdownWithSearch_('ta-zone-dropdown');
   }
 
   function syncZoneDropdownSelection(dropdownId, displayId, changedCb) {
@@ -1183,8 +1658,14 @@
   function updateZoneDisplay(cb) {
     syncZoneDropdownSelection('zone-dropdown', 'zone-display-text', cb);
   }
+  function updateTargetZoneDisplay(cb) {
+    syncZoneDropdownSelection('target-zone-dropdown', 'target-zone-display-text', cb);
+  }
   function updateZoneDisplayEdit(cb) {
     syncZoneDropdownSelection('ed-zone-dropdown', 'ed-zone-display-text', cb);
+  }
+  function updateTargetZoneDisplayEdit(cb) {
+    syncZoneDropdownSelection('ed-target-zone-dropdown', 'ed-target-zone-display-text', cb);
   }
   function updateZoneDisplayTechAction(cb) {
     syncZoneDropdownSelection('ta-zone-dropdown', 'ta-zone-display-text', cb);
@@ -1193,8 +1674,9 @@
   document.addEventListener('click', function (e) {
     document.querySelectorAll('.multi-select-container').forEach((container) => {
       if (!container.contains(e.target)) {
-        const dd = container.querySelector('[id$="zone-dropdown"]');
-        if (dd) dd.style.display = 'none';
+        container.querySelectorAll('[id$="-dropdown"]').forEach((dd) => {
+          dd.style.display = 'none';
+        });
       }
     });
   });
@@ -1282,17 +1764,13 @@
 
     const zoneSel = document.getElementById('ed-zone-dropdown');
     if (zoneSel) {
-      zoneSel.innerHTML = (globalState.zones || [])
-        .map(
-          (z) =>
-            `<label class="multi-select-option"><input type="checkbox" value="${z}" onchange="updateZoneDisplayEdit(this)" style="margin-right:8px; transform:scale(1.2);"> ${z}</label>`
-        )
-        .join('');
-      const activeZones = (dep.zone || '').split(',').map((z) => z.trim());
-      zoneSel.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
-        if (activeZones.includes(cb.value)) cb.checked = true;
-      });
+      zoneSel.innerHTML = buildZoneCheckboxesHtml('updateZoneDisplayEdit', dep.zone || '');
       updateZoneDisplayEdit();
+    }
+    const targetZoneSel = document.getElementById('ed-target-zone-dropdown');
+    if (targetZoneSel) {
+      targetZoneSel.innerHTML = buildZoneCheckboxesHtml('updateTargetZoneDisplayEdit', dep.targetZone || '');
+      updateTargetZoneDisplayEdit();
     }
 
     const edShiftEl = document.getElementById('ed-shift');
@@ -1312,9 +1790,23 @@
       edRoleEl.value = currentRole;
     }
     initEditFocusMultiSelect(dep.goals || '');
+    toggleRebalanceTargetZoneVisibility_('ed-focus-dropdown');
+    if (dep.targetZone) {
+      const grp = document.getElementById('ed-target-zone-group');
+      if (grp) grp.style.display = 'block';
+    }
     document.getElementById('ed-battery').value = dep.battery || '';
     document.getElementById('ed-training').checked = dep.isTraining || false;
-    document.getElementById('ed-ekey').value = dep.eKey || '';
+    document.getElementById('ed-ekey').value =
+      String(dep.eKey || '')
+        .trim()
+        .toLowerCase() === 'yes'
+        ? 'Yes'
+        : 'No';
+    const edStartEl = document.getElementById('ed-shift-start');
+    const edEndEl = document.getElementById('ed-shift-end');
+    if (edStartEl) edStartEl.value = dep.customStart || '';
+    if (edEndEl) edEndEl.value = dep.customEnd || '';
     document.getElementById('ed-notes').value = dep.dispatchNotes || '';
 
     const tgt = dep.targets || {};
@@ -1353,9 +1845,21 @@
       assignedTech: tech,
       coDriver: document.getElementById('ed-selected-codriver').value,
       shift: document.getElementById('ed-shift').value,
+      customStart: document.getElementById('ed-shift-start')
+        ? document.getElementById('ed-shift-start').value.trim()
+        : '',
+      customEnd: document.getElementById('ed-shift-end') ? document.getElementById('ed-shift-end').value.trim() : '',
       isTraining: document.getElementById('ed-training').checked,
       eKey: document.getElementById('ed-ekey').value,
       workZone: workZone,
+      targetZone: (() => {
+        const grp = document.getElementById('ed-target-zone-group');
+        const tdd = document.getElementById('ed-target-zone-dropdown');
+        if (!grp || grp.style.display === 'none' || !tdd) return '';
+        return Array.from(tdd.querySelectorAll('input[type="checkbox"]:checked'))
+          .map((cb) => cb.value)
+          .join(', ');
+      })(),
       goals: getSelectedFocusTasks('ed-focus-dropdown', 'ed-focus'),
       batteryTarget:
         document.getElementById('ed-battery').value.trim() !== ''
@@ -1381,9 +1885,12 @@
       d.tech = payload.assignedTech;
       d.coDriver = payload.coDriver;
       d.zone = payload.workZone;
+      d.targetZone = payload.targetZone;
       d.goals = payload.goals;
       d.battery = payload.batteryTarget;
       d.shift = payload.shift;
+      d.customStart = payload.customStart;
+      d.customEnd = payload.customEnd;
       d.isTraining = payload.isTraining;
       d.eKey = payload.eKey;
       d.role = payload.role;
@@ -1393,6 +1900,7 @@
     if (v) {
       v.driver = payload.coDriver ? `${payload.assignedTech} & ${payload.coDriver}` : payload.assignedTech;
       v.zone = payload.workZone;
+      v.targetZone = payload.targetZone;
     }
     [payload.coDriver, payload.assignedTech].filter(Boolean).forEach((n) => {
       const idx = stagedTechs.indexOf(n);
@@ -1412,6 +1920,68 @@
         loadData();
       })
       .updateDeploymentRecord(payload);
+  }
+
+  function confirmDeleteShiftPermanent() {
+    if (!requireActiveDispatcher()) return;
+    const depId = document.getElementById('ed-dep-id').value;
+    const rentalId = document.getElementById('ed-rental-id').value;
+    const tech = document.getElementById('ed-selected-tech').value;
+    if (!depId) return;
+
+    showAppConfirm(
+      `⚠️ PERMANENTLY DELETE this shift (${tech} — ${rentalId})?\n\nThis action CANNOT be undone from the dashboard. The shift record will be removed and the van returned to Warehouse (Ready).\n\nAll shift details will be archived in the Audit Log as JSON so you can recover them later if needed.`,
+      () => {
+        const edm = document.getElementById('edit-dispatch-modal');
+        if (edm && edm.open) {
+          edm.dataset.dirty = 'false';
+          edm.close();
+        }
+        const vm = document.getElementById('van-modal');
+        if (vm && vm.open) {
+          vm.dataset.dirty = 'false';
+          vm.close();
+        }
+        modalStack = [];
+
+        const dIdx = (globalState.deployments || []).findIndex((x) => x.id === depId);
+        if (dIdx > -1) globalState.deployments.splice(dIdx, 1);
+        const vObj = (globalState.vehicles || []).find((x) => x.rentalId === rentalId);
+        if (vObj) {
+          vObj.status = 'Warehouse (Ready)';
+          vObj.driver = '—';
+          vObj.zone = '—';
+          vObj.targetZone = '';
+        }
+        renderGrid();
+
+        setWorking(true, 'Deleting shift...');
+        google.script.run
+          .withSuccessHandler((res) => {
+            loadData();
+            if (res && res.recoveryJson) {
+              showAppAlert(
+                `Shift deleted and archived to the Audit Log.\n\nIf you ever need to restore this shift, open 📜 Log → ♻️ Recover Shift and paste the logged JSON.`,
+                '🗑️ Shift Deleted',
+                'warning'
+              );
+            }
+          })
+          .withFailureHandler((err) => {
+            setWorking(false);
+            showAppAlert('Delete failed: ' + err.message);
+            loadData();
+          })
+          .deleteDeploymentPermanent({
+            id: depId,
+            rentalId: rentalId,
+            deletedBy: getActiveDispatcherLabel()
+          });
+      },
+      '🗑️ Permanently Delete Shift?',
+      'Delete Permanently',
+      true
+    );
   }
 
   function submitDispatch() {
@@ -1438,9 +2008,21 @@
       assignedTech: tech,
       coDriver: document.getElementById('vm-selected-codriver').value,
       shift: document.getElementById('sel-shift').value,
+      customStart: document.getElementById('sel-shift-start')
+        ? document.getElementById('sel-shift-start').value.trim()
+        : '',
+      customEnd: document.getElementById('sel-shift-end') ? document.getElementById('sel-shift-end').value.trim() : '',
       isTraining: document.getElementById('sel-training').checked,
       eKey: document.getElementById('sel-ekey').value,
       workZone: workZone,
+      targetZone: (() => {
+        const grp = document.getElementById('target-zone-group');
+        const tdd = document.getElementById('target-zone-dropdown');
+        if (!grp || grp.style.display === 'none' || !tdd) return '';
+        return Array.from(tdd.querySelectorAll('input[type="checkbox"]:checked'))
+          .map((cb) => cb.value)
+          .join(', ');
+      })(),
       goals: getSelectedFocusTasks('focus-dropdown', 'sel-focus'),
       batteryTarget:
         document.getElementById('sel-battery') && document.getElementById('sel-battery').value.trim() !== ''
@@ -1483,6 +2065,7 @@
       v.status = 'Dispatched';
       v.driver = payload.coDriver ? `${payload.assignedTech} & ${payload.coDriver}` : payload.assignedTech;
       v.zone = payload.workZone;
+      v.targetZone = payload.targetZone;
     }
     globalState.deployments.unshift({
       id: 'temp-' + Date.now(),
@@ -1490,6 +2073,9 @@
       tech: payload.assignedTech,
       coDriver: payload.coDriver,
       zone: payload.workZone,
+      shift: payload.shift,
+      customStart: payload.customStart,
+      customEnd: payload.customEnd,
       goals: payload.goals,
       status: 'Dispatched',
       role: payload.role,
@@ -1894,12 +2480,7 @@
     const zDropdown = document.getElementById('ta-zone-dropdown');
     if (zDropdown) {
       zDropdown.style.display = 'none';
-      zDropdown.innerHTML = (globalState.zones || [])
-        .map(
-          (z) =>
-            `<label class="multi-select-option"><input type="checkbox" value="${z}" onchange="updateZoneDisplayTechAction(this)" style="margin-right:8px; transform:scale(1.2);"> ${z}</label>`
-        )
-        .join('');
+      zDropdown.innerHTML = buildZoneCheckboxesHtml('updateZoneDisplayTechAction');
       const activeZones =
         t.stagedInfo && t.stagedInfo.zone
           ? t.stagedInfo.zone
@@ -2280,12 +2861,36 @@
       const isOOS = !!absentStatus;
       const cardStyle = isOOS ? 'background: var(--bg-main); border: 1px dashed var(--oos); opacity: 0.8;' : '';
       const statusBanner = isOOS
-        ? `<div style="background: var(--oos); color: #fff; font-weight: 800; font-size: 11px; padding: 4px 8px; border-radius: 4px; text-align: center; margin-top: 6px;">${absentStatus === 'Sick' ? '🤢 CALLED OFF - SICK' : '🚨 ' + absentStatus.toUpperCase()}</div>`
+        ? `<div style="background: var(--oos); color: #fff; font-weight: 800; font-size: 11px; padding: 4px 8px; border-radius: 4px; text-align: center; margin-top: 6px;">${absentStatus === 'Sick' ? 'CALLED OFF - SICK' : absentStatus.toUpperCase()}</div>`
         : '';
-      const safeName = t.name.replace(/"/g, '&quot;');
+      const safeName = String(t.name || '').replace(/"/g, '&quot;');
+      const safeNameJs = String(t.name || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'");
       const headerBadge = isOOS
         ? `<span style="font-size:10px; color:var(--text-muted);">Click to Revert</span>`
         : `<span class="drag-handle" style="font-size:10px; background:var(--bg-main); padding:4px 8px; border-radius:4px; color:var(--text-muted); touch-action:none; cursor:grab;">☰ Drag</span>`;
+      const shiftLine = `<div class="bullpen-shift-tag">${formatShiftWindowText_((t.stagedInfo && t.stagedInfo.shift) || t.shift || '', t.start, t.end)}</div>`;
+      const activeVan = (globalState.vehicles || []).find((v) => {
+        if (v.status !== 'Dispatched') return false;
+        const dep = (globalState.deployments || []).find((d) => d.rentalId === v.rentalId && d.status === 'Dispatched');
+        const primary = (dep && dep.tech) || v.driver || '';
+        const co = (dep && dep.coDriver) || '';
+        return primary === t.name || co === t.name || primary.split('&').some((p) => p.trim() === t.name);
+      });
+      const activeDep = activeVan
+        ? (globalState.deployments || []).find((d) => d.rentalId === activeVan.rentalId && d.status === 'Dispatched')
+        : null;
+      const activeFlags = activeVan ? getShiftStatusFlags_(activeVan, activeDep) : null;
+      const bpIncomingClass = !isOOS && activeFlags && activeFlags.cardClass ? ` ${activeFlags.cardClass}` : '';
+      const vanStateClass =
+        !isOOS && activeFlags ? (activeFlags.isLate ? ' is-late' : activeFlags.isIncoming ? ' is-incoming' : '') : '';
+      const vanStateText = isOOS
+        ? `Status: ${absentStatus}`
+        : activeVan
+          ? `Van: ${activeVan.cleanName} (Dispatched${activeDep && activeDep.shift ? ' • ' + activeDep.shift : ''}${activeFlags && activeFlags.isIncoming ? ' • Incoming' : ''}${activeFlags && activeFlags.isLate ? ' • Late' : ''})`
+          : `Status: ${t.status || 'Available'}`;
+      const vanStateLine = `<div class="bullpen-van-state${vanStateClass}">${vanStateText}</div>`;
       const zoneBadge =
         !isOOS && t.stagedInfo && t.stagedInfo.zone
           ? `<div style="color:var(--veo-cyan-dark); font-weight:800; font-size:11px; margin-bottom:6px;">📍 Zone: ${t.stagedInfo.zone}</div>`
@@ -2295,12 +2900,12 @@
         ? `draggable="true" data-draggable="true" data-tech-name="${safeName}" ondragstart="drag(event)" ondragend="dragEnd(event)"`
         : `data-draggable="false"`;
       html += `
-                <div class="bullpen-card" style="${cardStyle}" ${dragAttr} onclick="clickTechInBullpen('${t.name.replace(/'/g, "\\'")}')">
+                <div class="bullpen-card${bpIncomingClass}" style="${cardStyle}" ${dragAttr} onclick="clickTechInBullpen('${safeNameJs}')">
                     <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px;">
                         <strong style="font-size:14px; color:${isOOS ? 'var(--text-muted)' : 'var(--text-main)'};">${t.name}</strong>
                         ${headerBadge}
                     </div>
-                    ${statusBanner}${zoneBadge}${badgeHTML}
+                    ${shiftLine}${vanStateLine}${statusBanner}${zoneBadge}${badgeHTML}
                 </div>
             `;
     });
@@ -2319,14 +2924,17 @@
       const weightA = statusWeight[a.status] || 99;
       const weightB = statusWeight[b.status] || 99;
       if (weightA !== weightB) return weightA - weightB;
-      if (a.type !== b.type) return (a.type || '').localeCompare(b.type || '');
-      return a.cleanName.localeCompare(b.cleanName);
+      return (a.cleanName || '').localeCompare(b.cleanName || '', undefined, { numeric: true, sensitivity: 'base' });
     });
 
     let html = '';
     vans.forEach((v) => {
       if (v.status === 'Decommissioned') return;
-      if (q && !v.cleanName.toLowerCase().includes(q) && !(v.driver || '').toLowerCase().includes(q)) return;
+      const ccDep =
+        v.status === 'Dispatched'
+          ? (globalState.deployments || []).find((d) => d.rentalId === v.rentalId && d.status === 'Dispatched')
+          : null;
+      if (!matchesGlobalSearch_(v, ccDep, q)) return;
 
       let bClass = 'st-ready';
       if (v.status === 'Dispatched') bClass = 'st-dispatched';
@@ -2352,8 +2960,11 @@
       let ribbon =
         String(v.safeToDrive) === 'true' ? `<div class="ribbon-warning" title="${safeCcTip}">MAINT</div>` : '';
       let subText = '';
+      let ccHandoffClass = '';
       if (v.status === 'Dispatched') {
         const dep = (globalState.deployments || []).find((d) => d.rentalId === v.rentalId && d.status === 'Dispatched');
+        const flags = getShiftStatusFlags_(v, dep);
+        ccHandoffClass = flags.cardClass;
         const primaryDriver = dep ? dep.tech : v.driver;
         const coDriverHtml = dep && dep.coDriver ? ` & ${dep.coDriver}` : '';
         const roleVal = dep && dep.role ? dep.role : 'Technician';
@@ -2363,7 +2974,7 @@
           dep && dep.goals
             ? `<span class="task-pill" title="Primary Shift Focus: ${dep.goals}">🎯 ${dep.goals}</span>`
             : '';
-        subText = `<div><div style="font-weight:700; color:var(--dispatched); font-size:12px; margin-top:6px;">👤 ${primaryDriver}${coDriverHtml}</div><div class="card-tag-row">${rolePill}${taskPill}</div></div>`;
+        subText = `<div><div style="font-weight:700; color:var(--dispatched); font-size:12px; margin-top:6px;">👤 ${primaryDriver}${coDriverHtml}</div><div class="card-shift-meta"><span>🕒 ${flags.shiftText}</span>${flags.lateBadgeHtml}</div><div class="card-tag-row">${rolePill}${taskPill}</div></div>`;
       } else {
         subText = `<div style="font-size:11px; color:var(--text-muted); margin-top:8px;">Drop Tech Here</div>`;
       }
@@ -2380,10 +2991,13 @@
         !hasSamsaraSerial || openSamsaraTicket
           ? `<span style="font-size:10px; padding:2px 4px; border-radius:4px; background:rgba(255,59,48,0.15); color:var(--danger);" title="Samsara Issue">📡 ❌</span>`
           : `<span style="font-size:10px; padding:2px 4px; border-radius:4px; background:rgba(52,199,89,0.15); color:var(--ready);" title="Samsara Active">📡</span>`;
-      let displayZone = v.zone && v.zone !== '—' ? v.zone : '';
+      let displayZone = formatZoneRouteDisplay_(
+        (ccDep && ccDep.zone) || v.zone,
+        (ccDep && ccDep.targetZone) || v.targetZone
+      );
 
       html += `
-            <div class="van-card compact-van-card ${bClass} droppable-van"
+            <div class="van-card compact-van-card ${bClass} ${ccHandoffClass} droppable-van"
                  data-rental-id="${v.rentalId}"
                  onclick="clickVanInCommandCenter('${v.rentalId}')"
                  ondrop="drop(event, '${v.rentalId}')"

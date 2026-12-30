@@ -130,7 +130,7 @@ describe('DispatchManager.gs Integration Tests', () => {
         ],
         [
           'DEP-OLD',
-          new Date(Date.UTC(2026, 10, 27, 8, 0)),
+          new Date(Date.now() - 2 * 86400000),
           'First Shift',
           'Van 102',
           'EP102',
@@ -139,10 +139,10 @@ describe('DispatchManager.gs Integration Tests', () => {
           'Rebalance',
           10,
           'Dispatched',
-          new Date(Date.UTC(2026, 10, 27, 8, 0)),
+          new Date(Date.now() - 2 * 86400000),
           '',
           'dispatcher@example.com',
-          new Date(Date.UTC(2026, 10, 27, 8, 0)),
+          new Date(Date.now() - 2 * 86400000),
           '',
           'No',
           '123',
@@ -207,7 +207,7 @@ describe('DispatchManager.gs Integration Tests', () => {
       Attendance_Log: [
         ['Date', 'Time', 'Tech Name', 'Shift', 'Status', 'Notes', 'Logged By'],
         [
-          new Date(Date.UTC(2026, 10, 27, 6, 0)),
+          new Date(Date.now() - 2 * 86400000),
           '06:00:00',
           'Sam',
           'First Shift',
@@ -217,7 +217,7 @@ describe('DispatchManager.gs Integration Tests', () => {
         ],
         ['2020-01-01', '06:00:00', 'Sam', 'First Shift', 'Sick', 'Old absence', 'dispatcher@example.com'],
         [
-          new Date(Date.UTC(2026, 10, 27, 6, 5)),
+          new Date(Date.now() - 2 * 86400000),
           '06:05:00',
           'Taylor',
           'Second Shift',
@@ -226,7 +226,7 @@ describe('DispatchManager.gs Integration Tests', () => {
           'dispatcher@example.com'
         ],
         [
-          new Date(Date.UTC(2026, 10, 27, 6, 20)),
+          new Date(Date.now() - 2 * 86400000),
           '06:20:00',
           'Taylor',
           'Second Shift',
@@ -401,14 +401,15 @@ describe('DispatchManager.gs Integration Tests', () => {
   test('queryShiftHistory covers day view, driver view with cutoff, empty driver, and error handling', () => {
     setupGasMocks(createBaseSheets());
 
+    const recentIso = new Date(Date.now() - 2 * 86400000).toISOString().split('T')[0];
     // Day mode: all shifts
-    const dayAll = dispatch.queryShiftHistory({ mode: 'day', date: '2026-11-27', shift: 'All' });
+    const dayAll = dispatch.queryShiftHistory({ mode: 'day', date: recentIso, shift: 'All' });
     expect(dayAll.some((r) => r.recordType === 'dispatch' && r.tech === 'Alex')).toBe(true);
     expect(dayAll.some((r) => r.recordType === 'absence' && r.tech === 'Sam')).toBe(true);
     expect(dayAll.some((r) => r.tech === 'Taylor')).toBe(false);
 
     // Day mode: filtered shift
-    const secondOnly = dispatch.queryShiftHistory({ mode: 'day', date: '2026-11-27', shift: 'Second Shift' });
+    const secondOnly = dispatch.queryShiftHistory({ mode: 'day', date: recentIso, shift: 'Second Shift' });
     expect(secondOnly).toHaveLength(0);
 
     // Driver mode with 30-day cutoff (filters out 2020 records)
@@ -434,5 +435,140 @@ describe('DispatchManager.gs Integration Tests', () => {
       throw new Error('History DB down');
     });
     expect(() => dispatch.queryShiftHistory({ mode: 'day' })).toThrow(/Failed to load shift history/);
+  });
+
+  test('targetZone, eKey Yes/No, deleteDeploymentPermanent, and recoverDeletedShift work end-to-end', () => {
+    const { sheets } = setupGasMocks(createBaseSheets());
+
+    const res = dispatch.processDispatchCheckout({
+      rentalId: 'EP101',
+      cleanName: 'Van 1',
+      assignedTech: 'Alex',
+      shift: 'First Shift',
+      workZone: '2C',
+      targetZone: 'DEN OZ Group 1',
+      customStart: '08:00',
+      customEnd: '12:30',
+      goals: 'Rebalance',
+      eKey: 'Yes',
+      batteryTarget: 8,
+      dispatchedBy: 'James Gordon (OS)'
+    });
+    expect(res.success).toBe(true);
+    const depRow = sheets.Deployments.data[sheets.Deployments.data.length - 1];
+    expect(depRow[16]).toBe('Yes');
+    expect(depRow[33]).toBe('DEN OZ Group 1');
+    expect(depRow[34]).toBe('08:00');
+    expect(depRow[35]).toBe('12:30');
+    expect(sheets.Vehicles.data[1][33]).toBe('DEN OZ Group 1');
+
+    const newDepId = depRow[0];
+    const delRes = dispatch.deleteDeploymentPermanent({
+      id: newDepId,
+      rentalId: 'EP101',
+      deletedBy: 'James Gordon (OS)'
+    });
+    expect(delRes.success).toBe(true);
+    expect(sheets.Vehicles.data[1][9]).toBe('Warehouse (Ready)');
+    expect(sheets.Deployments.data.some((r) => r[0] === newDepId)).toBe(false);
+
+    const auditRow = sheets.Audit_Log.data[sheets.Audit_Log.data.length - 1];
+    expect(auditRow[6]).toContain('RECOVERY_JSON:');
+
+    const recRes = dispatch.recoverDeletedShift({
+      recoveryPayload: auditRow[6],
+      recoveredBy: 'James Gordon (OS)'
+    });
+    expect(recRes.success).toBe(true);
+    expect(recRes.vehicleRestored).toBe(true);
+    expect(sheets.Vehicles.data[1][9]).toBe('Dispatched');
+    expect(sheets.Vehicles.data[1][33]).toBe('DEN OZ Group 1');
+  });
+
+  test('endAllActiveShifts resets all dispatched shifts and vehicles, matching batteryOut to batteriesIn', () => {
+    const base = createBaseSheets();
+    // Add an orphaned dispatched vehicle (EP102) with no deployment row
+    base.Vehicles.push([
+      'Van 2',
+      'EP102',
+      'Enterprise',
+      'Ford Transit',
+      'VIN2',
+      'PLT2',
+      '2027-01-01',
+      'SAM2',
+      '',
+      'Dispatched',
+      '',
+      '',
+      '2B',
+      'Ghost Driver',
+      '',
+      '',
+      '',
+      '',
+      '',
+      'Yes',
+      'Cargo Van'
+    ]);
+    const { sheets } = setupGasMocks(base);
+
+    dispatch.processDispatchCheckout({
+      rentalId: 'EP101',
+      cleanName: 'Van 1',
+      assignedTech: 'Alex',
+      shift: 'First Shift',
+      workZone: '2C',
+      eKey: 'Yes',
+      batteryTarget: 6,
+      dispatchedBy: 'James Gordon (OS)'
+    });
+
+    const res = dispatch.endAllActiveShifts({ endedBy: 'James Gordon (OS)' });
+    expect(res.success).toBe(true);
+    expect(res.endedCount).toBe(1);
+    expect(res.vehiclesReset).toBe(2);
+
+    const depRow = sheets.Deployments.data[sheets.Deployments.data.length - 1];
+    expect(depRow[9]).toBe('Completed');
+    expect(depRow[17]).toBe(6); // Batteries In == Batteries Out
+    expect(depRow[18]).toBe('Yes'); // E-Key Returned
+    expect(depRow[20]).toContain('Ended via End All Active Shifts');
+    expect(depRow[32]).toBe('Tools: Yes | Clean: Yes');
+    expect(sheets.Vehicles.data[1][9]).toBe('Warehouse (Ready)');
+    expect(sheets.Vehicles.data[2][9]).toBe('Warehouse (Ready)');
+
+    // Lock timeout branch
+    setupGasMocks(createBaseSheets(), { lockGranted: false });
+    expect(() => dispatch.endAllActiveShifts({ endedBy: 'Admin' })).toThrow(/System is busy/);
+  });
+
+  test('recoverDeletedShift and deleteDeploymentPermanent handle invalid inputs and edge cases', () => {
+    const { sheets } = setupGasMocks(createBaseSheets());
+
+    expect(() => dispatch.deleteDeploymentPermanent({ id: '' })).toThrow(/Deployment ID is required/);
+    expect(() => dispatch.deleteDeploymentPermanent({ id: 'DEP-NOPE' })).toThrow(/not found/);
+    expect(() => dispatch.recoverDeletedShift({ recoveryPayload: '' })).toThrow(/Please paste/);
+    expect(() => dispatch.recoverDeletedShift({ recoveryPayload: 'not-json' })).toThrow(/Invalid recovery JSON/);
+    expect(() => dispatch.recoverDeletedShift({ recoveryPayload: '{"id":"DEP-1"}' })).toThrow(/missing required/);
+
+    // Recover raw JSON without prefix when ID already exists -> regenerates ID, skips non-ready vehicle
+    const existingId = sheets.Deployments.data[1][0];
+    sheets.Vehicles.data[1][9] = 'Out of Service';
+    const rawRec = dispatch.recoverDeletedShift({
+      recoveryPayload: JSON.stringify({
+        id: existingId,
+        rentalId: 'EP101',
+        tech: 'Alex',
+        shift: 'First Shift',
+        status: 'Dispatched',
+        customStart: '06:00',
+        customEnd: '14:00'
+      }),
+      recoveredBy: 'Admin'
+    });
+    expect(rawRec.success).toBe(true);
+    expect(rawRec.deploymentId).not.toBe(existingId);
+    expect(rawRec.vehicleRestored).toBe(false);
   });
 });

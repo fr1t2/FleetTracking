@@ -1113,6 +1113,44 @@
       contractEndDate: document.getElementById('av_contract_end').value,
       odometer: document.getElementById('av_odometer').value
     };
+    const targetId = String(p.rentalId || '')
+      .trim()
+      .toLowerCase();
+    const targetVin = String(p.vin || '')
+      .trim()
+      .toLowerCase();
+    const existing = (globalState.vehicles || []).find(
+      (v) =>
+        (targetId &&
+          String(v.rentalId || '')
+            .trim()
+            .toLowerCase() === targetId) ||
+        (targetVin &&
+          String(v.vin || '')
+            .trim()
+            .toLowerCase() === targetVin)
+    );
+    if (existing) {
+      if (existing.status === 'Decommissioned') {
+        showAppConfirm(
+          `Vehicle "${existing.cleanName}" (${existing.rentalId}) is already in Retired inventory with its maintenance & accident history intact.\n\nReactivate that existing record (and rename to "${p.vanName}" if needed) instead of creating a duplicate?`,
+          () => {
+            closeCurrentModal();
+            openUnretireModal(existing.rentalId);
+            const urName = document.getElementById('ur_name');
+            if (urName && p.vanName) urName.value = p.vanName;
+          },
+          '♻️ Returning Vehicle Found',
+          'Reactivate Existing'
+        );
+      } else {
+        showAppAlert(
+          `A vehicle with this Van ID or VIN already exists: ${existing.cleanName} (${existing.rentalId}) [${existing.status}].`
+        );
+      }
+      return;
+    }
+
     closeCurrentModal();
     globalState.vehicles.push({
       cleanName: p.vanName,
@@ -1283,42 +1321,50 @@
     if (!p.assetsRemoved) missing.push('Assets Removed');
     if (!p.opsNotified) missing.push('Fleet Ops Notified');
     if (!p.clean) missing.push('Cleaned');
-    if (missing.length > 0) {
-      showAppAlert(
-        `All retirement checklist items must be completed before retiring this vehicle.\n\nMissing: ${missing.join(', ')}`,
-        '🛑 Checklist Incomplete'
-      );
-      return;
-    }
-    if (!p.reason) {
+    if (!p.reason || !p.reason.trim()) {
       showAppAlert('Please provide a reason for retirement.');
       return;
     }
+    p.missingChecklist = missing;
 
-    closeCurrentModal();
-    const vm = document.getElementById('van-modal');
-    if (vm && vm.open) {
-      vm.dataset.dirty = 'false';
-      vm.close();
-    }
-    const v = globalState.vehicles.find((x) => x.rentalId === rentalId);
-    if (v) {
-      v.status = 'Decommissioned';
-      v.zone = '—';
-      v.driver = '—';
-    }
-    renderGrid();
-    if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
+    const executeRetire = () => {
+      closeCurrentModal();
+      const vm = document.getElementById('van-modal');
+      if (vm && vm.open) {
+        vm.dataset.dirty = 'false';
+        vm.close();
+      }
+      const v = globalState.vehicles.find((x) => x.rentalId === rentalId);
+      if (v) {
+        v.status = 'Decommissioned';
+        v.zone = '—';
+        v.driver = '—';
+      }
+      renderGrid();
+      if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
 
-    setWorking(true, 'Retiring vehicle...');
-    google.script.run
-      .withSuccessHandler(loadData)
-      .withFailureHandler((err) => {
-        setWorking(false);
-        showAppAlert('Error: ' + err.message);
-        loadData();
-      })
-      .decommissionVehicle(p);
+      setWorking(true, 'Retiring vehicle...');
+      google.script.run
+        .withSuccessHandler(loadData)
+        .withFailureHandler((err) => {
+          setWorking(false);
+          showAppAlert('Error: ' + err.message);
+          loadData();
+        })
+        .decommissionVehicle(p);
+    };
+
+    if (missing.length > 0) {
+      showAppConfirm(
+        `⚠️ FORCEFUL REMINDER: The following retirement checklist items are NOT checked:\n\n• ${missing.join('\n• ')}\n\nUnchecked items will be permanently recorded on this vehicle's retirement record. Proceed anyway?`,
+        executeRetire,
+        '⚠️ Incomplete Retirement Checklist',
+        'Retire Anyway',
+        true
+      );
+      return;
+    }
+    executeRetire();
   }
 
   function openUnretireModal(rentalId) {

@@ -170,7 +170,7 @@
         minute: '2-digit',
         hour12: false
       }).formatToParts(now);
-      const hh = parseInt(timeParts.find((p) => p.type === 'hour')?.value || '0', 10);
+      const hh = parseInt(timeParts.find((p) => p.type === 'hour')?.value || '0', 10) % 24;
       const mm = parseInt(timeParts.find((p) => p.type === 'minute')?.value || '0', 10);
       nowMins = hh * 60 + mm;
     } catch (e) {
@@ -179,8 +179,15 @@
     }
 
     const toMins = (hhmm) => {
-      const parts = String(hhmm || '00:00').split(':');
-      return (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
+      const clean = String(hhmm || '00:00').trim();
+      const m = clean.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
+      if (!m) return 0;
+      let h = parseInt(m[1], 10);
+      const min = parseInt(m[2], 10);
+      const mer = m[3] ? m[3].toUpperCase() : '';
+      if (mer === 'PM' && h < 12) h += 12;
+      if (mer === 'AM' && h === 12) h = 0;
+      return (h % 24) * 60 + min;
     };
 
     let activeShift = shifts[0] ? shifts[0].name : 'First Shift';
@@ -198,6 +205,17 @@
         if (elapsed < smallestElapsed) {
           smallestElapsed = elapsed;
           activeShift = sh.name;
+        }
+      }
+    }
+
+    if (smallestElapsed === Infinity && shifts.length > 0) {
+      let fallbackElapsed = Infinity;
+      for (let i = 0; i < shifts.length; i++) {
+        let elapsed = (nowMins - toMins(shifts[i].start) + 1440) % 1440;
+        if (elapsed < fallbackElapsed) {
+          fallbackElapsed = elapsed;
+          activeShift = shifts[i].name;
         }
       }
     }
@@ -314,10 +332,136 @@
     applyTheme(next);
   }
 
+  function setGateAuthStatus_(msg, isErr) {
+    const el = document.getElementById('gate-auth-status');
+    if (!el) return;
+    el.className = 'veo-auth-status ' + (isErr ? 'err' : 'ok');
+    el.innerText = msg;
+  }
+
+  function showAuthGateOverlay_(statusMsg, isErr) {
+    const overlay = document.getElementById('auth-gate-overlay');
+    const mEl = document.getElementById('gate-auth-market');
+    if (mEl && window.AUTH_MARKET_NAME) mEl.innerText = window.AUTH_MARKET_NAME;
+    if (overlay) overlay.style.display = 'flex';
+    const stepEmail = document.getElementById('gate-step-email');
+    const stepCode = document.getElementById('gate-step-code');
+    if (stepEmail) stepEmail.style.display = 'block';
+    if (stepCode) stepCode.style.display = 'none';
+    if (statusMsg) setGateAuthStatus_(statusMsg, isErr);
+    setTimeout(() => document.getElementById('gate-otp-email')?.focus(), 50);
+  }
+
+  function hideAuthGateOverlay_() {
+    const overlay = document.getElementById('auth-gate-overlay');
+    if (overlay) overlay.style.display = 'none';
+  }
+
+  function resetGateToEmail() {
+    document.getElementById('gate-step-code').style.display = 'none';
+    document.getElementById('gate-step-email').style.display = 'block';
+    const st = document.getElementById('gate-auth-status');
+    if (st) st.className = 'veo-auth-status';
+    setTimeout(() => document.getElementById('gate-otp-email')?.focus(), 50);
+  }
+
+  function sendGateOtpCode() {
+    const email = (document.getElementById('gate-otp-email')?.value || '').trim();
+    if (!email || !email.includes('@')) {
+      setGateAuthStatus_('Please enter a valid email address.', true);
+      return;
+    }
+    const btn = document.getElementById('gate-btn-send');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerText = 'Sending...';
+    }
+    google.script.run
+      .withSuccessHandler((res) => {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = 'Send 6-Digit Verification Code';
+        }
+        if (res && res.success) {
+          setGateAuthStatus_('Verification code sent to ' + email + '. Check your inbox.', false);
+          document.getElementById('gate-step-email').style.display = 'none';
+          document.getElementById('gate-step-code').style.display = 'block';
+          setTimeout(() => document.getElementById('gate-otp-code')?.focus(), 50);
+        } else {
+          setGateAuthStatus_((res && res.message) || 'Could not send verification code.', true);
+        }
+      })
+      .withFailureHandler((err) => {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = 'Send 6-Digit Verification Code';
+        }
+        setGateAuthStatus_((err && err.message) || 'Verification request failed.', true);
+      })
+      .requestDashboardOtp(email);
+  }
+
+  function verifyGateOtpCode() {
+    const email = (document.getElementById('gate-otp-email')?.value || '').trim();
+    const code = (document.getElementById('gate-otp-code')?.value || '').trim();
+    if (!code || code.length < 6) {
+      setGateAuthStatus_('Enter the 6-digit code from your email.', true);
+      return;
+    }
+    const btn = document.getElementById('gate-btn-verify');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerText = 'Verifying...';
+    }
+    google.script.run
+      .withSuccessHandler((res) => {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = 'Verify & Open Dashboard';
+        }
+        if (res && res.success && res.token) {
+          window.AUTH_TOKEN = res.token;
+          window.AUTH_REQUIRED = false;
+          try {
+            sessionStorage.setItem('veo_auth_token', res.token);
+          } catch (e) {}
+          hideAuthGateOverlay_();
+          loadData();
+        } else {
+          setGateAuthStatus_((res && res.message) || 'Invalid or expired code.', true);
+        }
+      })
+      .withFailureHandler((err) => {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = 'Verify & Open Dashboard';
+        }
+        setGateAuthStatus_((err && err.message) || 'Verification failed.', true);
+      })
+      .verifyDashboardOtp(email, code);
+  }
+
   window.onload = function () {
     applyTheme(localStorage.getItem('veo_theme') || 'light');
+    const token = getDashboardAuthToken_();
+    if (window.AUTH_REQUIRED && !token) {
+      showAuthGateOverlay_();
+      return;
+    }
     loadData();
   };
+
+  function getDashboardAuthToken_() {
+    try {
+      if (window.AUTH_TOKEN) {
+        sessionStorage.setItem('veo_auth_token', window.AUTH_TOKEN);
+        return window.AUTH_TOKEN;
+      }
+      return sessionStorage.getItem('veo_auth_token') || '';
+    } catch (e) {
+      return window.AUTH_TOKEN || '';
+    }
+  }
 
   // --- MAIN DATA LOADER (STRICT BOOLEAN SILENT CHECK) ---
   function loadData(silent = false) {
@@ -331,6 +475,7 @@
 
     google.script.run
       .withSuccessHandler((state) => {
+        hideAuthGateOverlay_();
         globalState = JSON.parse(state);
         lastStateVersion = globalState.stateVersion || lastStateVersion;
         initDispatcherSelector();
@@ -348,6 +493,7 @@
         if (document.getElementById('manage-fleet-modal')?.open) renderFleetHub();
         if (isFleetView && typeof loadFleetViewData === 'function') loadFleetViewData(true);
         if (document.getElementById('tech-roster-modal')?.open) renderTechRoster();
+        applyInitialDeepLink_();
         if (isRosterView && typeof renderRosterView === 'function') renderRosterView();
 
         isLoadingData = false;
@@ -361,12 +507,61 @@
       .withFailureHandler((err) => {
         isLoadingData = false;
         window._reloadAfterCurrentLoad = false;
+        if (err && err.message && String(err.message).includes('AUTH_REQUIRED:')) {
+          window.AUTH_TOKEN = '';
+          window.AUTH_REQUIRED = true;
+          try {
+            sessionStorage.removeItem('veo_auth_token');
+          } catch (e) {}
+          if (!isSilent) setWorking(false);
+          showAuthGateOverlay_('Your session expired or access changed. Please sign in again.', true);
+          return;
+        }
         if (!isSilent) {
           setWorking(false);
           showAppAlert('Error loading data: ' + err.message);
         }
       })
-      .getDashboardState();
+      .getDashboardState(getDashboardAuthToken_());
+  }
+
+  function applyInitialDeepLink_() {
+    const dl = window.INITIAL_DEEP_LINK;
+    if (!dl || typeof dl !== 'object') return;
+    if (!dl.openVan && !dl.openTech) return;
+    window.INITIAL_DEEP_LINK = null;
+
+    if (dl.openVan && typeof openVanModal === 'function') {
+      const target = String(dl.openVan).trim().toLowerCase();
+      const v = (globalState && globalState.vehicles ? globalState.vehicles : []).find(
+        (x) =>
+          String(x.rentalId || '')
+            .trim()
+            .toLowerCase() === target ||
+          String(x.cleanName || '')
+            .trim()
+            .toLowerCase() === target
+      );
+      if (v) {
+        openVanModal(v.rentalId);
+        if (String(dl.tab || '').toLowerCase() === 'service') {
+          const svcBtn = document.querySelector('#van-modal .tab-btn[onclick*="service-view"]');
+          if (svcBtn) svcBtn.click();
+        }
+      }
+      return;
+    }
+
+    if (dl.openTech && typeof openTechDetailModal === 'function') {
+      const targetTech = String(dl.openTech).trim().toLowerCase();
+      const t = (globalState && globalState.techs ? globalState.techs : []).find(
+        (x) =>
+          String(x.name || '')
+            .trim()
+            .toLowerCase() === targetTech
+      );
+      if (t) openTechDetailModal(t.name);
+    }
   }
 
   /* --- SMART MODAL STACK CONTROLLER --- */
@@ -420,6 +615,14 @@
     if (!isHubModal) {
       dlg.addEventListener('input', () => (dlg.dataset.dirty = 'true'));
       dlg.addEventListener('change', () => (dlg.dataset.dirty = 'true'));
+    } else if (dlg.id === 'van-modal') {
+      const markDispatchDirty = (e) => {
+        if (e.target && e.target.closest && e.target.closest('#dispatch-view')) {
+          dlg.dataset.dirty = 'true';
+        }
+      };
+      dlg.addEventListener('input', markDispatchDirty);
+      dlg.addEventListener('change', markDispatchDirty);
     }
 
     dlg.addEventListener('close', () => {
@@ -433,7 +636,7 @@
           dlg.close();
           return;
         }
-        if (!isHubModal && dlg.dataset.dirty === 'true') {
+        if ((!isHubModal || dlg.id === 'van-modal') && dlg.dataset.dirty === 'true') {
           pendingCloseDialog = dlg;
           document.getElementById('unsaved-modal').showModal();
         } else {

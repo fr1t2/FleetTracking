@@ -33,6 +33,7 @@ function processCheckInVehicle(data) {
         vSheet.getRange(i + 1, 13).clearContent();
         vSheet.getRange(i + 1, 14).clearContent();
         vSheet.getRange(i + 1, 16).clearContent();
+        vSheet.getRange(i + 1, 34).clearContent();
         vSheet.getRange(i + 1, 17).setValue(actor);
         vSheet.getRange(i + 1, 18).setValue(now);
         found = true;
@@ -276,6 +277,31 @@ function processAddVehicle(data) {
     const user = Session.getActiveUser().getEmail() || 'local-user';
     const actor = data.loggedBy || user;
 
+    const targetRental = String(data.rentalId || '')
+      .trim()
+      .toLowerCase();
+    const targetVin = String(data.vin || '')
+      .trim()
+      .toLowerCase();
+    const existingRows = vSheet.getDataRange().getValues();
+    for (let i = 1; i < existingRows.length; i++) {
+      const rId = String(existingRows[i][1] || '')
+        .trim()
+        .toLowerCase();
+      const rVin = String(existingRows[i][4] || '')
+        .trim()
+        .toLowerCase();
+      const rName = String(existingRows[i][0] || existingRows[i][1] || '').trim();
+      const rStatus = String(existingRows[i][9] || '').trim();
+      if ((targetRental && rId === targetRental) || (targetVin && rVin === targetVin)) {
+        const hint =
+          rStatus === 'Decommissioned'
+            ? ' Use "Verify & Bring Back to Service" to reactivate it and keep its maintenance history.'
+            : '';
+        throw new Error(`Vehicle already exists as ${rName} (${existingRows[i][1]}) [${rStatus}].${hint}`);
+      }
+    }
+
     const rowData = [
       data.vanName || '',
       data.rentalId || '',
@@ -433,6 +459,7 @@ function decommissionVehicle(data) {
     let found = false;
     let vanName = data.rentalId;
     let oldStatus = '';
+    let missingStr = 'None';
 
     for (let i = 1; i < vData.length; i++) {
       if (String(vData[i][1]).trim().toLowerCase() === String(data.rentalId).trim().toLowerCase()) {
@@ -442,10 +469,17 @@ function decommissionVehicle(data) {
         vSheet.getRange(row, 10).setValue('Decommissioned');
         vSheet.getRange(row, 13).clearContent();
         vSheet.getRange(row, 14).clearContent();
+        vSheet.getRange(row, 34).clearContent();
 
         const tz = Session.getScriptTimeZone();
         const dateStr = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
-        const decomNotes = `RETIRED (${dateStr}) - Reason: ${data.reason} | Samsara Removed: ${data.samRemoved ? 'Yes' : 'No'} | Assets Removed: ${data.assetsRemoved ? 'Yes' : 'No'} | Ops Notified: ${data.opsNotified ? 'Yes' : 'No'} | Cleaned: ${data.clean ? 'Yes' : 'No'}`;
+        const missingItems = [];
+        if (!data.samRemoved) missingItems.push('Samsara Removed');
+        if (!data.assetsRemoved) missingItems.push('Assets Removed');
+        if (!data.opsNotified) missingItems.push('Fleet Ops Notified');
+        if (!data.clean) missingItems.push('Cleaned');
+        missingStr = missingItems.length > 0 ? missingItems.join(', ') : 'None';
+        const decomNotes = `RETIRED (${dateStr}) - Reason: ${data.reason} | Samsara Removed: ${data.samRemoved ? 'Yes' : 'No'} | Assets Removed: ${data.assetsRemoved ? 'Yes' : 'No'} | Ops Notified: ${data.opsNotified ? 'Yes' : 'No'} | Cleaned: ${data.clean ? 'Yes' : 'No'} | Missing Checklist: ${missingStr}`;
 
         const existingNotes = vSheet.getRange(row, 25).getValue();
         vSheet.getRange(row, 25).setValue((existingNotes ? existingNotes + '\n' : '') + decomNotes);
@@ -469,7 +503,8 @@ function decommissionVehicle(data) {
         targetName: `${vanName} (${data.rentalId})`,
         changes: [
           { field: 'Status', old: oldStatus, new: 'Decommissioned' },
-          { field: 'Reason', old: '—', new: data.reason || '' }
+          { field: 'Reason', old: '—', new: data.reason || '' },
+          { field: 'Unchecked Items', old: '—', new: missingStr }
         ]
       }
     );
@@ -942,6 +977,18 @@ function logTechAttendance(payload) {
   const user = Session.getActiveUser().getEmail() || 'local-user';
 
   aSheet.appendRow([dateStr, timeStr, payload.techName, payload.shift, payload.status, payload.notes, user]);
+  const stLow = String(payload.status || '')
+    .trim()
+    .toLowerCase();
+  if (stLow && !stLow.includes('reverted') && stLow !== 'present' && typeof notifyTechEvent === 'function') {
+    notifyTechEvent('ATTENDANCE', {
+      techName: payload.techName,
+      shift: payload.shift,
+      status: payload.status,
+      notes: payload.notes || '',
+      loggedBy: payload.loggedBy || user
+    });
+  }
 }
 
 function clearStagedTechs() {
@@ -1020,6 +1067,14 @@ function processRestrictionAction(payload) {
           ]
         }
       );
+      if (typeof notifyTechEvent === 'function') {
+        notifyTechEvent('RESTRICTION', {
+          techName: payload.techName,
+          status: 'Restricted (Co-Driver Only)',
+          reason: payload.reason || '',
+          loggedBy: rstActor
+        });
+      }
       return { success: true, id: rstId };
     } else if (payload.action === 'lift') {
       const rData = rSheet.getDataRange().getValues();
@@ -1255,6 +1310,14 @@ function deactivateTech(payload) {
         ]
       }
     );
+    if (typeof notifyTechEvent === 'function') {
+      notifyTechEvent('DEACTIVATION', {
+        techName: payload.techName,
+        status: payload.hrStatus || 'Terminated',
+        reason: payload.reason || 'Removed from roster',
+        loggedBy: actor
+      });
+    }
     return { success: true };
   } catch (err) {
     throw new Error('Deactivate tech failed: ' + err.message);
@@ -1399,6 +1462,14 @@ function processSamsaraAction(payload) {
           ]
         }
       );
+      if (typeof notifyTechEvent === 'function') {
+        notifyTechEvent('SAMSARA_VIOLATION', {
+          techName: payload.techName,
+          status: 'Active Violation',
+          note: vioNote,
+          loggedBy: actor
+        });
+      }
       return { success: true, id: vioId };
     } else if (payload.action === 'resolve') {
       const resNote = String(payload.resolutionNote || '').trim();

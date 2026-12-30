@@ -22,7 +22,7 @@
  * ============================================================================
  */
 
-const CURRENT_SCHEMA_VERSION = 10;
+const CURRENT_SCHEMA_VERSION = 14;
 
 /**
  * Called automatically at the start of getDashboardState() in WebApp.gs.
@@ -256,6 +256,46 @@ function ensureSchemaUpToDate_() {
     // ------------------------------------------------------------------------
     if (lockedCurrent < 10) {
       ensureConfigKey_(ss, 'HQ_Master_Sheet_ID', '');
+    }
+
+    // ------------------------------------------------------------------------
+    // STANZA v11: Admin PIN Default & Configurable Shift Late Buffer Minutes
+    // ------------------------------------------------------------------------
+    if (lockedCurrent < 11) {
+      ensureConfigKey_(ss, 'Settings_Admin_PIN', '');
+      ensureConfigKey_(ss, 'Shift_Late_Buffer_Mins', '0');
+    }
+
+    // ------------------------------------------------------------------------
+    // STANZA v12: Rebalance Target Drop-Off Zone (Deployments & Vehicles Col AH)
+    // ------------------------------------------------------------------------
+    if (lockedCurrent < 12) {
+      ensureColumnHeader_(ss, 'Deployments', 34, 'Target Zone'); // Col AH (34)
+      ensureColumnHeader_(ss, 'Vehicles', 34, 'Target Zone'); // Col AH (34)
+    }
+
+    // ------------------------------------------------------------------------
+    // STANZA v13: Per-Shift Custom Start / End Overrides on Deployments
+    // ------------------------------------------------------------------------
+    if (lockedCurrent < 13) {
+      ensureColumnHeader_(ss, 'Deployments', 35, 'Custom Start'); // Col AI (35)
+      ensureColumnHeader_(ss, 'Deployments', 36, 'Custom End'); // Col AJ (36)
+    }
+
+    // ------------------------------------------------------------------------
+    // STANZA v14: Email Branding, Deep Links & Technician Compliance Alerts
+    // ------------------------------------------------------------------------
+    if (lockedCurrent < 14) {
+      ensureConfigKey_(ss, 'Notify_Dashboard_Url', '');
+      ensureConfigKey_(ss, 'Notify_Email_Header_Title', '');
+      ensureConfigKey_(ss, 'Notify_Email_Logo_Url', '');
+      ensureConfigKey_(ss, 'Notify_Email_Intro_Text', '');
+      ensureConfigKey_(ss, 'Notify_Email_Footer_Text', '');
+      ensureConfigKey_(ss, 'Notify_Tech_Mode', 'Off');
+      ensureConfigKey_(ss, 'Notify_Tech_Emails', '');
+      ensureConfigKey_(ss, 'Sched_Tech_Cadence', 'Off');
+      ensureConfigKey_(ss, 'Sched_Tech_Day', 'Monday');
+      ensureConfigKey_(ss, 'Sched_Tech_Emails', '');
     }
 
     SpreadsheetApp.flush();

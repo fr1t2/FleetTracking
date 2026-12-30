@@ -1,25 +1,94 @@
 <script>
   // =========================================================================
-  // VEO DISPATCH — IN-APP HELP CENTER & CONTEXTUAL DOCS (SCHEMA v8)
+  // VEO DISPATCH — IN-APP HELP CENTER & CONTEXTUAL DOCS (SCHEMA v14)
   // =========================================================================
-  let activeHelpCategory = 'dispatch';
+  let activeHelpCategory = 'quickstart';
   let activeHelpContextTopic = '';
 
   const HELP_CATEGORIES = [
+    { id: 'quickstart', label: '🎓 Quick Start & FAQs' },
     { id: 'dispatch', label: '🚀 Dispatch & Staging' },
     { id: 'fleet', label: '🚐 Fleet & EV/ICE PM' },
     { id: 'roster', label: '👥 Roster & Schedule' },
     { id: 'reports', label: '📊 Reports & Audit Log' },
     { id: 'settings', label: '⚙️ Settings & Alerts' },
+    { id: 'troubleshooting', label: '🆘 What to Do When Things Break' },
     { id: 'reference', label: '🛠️ Badges & Fixes' }
   ];
 
   const HELP_ARTICLES = {
+    quickstart: [
+      {
+        title: 'FAQ: How Do I Start My Shift? (First-Time Setup)',
+        tags: 'beginner start shift on desk topbar staging bullpen',
+        body: '<strong>1.</strong> Look at the top bar and pick your name in the <strong>👤 On Desk</strong> dropdown (the app needs to know who is dispatching before it lets you make changes).<br><strong>2.</strong> Check the date and shift pill in the top-left (e.g., <code>First Shift</code>) to confirm you are on the right market clock.<br><strong>3.</strong> Click <strong>🚀 Staging</strong> in the top-right to see your vans on top and your available drivers (the Bullpen) on the bottom.<br><strong>4.</strong> Click <strong>📥 Import Shift</strong> to pull in everyone scheduled to work today.'
+      },
+      {
+        title: 'FAQ: How Do I Dispatch a Driver to a Van?',
+        tags: 'beginner how to dispatch assign van driver zone rebalance ekey',
+        body: '<strong>1.</strong> Find a green <strong>Warehouse (Ready)</strong> van and click it (or drag a driver from the Bullpen onto the green van card).<br><strong>2.</strong> Pick the <strong>Primary Driver</strong> (and a <strong>Co-Driver</strong> if they are doubling up).<br><strong>3.</strong> Confirm the <strong>Shift</strong>, <strong>Role</strong>, and whether they took an <strong>E-Key</strong> (<code>Yes</code> or <code>No</code>). If they are working partial hours, type a <strong>Shift Start / End Override</strong>.<br><strong>4.</strong> Click <strong>Zone(s)</strong> and type in the search box to find their zone quickly. If you select <strong>Rebalance</strong> in Shift Focus, a second <strong>Target Drop-off Zone</strong> box will appear.<br><strong>5.</strong> Enter <strong>Battery Out</strong> and click <strong>🚀 Dispatch Van</strong>. The card turns <strong>Blue</strong>.'
+      },
+      {
+        title: 'FAQ: What Do the Van Card Colors Mean?',
+        tags: 'beginner colors green blue yellow red incoming late',
+        body: '<strong>🟢 Green (Warehouse Ready):</strong> Parked at the warehouse and ready to be dispatched.<br><strong>🔵 Blue (Dispatched):</strong> Out on the road with more than 1 hour left in the shift.<br><strong>🟡 Yellow (Incoming):</strong> Due back within <strong>16 to 60 minutes</strong>.<br><strong>🔴 Red Border (Late):</strong> Within <strong>15 minutes</strong> of shift end—or already past their scheduled end time.<br><strong>🔴 Solid Red (Out of Service):</strong> Grounded for maintenance and cannot be dispatched until the OOS ticket is closed.'
+      },
+      {
+        title: 'FAQ: How Do I End a Shift (or Fix a Mistake)?',
+        tags: 'beginner end shift edit delete recover mistake error',
+        body: '<strong>Normal Check-In:</strong> Click the dispatched van → <strong>🛑 End Shift</strong> → enter <strong>Batteries In</strong>, confirm E-Key returned, check <strong>🧰 Tools</strong> and <strong>🧹 Clean</strong>, and confirm the safety popup.<br><strong>Fix a Mid-Shift Change:</strong> Click the van → <strong>✏️ Edit Shift</strong> to change zones, focus, co-driver, or shift end time.<br><strong>Sent by Mistake?</strong> Click the van → <strong>✏️ Edit Shift</strong> → <strong>🗑️ Delete Shift</strong>. This removes the erroneous shift and saves a backup in <strong>📜 Log</strong> (you can paste that backup into <strong>♻️ Recover Shift</strong> if you ever need it back).'
+      },
+      {
+        title: 'FAQ: How Do I Add a New Vehicle?',
+        tags: 'beginner add new vehicle van fleet onboard id vin',
+        body: '<strong>1.</strong> Click <strong>🚐 Fleet</strong> in the top bar.<br><strong>2.</strong> Click <strong>➕ Add New Van</strong>.<br><strong>3.</strong> Fill in the <strong>Van Name</strong> (e.g., <code>Van #11</code>), official <strong>Van ID</strong> (e.g., <code>P91032846</code>), <strong>License Plate</strong>, and <strong>VIN</strong>.<br><strong>4.</strong> Choose the <strong>Powertrain</strong> (<code>ICE</code>, <code>EV</code>, or <code>Hybrid</code>) and <strong>Ownership Type</strong> (<code>Rental</code>, <code>Leased</code>, or <code>Owned</code>).<br><strong>5.</strong> Click <strong>Save</strong>. Your new van appears on the main board as green <strong>Warehouse (Ready)</strong>.<br><em>Tip:</em> If the van was here before and retired, the system will warn you and help you reactivate it so its old service history stays attached!'
+      },
+      {
+        title: 'FAQ: How Do I Decommission (Retire) or Bring Back a Vehicle?',
+        tags: 'beginner decommission retire unretire reactivate vehicle van',
+        body: '<strong>To Retire a Van:</strong> Open the van card → <strong>Specs</strong> or <strong>Service</strong> tab → click <strong>🛑 Retire Vehicle</strong> (or use <strong>🚐 Fleet → ⚙️ Manage</strong>). Check off any completed items (Samsara Removed, Assets Removed, Fleet Ops Notified, Cleaned), type a <strong>Reason</strong>, and click <strong>Retire Vehicle</strong>. If you leave any checklist boxes unchecked, you will get a reminder and the system will note what was skipped.<br><strong>To Bring a Van Back:</strong> Go to <strong>🚐 Fleet</strong> → check <strong>Show Retired</strong> → click the van → <strong>🔄 Verify &amp; Bring Back to Service</strong>, confirm its details, and save.'
+      },
+      {
+        title: 'FAQ: How Do I Onboard a New Tech?',
+        tags: 'beginner new tech onboarding roster add employee schedule',
+        body: '<strong>1.</strong> Click <strong>👥 Roster</strong> in the top bar.<br><strong>2.</strong> Click <strong>➕ Add New Tech</strong> (or click <strong>➕ Fill</strong> on an open position row).<br><strong>3.</strong> Enter their <strong>Full Name</strong>, <strong>Phone</strong>, and <strong>Roster Role</strong> (leave as <code>Tech</code> for drivers).<br><strong>4.</strong> Pick their <strong>Shift</strong> and <strong>Schedule Times</strong>, click the <strong>Sun–Sat</strong> buttons for their working days, and check off any certifications (Drive Test, Coast, EVGo).<br><strong>5.</strong> Click <strong>Save</strong>. They are now ready to be staged and dispatched.'
+      },
+      {
+        title: 'FAQ: How Do I Offboard (Deactivate) a Tech?',
+        tags: 'beginner offboarding deactivate terminate remove tech employee',
+        body: '<strong>1.</strong> Click <strong>👥 Roster</strong> in the top bar and find the employee.<br><strong>2.</strong> Click their name to open their profile (or click <strong>🚫 Deactivate</strong> on their row).<br><strong>3.</strong> Confirm the reason (e.g., Resigned, Terminated, Transferred).<br><strong>Why Deactivate instead of Deleting?</strong> Deactivating removes them from Staging and Driver Search immediately, while safely keeping all of their past shifts, accidents, and compliance records for future audits.'
+      },
+      {
+        title: 'FAQ: How Do I Report a Vehicle Issue or Accident?',
+        tags: 'beginner service issue maintenance oos accident report',
+        body: '<strong>Vehicle Issue:</strong> Open the van card → <strong>Service</strong> tab → <strong>➕ Service</strong>. Pick a Category, type a short summary, and check <strong>Out of Service (OOS)</strong> if the van is unsafe to drive. Click <strong>Submit</strong>.<br><strong>Accident:</strong> Click <strong>🚨 Accident</strong> on the Service tab (or in <strong>🚐 Fleet</strong>). Enter the driver, police report info, and damage details. Leave <strong>Also create linked Service Ticket</strong> checked if it needs repairs.'
+      },
+      {
+        title: 'FAQ: How Do I Export Reports (Oppenheimer & Service Audits)?',
+        tags: 'beginner export oppenheimer csv pdf service audit report',
+        body: '<strong>Oppenheimer Dispatch Export:</strong> Click <strong>📊 Reports → 📋 Active Dispatch</strong>, then click <strong>⬇️ Download CSV</strong> or <strong>📄 Copy CSV</strong>. Both the nice name (<code>VAN</code>) and official ID (<code>VAN_ID</code>) are included.<br><strong>Service Audits:</strong> In <strong>📊 Reports</strong>, click <strong>🔧 Active Service</strong> for all currently open tickets, or <strong>📋 Service Audit</strong> for the full cleaned history across every van. Use <strong>📥 CSV</strong> or <strong>🖨️ PDF</strong> to export.'
+      },
+      {
+        title: 'FAQ: How Do I Sign In? (Sheet-Based Access Control)',
+        tags: 'beginner sign in login otp code email access denied share google sheet',
+        body: "Access to VEO Dispatch is controlled by who is shared on your market's Google Sheet.<br><strong>1. Same-Company Account:</strong> If your Google account is in the same Workspace domain and shared on the Sheet, the dashboard opens automatically.<br><strong>2. Personal Gmail / External Account:</strong> You will see a <strong>🔒 Sign In Required</strong> screen. Type your shared email, click <strong>Send 6-Digit Verification Code</strong>, check your inbox, and enter the 6-digit code.<br><strong>3. Need Access?</strong> Ask a market admin to share the Google Sheet with your email address and refresh the page."
+      },
+      {
+        title: 'FAQ: How Do I Log Sick / NCNS Call-Offs, Restrictions, or Samsara Violations?',
+        tags: 'beginner sick ncns calloff restriction samsara violation coaching tech',
+        body: '<strong>Sick / NCNS (Today Only):</strong> In <strong>🚀 Staging</strong>, click a staged tech in the Bullpen and choose <strong>🤢 Sick</strong> or <strong>🚨 NCNS</strong>.<br><strong>Driving Restriction (Co-Driver Only):</strong> Open <strong>👥 Roster</strong> → click the tech (or use their row action) → <strong>🛑 Restrict</strong> and enter the reason. They can only be dispatched as a Co-Driver until lifted.<br><strong>Samsara Violation:</strong> Open <strong>👥 Roster</strong> (or the Driver tab on an active van) → <strong>🚨 Samsara</strong> to log a violation or enter a coaching note to clear it.'
+      },
+      {
+        title: 'FAQ: How Do I End All Active Shifts at Once?',
+        tags: 'beginner end all active shifts bulk reset settings pin',
+        body: '<strong>1.</strong> Pick your name in <strong>👤 On Desk</strong> in the top bar.<br><strong>2.</strong> Open <strong>⚙️ Settings</strong> (enter the Admin PIN if prompted).<br><strong>3.</strong> Scroll to the bottom of the <strong>🏢 Market &amp; Shifts</strong> tab and click <strong>🛑 End All Active Shifts</strong>.<br><strong>4.</strong> Type <code>END ALL</code> to confirm. Every active van returns to <strong>Warehouse (Ready)</strong>, Batteries In matches Batteries Out, checklists mark complete, and your name is logged.'
+      }
+    ],
     dispatch: [
       {
         title: '1. Pre-Shift Setup & On-Desk Selector',
-        tags: 'on desk dispatcher topbar theme ufo dark light',
-        body: 'Before dispatching, editing shifts, logging tickets, or retiring vans, select your name in the topbar <strong>👤 On Desk</strong> dropdown. Your name stamps <code>Dispatched By</code>, Shift Progression notes, and the <code>Actor</code> column in <strong>📜 Audit Log</strong>. Use the topbar theme icon to cycle between <strong>Light (🌙)</strong>, <strong>Dark (🛸)</strong>, and <strong>90s Neon UFO (☀️)</strong>.'
+        tags: 'on desk dispatcher topbar theme ufo dark light search sort waves',
+        body: 'Before dispatching, editing shifts, logging tickets, or retiring vans, select your name in the topbar <strong>👤 On Desk</strong> dropdown. Your name stamps <code>Dispatched By</code>, Shift Progression notes, and the <code>Actor</code> column in <strong>📜 Audit Log</strong>. Use the dashboard <strong>Search</strong> bar to filter across all active van, driver, zone, target zone, and role details, and switch <strong>Sort</strong> between <strong>Numerical</strong> and <strong>Dispatch Waves</strong> (30-minute dispatch rows). Use the topbar theme icon to cycle between <strong>Light (🌙)</strong>, <strong>Dark (🛸)</strong>, and <strong>90s Neon UFO (☀️)</strong>.'
       },
       {
         title: '2. Staging the Incoming Shift (The Bullpen)',
@@ -28,40 +97,45 @@
       },
       {
         title: '3. Dispatching a Vehicle (Desktop & Mobile)',
-        tags: 'dispatch checkout drag drop touch co-driver training role ekey baseline',
-        body: '<strong>Desktop:</strong> Drag a tech from the Bullpen onto any green <code>Warehouse (Ready)</code> van. <strong>Touch/Mobile:</strong> Tap a tech → <strong>🚀 Assign to Van</strong> → tap a van. You can also click any Ready van directly. Set Primary Driver (restricted drivers are blocked unless lifted with a note), optional Co-Driver / Training Shift, Role, E-Key, Zone(s), multi-select Primary Shift Focus tasks, Battery Out, and the <strong>Shift Baseline</strong> counts.'
+        tags: 'dispatch checkout drag drop touch co-driver training role ekey yes no zone search rebalance target baseline unsaved',
+        body: '<strong>Desktop:</strong> Drag a tech from the Bullpen onto any green <code>Warehouse (Ready)</code> van. <strong>Touch/Mobile:</strong> Tap a tech → <strong>🚀 Assign to Van</strong> → tap a van. You can also click any Ready van directly. Set Primary Driver (restricted drivers are blocked unless lifted with a note), optional Co-Driver / Training Shift, Role, <strong>E-Key (Yes/No)</strong>, optional <strong>Shift Start/End Overrides</strong>, and type inside the <strong>Zone(s)</strong> dropdown to filter zones. Checking <strong>Rebalance</strong> in Primary Shift Focus reveals <strong>Rebalance Target Drop-off Zone(s)</strong>, displaying routes as <code>Zone 2C --&gt; DEN OZ Group 1</code>. Clicking outside a filled-in Dispatch modal prompts before discarding unsaved info.'
       },
       {
-        title: '4. Dropping Onto an Already-Dispatched Van',
+        title: '4. Incoming vs. Late Card Status & Shift Changeovers',
+        tags: 'incoming yellow late red blue shift change 15 min 60 min',
+        body: "Dispatched cards track each van's actual scheduled end time (using custom overrides first, then tech schedule, then shift window): <strong>Blue (Dispatched)</strong> when more than 60 minutes remain (even across shift changeovers), <strong>Yellow (Incoming)</strong> when <strong>16–60 minutes</strong> remain, and <strong>Red (Late)</strong> at <strong>15 minutes or less</strong> before shift end (or past shift end). Re-dispatching a van for the next shift resets it to Blue."
+      },
+      {
+        title: '5. Dropping Onto an Already-Dispatched Van',
         tags: 'reissue add codriver double up handoff',
         body: 'Dragging a staged tech onto an active cyan van prompts you to either <strong>👥 Add as Co-Driver (Current Shift)</strong> or <strong>🔄 End Current Shift &amp; Re-Issue Van</strong> (which runs the End-of-Shift check-in for the outgoing driver first).'
       },
       {
-        title: '5. Mid-Shift Edits & Shift Progression',
-        tags: 'edit shift progression primary lock zone change',
-        body: 'Click any Dispatched van → <strong>✏️ Edit Shift</strong> to update Zones, Focus, Co-Driver, Role, Battery Out, Shift Baseline, or Notes. <strong>Primary Driver is locked</strong> mid-shift for accountability; end the shift first if a new primary driver takes over. Every change is automatically timestamped in the <strong>Shift Progression</strong> timeline.'
+        title: '6. Mid-Shift Edits, Shift Progression & Permanent Delete',
+        tags: 'edit shift progression primary lock zone change delete shift recover',
+        body: 'Click any Dispatched van → <strong>✏️ Edit Shift</strong> to update Zones, Rebalance Target Zone(s), Focus, Co-Driver, Role, E-Key (Yes/No), Shift Start/End Overrides, Battery Out, Shift Baseline, or Notes. <strong>Primary Driver is locked</strong> mid-shift for accountability; end the shift first if a new primary driver takes over. Every change is timestamped in <strong>Shift Progression</strong>. If a shift was sent in error, click <strong>🗑️ Delete Shift</strong> inside Edit Shift to permanently remove it, return the van to Ready, and archive the full <code>RECOVERY_JSON</code> snapshot in <strong>📜 Audit Log</strong> (restorable via <strong>♻️ Recover Shift</strong>).'
       },
       {
-        title: '6. Active Zone Coverage',
+        title: '7. Active Zone Coverage',
         tags: 'zones uncovered coverage pill',
         body: 'Click the <strong>📍 Zones: X/Y</strong> KPI pill to view a sorted table of every covered zone, van, driver, focus, and role—plus a live list of <strong>Uncovered Standard Zones</strong> at the bottom.'
       },
       {
-        title: '7. Ending a Shift (2-Step Safety Check-In)',
+        title: '8. Ending a Shift (2-Step Safety Check-In)',
         tags: 'end shift check-in batteries mismatch tools clean safety confirmation',
-        body: 'Open a Dispatched van → <strong>🛑 End Shift</strong>. Enter <strong>Batteries In</strong> (if <em>Require Battery Match</em> is enabled and counts differ, a Check-In Note is mandatory), E-Key Returned, and verify <strong>🧰 Tools</strong> and <strong>🧹 Clean</strong>. Check <strong>Report a Van Issue</strong> to auto-open Maintenance right after check-in. Confirm the <strong>Safe Operation &amp; Loading</strong> popup to return the van to <code>Warehouse (Ready)</code>.'
+        body: 'Open a Dispatched van → <strong>🛑 End Shift</strong>. Enter <strong>Batteries In</strong> (if <em>Require Battery Match</em> is enabled and counts differ, a Check-In Note is mandatory), E-Key Returned (<code>Yes</code>/<code>No</code>), and verify <strong>🧰 Tools</strong> and <strong>🧹 Clean</strong>. Check <strong>Report a Van Issue</strong> to auto-open Maintenance right after check-in. Confirm the <strong>Safe Operation &amp; Loading</strong> popup to return the van to <code>Warehouse (Ready)</code>.'
       }
     ],
     fleet: [
       {
         title: '1. Full-Screen Fleet Command View',
-        tags: 'fleet command view filters idle rental lemon expiring retired',
-        body: 'Click <strong>🚐 Fleet</strong> in the topbar to enter the full-screen <strong>Fleet Command View</strong>. Filter by Search, Time Window (<code>7/30/60/90d</code>), Status, Powertrain (<code>ICE</code> / <code>EV</code> / <code>Hybrid</code>), Ownership (<code>Rental</code> / <code>Leased</code> / <code>Owned</code>), and PM Status. Check <strong>Show Retired</strong> to inspect or reactivate retired units. Click any row for Vehicle 360 or <strong>⚙️ Manage</strong> for quick actions.'
+        tags: 'fleet command view filters idle rental lemon expiring retired specs id',
+        body: 'Click <strong>🚐 Fleet</strong> in the topbar to enter the full-screen <strong>Fleet Command View</strong>. Filter by Search, Time Window (<code>7/30/60/90d</code>), Status, Powertrain (<code>ICE</code> / <code>EV</code> / <code>Hybrid</code>), Ownership (<code>Rental</code> / <code>Leased</code> / <code>Owned</code>), and PM Status. Check <strong>Show Retired</strong> to inspect or reactivate retired units. Click any row for Vehicle 360 (the <strong>Specs</strong> tab displays both <strong>Van Name</strong> and official <strong>Vehicle ID</strong>) or <strong>⚙️ Manage</strong> for quick actions.'
       },
       {
-        title: '2. How to Add a New Van',
-        tags: 'add new van onboard powertrain ownership contract odometer',
-        body: 'In <strong>🚐 Fleet</strong>, click <strong>➕ Add New Van</strong>. Enter required fields: <strong>Van Name</strong>, <strong>Van ID</strong> (immutable after creation), and <strong>License Plate</strong>. Select <strong>Powertrain</strong> (drives EV vs. ICE maintenance rules), <strong>Ownership Type</strong> (Rentals under 30% utilization are flagged as Idle Rentals), <strong>Contract/Lease End</strong> (30-day expiry alerts), <strong>Odometer</strong>, Samsara Serial/Link, and Coast enrollment. Saving places the van in <code>Warehouse (Ready)</code>.'
+        title: '2. How to Add a New Van (Duplicate & History Protection)',
+        tags: 'add new van onboard powertrain ownership contract odometer duplicate vin rental id',
+        body: 'In <strong>🚐 Fleet</strong>, click <strong>➕ Add New Van</strong>. Enter required fields: <strong>Van Name</strong>, <strong>Van ID</strong> (immutable after creation), and <strong>License Plate</strong>. Select <strong>Powertrain</strong> (drives EV vs. ICE maintenance rules), <strong>Ownership Type</strong> (Rentals under 30% utilization are flagged as Idle Rentals), <strong>Contract/Lease End</strong> (30-day expiry alerts), <strong>Odometer</strong>, Samsara Serial/Link, and Coast enrollment. Saving places the van in <code>Warehouse (Ready)</code>. Duplicate Van IDs or VINs are blocked—if the vehicle was previously retired, you will be prompted to reactivate it so all past maintenance records stay linked even if its nice name changes.'
       },
       {
         title: '3. Powertrain-Aware PM (EV vs. ICE) & Cleaning Logs',
@@ -85,8 +159,8 @@
       },
       {
         title: '7. Retiring & Reactivating Vehicles',
-        tags: 'retire decommission unretire reactivate checklist',
-        body: '<strong>Retiring:</strong> All 4 checklist items (<strong>Samsara Removed</strong>, <strong>Assets Removed</strong>, <strong>Fleet Ops Notified</strong>, <strong>Cleaned</strong>) plus a Reason are mandatory. <strong>Reactivating:</strong> Open <strong>🚐 Fleet</strong> → check <strong>Show Retired</strong> → select the van → <strong>🔄 Verify &amp; Bring Back to Service</strong>, update specs, complete the re-entry checklist, and save.'
+        tags: 'retire decommission unretire reactivate checklist reminder',
+        body: "<strong>Retiring:</strong> Enter a <strong>Reason</strong> and check off completed items (<strong>Samsara Removed</strong>, <strong>Assets Removed</strong>, <strong>Fleet Ops Notified</strong>, <strong>Cleaned</strong>). Leaving items unchecked triggers a strong confirmation reminder (not a hard block) and records any missed items in the vehicle's <strong>Lifecycle Log</strong> and <strong>📜 Audit Log</strong>. <strong>Reactivating:</strong> Open <strong>🚐 Fleet</strong> → check <strong>Show Retired</strong> → select the van → <strong>🔄 Verify &amp; Bring Back to Service</strong>, update specs, complete the re-entry checklist, and save."
       }
     ],
     roster: [
@@ -119,8 +193,8 @@
     reports: [
       {
         title: '1. Active Dispatch (Oppenheimer Export)',
-        tags: 'oppenheimer export csv json active dispatch calloffs',
-        body: "Open <strong>📊 Reports → 📋 Active Dispatch</strong> to preview and copy live dispatched drivers (including <code>VAN_ID</code>, <code>DISPATCHED_BY</code>, <code>SHIFT_PROGRESSION</code>, and today's Sick/NCNS call-offs) in <strong>CSV</strong> or <strong>JSON</strong> format."
+        tags: 'oppenheimer export csv json active dispatch calloffs rebalance van id',
+        body: "Open <strong>📊 Reports → 📋 Active Dispatch</strong> to preview, copy, or download (<strong>⬇️ Download CSV</strong>) live dispatched drivers—including both nice name (<code>VAN</code>) and official ID (<code>VAN_ID</code>), Rebalance <code>Origin --&gt; Target</code> zones, <code>DISPATCHED_BY</code>, <code>SHIFT_PROGRESSION</code>, and today's Sick/NCNS call-offs in <strong>CSV</strong> or <strong>JSON</strong> format."
       },
       {
         title: '2. Day / Shift & Driver History Reports',
@@ -128,51 +202,98 @@
         body: '<strong>📅 Day / Shift</strong> displays all active shifts for your market side-by-side (automatically adapting to 1, 2, or 3 active shifts). <strong>👤 Driver History</strong> audits any active or inactive tech over 30 days, 90 days, or All Time. Export any tab with <strong>📥 CSV</strong> or <strong>🖨️ PDF</strong>.'
       },
       {
-        title: '3. Fleet Utilization, Formulas & Post-Change Baselines',
+        title: '3. Active Service & Full Service Audit Reports',
+        tags: 'active service audit report open tickets history csv pdf',
+        body: '<strong>🔧 Active Service</strong> lists every currently open service ticket across all vans with days open, severity, VIN, plate, agency, and progress notes. <strong>📋 Service Audit</strong> provides a cleaned, normalized ledger of all open and resolved service records across the fleet for compliance audits. Both support <strong>📥 CSV</strong> and <strong>🖨️ PDF</strong> export.'
+      },
+      {
+        title: '4. Fleet Utilization, Formulas & Post-Change Baselines',
         tags: 'utilization idle rental shifts daily capacity hours baseline reset custom range',
         body: '<strong>📈 Utilization</strong> supports 3 formulas (switchable live in Fleet View and Reports, or set as a market default in Settings): <strong>Daily</strong> (≥1 shift/day = 100%, ideal for 1–2 shift markets), <strong>Shift Capacity</strong> (shifts ÷ active shifts/day, ideal for 24/7 markets), and <strong>Run-Time Hours</strong>. Use <strong>Custom Range</strong> or set a <strong>Market / Per-Vehicle Baseline Date</strong> (or check <em>Reset Utilization Baseline</em> when closing an OOS ticket) so prior downtime does not drag down post-change numbers. Uncheck <strong>Baselines</strong> anytime to view raw unfiltered history.'
       },
       {
-        title: '4. Downtime, MTTR by Agency & Repeat Issues',
+        title: '5. Downtime, MTTR by Agency & Repeat Issues',
         tags: 'downtime mttr agency enterprise penske lemon repeat',
         body: '<strong>🔧 Downtime &amp; MTTR</strong> tracks Fleet Health, open/closed tickets, OOS downtime days, average repair turnaround (<strong>MTTR</strong>) per van and <strong>grouped by Rental Agency</strong>, and flags chronic vehicles with <strong>≥ 3 tickets in 90 days (🍋 REPEAT)</strong>.'
       },
       {
-        title: '5. PM & Cleaning Compliance + Assets & Leases',
+        title: '6. PM & Cleaning Compliance + Assets & Leases',
         tags: 'pm compliance cleaning assets leases plate contract expiring',
         body: '<strong>🗓️ PM &amp; Cleaning</strong> shows powertrain-aware Oil (ICE only), Tire Rotation, and Cleaning compliance badges. <strong>📋 Assets &amp; Leases</strong> provides the full VIN/Plate/Contract ledger with red highlights for plates or leases expiring within <strong>30 days</strong>.'
       },
       {
-        title: '6. System Audit & Change Log Viewer (📜 Log)',
-        tags: 'audit log history diff before after actor target csv',
-        body: 'Click <strong>📜 Log</strong> in the topbar (or <strong>📊 Reports → 📜 Audit Log</strong>) to review every change across Tech Profiles, Vehicles, Deployments, Incidents, Accidents, and Settings. Filter by Search, Entity, or Time Window. Every edit displays the <strong>On-Desk Actor</strong>, <strong>Target Name</strong>, and visual <strong>Before → After</strong> diff chips, with <strong>📥 CSV</strong> and <strong>🖨️ PDF</strong> exports.'
+        title: '7. System Audit & Change Log + Shift Recovery (📜 Log)',
+        tags: 'audit log history diff before after actor target csv recover shift',
+        body: 'Click <strong>📜 Log</strong> in the topbar (or <strong>📊 Reports → 📜 Audit Log</strong>) to review every change across Tech Profiles, Vehicles, Deployments, Incidents, Accidents, and Settings. Filter by Search, Entity, or Time Window. Every edit displays the <strong>On-Desk Actor</strong>, <strong>Target Name</strong>, and visual <strong>Before → After</strong> diff chips, with <strong>📥 CSV</strong> and <strong>🖨️ PDF</strong> exports. Use <strong>♻️ Recover Shift</strong> to paste a <code>RECOVERY_JSON</code> entry from a deleted shift and restore it.'
       }
     ],
     settings: [
       {
-        title: '1. Access Control (Workspace Editors & Admin PIN)',
-        tags: 'settings auth workspace editor admin pin',
-        body: 'Google Sheet <strong>Owners</strong> and <strong>Editors</strong> open <strong>⚙️ Enterprise Settings</strong> immediately with no prompt. Non-editors (or iframe embeds where Google email is masked) authenticate using the optional <code>Settings_Admin_PIN</code>.'
+        title: '1. Access Control (Sheet-Share Auth Gate & Admin PIN)',
+        tags: 'settings auth workspace editor admin pin otp sign in share revoke',
+        body: "<strong>Dashboard Access:</strong> Only users shared on the underlying Google Sheet (Owner, Editors, or Viewers) can load VEO Dispatch. Same-domain Workspace accounts sign in automatically; personal Gmail or cross-domain accounts verify via a <strong>6-digit email OTP code</strong> (valid 6 hours). Removing someone from the Sheet's Share list revokes access immediately.<br><strong>Settings Access:</strong> Google Sheet Owners and Editors open <strong>⚙️ Enterprise Settings</strong> immediately; other users enter the optional <code>Settings_Admin_PIN</code>."
       },
       {
-        title: '2. Tab 1: Market, Active Shifts (1–3), Headcount & Presets',
-        tags: 'market id timezone battery match active shifts presets positions',
-        body: "Set <code>Market_ID</code>, <code>Market_Name</code>, IANA <strong>Timezone</strong>, and <em>Require Battery Match</em>. Enable/disable <strong>Shift 1, Shift 2, or Shift 3</strong> individually (e.g., uncheck Shift 3 for a 2-shift market), set each shift's 24h Window, <strong>Target Positions</strong> (drives Roster Open Positions), and comma-separated <strong>Shift Time Presets</strong> (supports <code>06:00-14:00</code> or <code>6am-2pm</code>)."
+        title: '2. Tab 1: Market, Shifts, Headcount & Bulk Shift Reset',
+        tags: 'market id timezone battery match active shifts presets positions end all shifts',
+        body: "Set <code>Market_ID</code>, <code>Market_Name</code>, IANA <strong>Timezone</strong>, and <em>Require Battery Match</em>. Enable/disable <strong>Shift 1, Shift 2, or Shift 3</strong> individually, set each shift's 24h Window, <strong>Target Positions</strong>, and comma-separated <strong>Shift Time Presets</strong>. At the bottom (PIN-protected), <strong>🛑 End All Active Shifts</strong> (requiring typed <code>END ALL</code> confirmation) cleanly checks in every active van, sets <code>Batteries In = Batteries Out</code>, marks checklists complete, and logs the actor."
       },
       {
-        title: '3. Tab 2: Health Thresholds & Event Alerts',
-        tags: 'health weight green yellow immediate digest email hour',
-        body: 'Configure default ticket weight and Green/Yellow health thresholds. Set <strong>Service</strong>, <strong>Fleet Add/Retire</strong>, and <strong>Accident</strong> alerts independently to <code>Off</code>, <code>Immediate</code>, <code>Digest</code>, or <code>Both</code> with department email lists. Changing <strong>Digest Hour</strong> or <strong>Timezone</strong> automatically reschedules the daily trigger.'
+        title: '3. Tab 2: Health Thresholds, Alerts & Email Branding',
+        tags: 'health weight green yellow immediate digest email hour tech alerts branding logo deep link',
+        body: 'Configure default ticket weight and Green/Yellow health thresholds. Set <strong>Service</strong>, <strong>Fleet Add/Retire</strong>, <strong>Accident</strong>, and <strong>Technician</strong> alerts (Sick/NCNS, Samsara Violations, Restrictions, Deactivations) to <code>Off</code>, <code>Immediate</code>, <code>Digest</code>, or <code>Both</code>. Customize <strong>Header Title</strong>, <strong>Logo URL</strong>, <strong>Dashboard URL Override</strong>, and <strong>Intro / Footer Text</strong>—every email includes direct links to the Dashboard, Vehicle Service tabs, and Technician Profiles.'
       },
       {
         title: '4. Tab 3: PM Intervals, Scheduled Reports & HQ Snapshot',
-        tags: 'pm intervals scheduled alerts daily weekly hq snapshot send test',
-        body: 'Adjust ICE Oil Days/Miles, ICE vs. EV Tire Rotation Days, Cleaning Days, and Warning Lead Days. Configure <strong>Daily</strong> or <strong>Weekly</strong> scheduled emails for PM Due, Cleaning, Expiring Plates/Leases, and Idle Rentals (consolidated into 1 email per recipient, skipped if 0 items). Toggle daily <code>_HQ_Snapshot</code> updates or click <strong>📨 Send / Test Enabled Now</strong>.'
+        tags: 'pm intervals scheduled alerts daily weekly tech compliance hq snapshot send test',
+        body: 'Adjust ICE Oil Days/Miles, ICE vs. EV Tire Rotation Days, Cleaning Days, and Warning Lead Days. Configure <strong>Daily</strong> or <strong>Weekly</strong> scheduled emails for PM Due, Cleaning, Expiring Plates/Leases, Idle Rentals, and <strong>Tech Attendance &amp; Compliance</strong> (with separate recipient lists, consolidated per recipient). Toggle daily <code>_HQ_Snapshot</code> updates or click <strong>📨 Send / Test Enabled Now</strong>.'
       },
       {
         title: '5. Tab 4: Dropdown Lists',
         tags: 'dropdown lists dispatchers zones focus categories agencies types roles',
         body: 'Enter one item per line (duplicates auto-strip on save). Format Dispatchers as <code>Full Name | Title</code> (e.g., <code>Riley Chen | OS</code>). Manage Zones, Shift Focus, Issue Categories, Rental Agencies, Vehicle Types, and Dispatch Roles without editing the sheet directly.'
+      }
+    ],
+    troubleshooting: [
+      {
+        title: '1. I Dispatched the Wrong Driver or Wrong Van',
+        tags: 'wrong driver van mistake edit delete shift fix',
+        body: '<strong>Wrong Zone, Focus, Co-Driver, or End Time?</strong> Click the blue/yellow van card → <strong>✏️ Edit Shift</strong>, fix the field, and click <strong>Save Changes</strong>.<br><strong>Wrong Primary Driver or Wrong Van?</strong> Click the van card → <strong>✏️ Edit Shift</strong> → <strong>🗑️ Delete Shift</strong> (on the bottom left). This cleanly removes the mistaken shift and returns the van to green <strong>Warehouse (Ready)</strong> so you can dispatch the right one.'
+      },
+      {
+        title: '2. I Deleted a Shift by Mistake — How Do I Get It Back?',
+        tags: 'recover deleted shift undo audit log recovery json',
+        body: 'Every time you use <strong>🗑️ Delete Shift</strong>, VEO Dispatch saves a full backup inside <strong>📜 Log</strong>.<br><strong>1.</strong> Click <strong>📜 Log</strong> in the top bar.<br><strong>2.</strong> Find the <code>DELETE_SHIFT_PERMANENT</code> row and copy the <code>RECOVERY_JSON:{...}</code> text.<br><strong>3.</strong> Click <strong>♻️ Recover Shift</strong> at the top of the Log window, paste it in, and submit. The shift (and the van status, if Ready) will be restored immediately.'
+      },
+      {
+        title: '3. A Van Won\'t Check In or Says "Battery Match Required"',
+        tags: 'stuck end shift battery mismatch check-in note blocked',
+        body: 'If <em>Require Battery Match</em> is turned on in Settings and <strong>Batteries In</strong> does not equal <strong>Batteries Out</strong>, the system blocks check-in until you explain why.<br><strong>Fix:</strong> Enter the reason in the <strong>Check-In Notes</strong> box (e.g., <em>"1 battery left at shop"</em>) and submit again. If you need to clear all active vans at the end of the day at once, an admin can use <strong>⚙️ Settings → 🛑 End All Active Shifts</strong>.'
+      },
+      {
+        title: '4. "CONFLICT" Error or Changes Not Showing Up',
+        tags: 'conflict error lockservice sync refresh stale data',
+        body: '<strong>CONFLICT message:</strong> Another dispatcher updated that same van seconds before you. Click OK—the board automatically refreshes so you can see their change.<br><strong>Board looks stale?</strong> Tabs auto-sync every 15 seconds, but if your computer slept or lost Wi-Fi, press <strong>F5 / Refresh</strong> in your browser to pull fresh data from Google Sheets.'
+      },
+      {
+        title: '5. Wrong Shift Name in Top-Left or Card Colors Look Off',
+        tags: 'wrong shift clock timezone incoming yellow late red color',
+        body: "<strong>Top-left shift pill:</strong> Check <strong>⚙️ Settings → Market &amp; Shifts</strong> to verify your market's IANA <strong>Timezone</strong> (e.g., <code>America/Denver</code>) and each shift's Start/End times.<br><strong>Card stays Blue instead of Yellow/Red?</strong> Open <strong>✏️ Edit Shift</strong> and verify the <strong>Shift End Override</strong> (or the tech's schedule in <strong>👥 Roster</strong>). Cards turn <strong>Yellow</strong> at 16–60 min left and <strong>Red</strong> at ≤ 15 min left."
+      },
+      {
+        title: "6. Email Alerts or Daily Digests Aren't Arriving",
+        tags: 'email alerts digest not sending recipients settings test',
+        body: '<strong>1.</strong> Open <strong>⚙️ Settings → Health &amp; Alerts</strong> and confirm the alert mode is not set to <code>Off</code>.<br><strong>2.</strong> Check that recipient emails are valid and separated by commas (e.g., <code>a@veo.com, b@veo.com</code>).<br><strong>3.</strong> Go to <strong>🗓️ PM &amp; Schedules</strong> and click <strong>📨 Send / Test Enabled Now</strong> to verify mail delivery.'
+      },
+      {
+        title: '7. How to View or Manually Fix the Raw Google Sheet Data',
+        tags: 'google sheet raw data manual edit settings open sheet',
+        body: 'If you ever need to inspect or manually repair a row in the underlying database, open <strong>⚙️ Settings</strong> and click <strong>📊 Open Sheet Data</strong> in the bottom-left corner.<br><strong>Key tabs:</strong> <code>Vehicles</code> (van roster), <code>Deployments</code> (shift history), <code>Tech_Profiles</code> (drivers), <code>Incidents_Service</code> (service tickets), <code>_Config</code> (settings), and <code>Audit_Log</code>.<br><em>Tip:</em> Always prefer editing through the app first so changes are logged automatically, and refresh the app after any manual sheet edit.'
+      },
+      {
+        title: '8. "Access Denied" or Missing 6-Digit Sign-In Code',
+        tags: 'access denied sign in otp code not arriving gmail share revoked',
+        body: "<strong>Access Denied screen:</strong> Your Google account is not shared on the market's Google Sheet. Ask an admin to share the Sheet with your exact email, then refresh.<br><strong>6-digit code not arriving:</strong> Check Spam/Junk for <code>Your VEO Dispatch Sign-In Code</code>, confirm you typed the exact email shared on the Sheet, and wait 60 seconds before requesting a new code (codes expire after 10 minutes)."
       }
     ],
     reference: [
@@ -213,15 +334,15 @@
     staging: {
       category: 'dispatch',
       title: '🚀 Staging & Bullpen Help',
-      cards: [HELP_ARTICLES.dispatch[1], HELP_ARTICLES.dispatch[2], HELP_ARTICLES.dispatch[3]]
+      cards: [HELP_ARTICLES.dispatch[1], HELP_ARTICLES.dispatch[2], HELP_ARTICLES.dispatch[4]]
     },
     'van-modal': {
       category: 'dispatch',
       title: '🚐 Vehicle 360 Modal Help',
-      cards: [HELP_ARTICLES.dispatch[2], HELP_ARTICLES.dispatch[4], HELP_ARTICLES.fleet[2]]
+      cards: [HELP_ARTICLES.dispatch[2], HELP_ARTICLES.dispatch[3], HELP_ARTICLES.dispatch[5], HELP_ARTICLES.fleet[2]]
     },
-    'edit-dispatch': { category: 'dispatch', title: '✏️ Edit Active Shift Help', cards: [HELP_ARTICLES.dispatch[4]] },
-    'end-shift': { category: 'dispatch', title: '🛑 End Shift Help', cards: [HELP_ARTICLES.dispatch[6]] },
+    'edit-dispatch': { category: 'dispatch', title: '✏️ Edit Active Shift Help', cards: [HELP_ARTICLES.dispatch[5]] },
+    'end-shift': { category: 'dispatch', title: '🛑 End Shift Help', cards: [HELP_ARTICLES.dispatch[7]] },
     'fleet-view': {
       category: 'fleet',
       title: '🚐 Fleet Command View Help',
@@ -232,13 +353,21 @@
       title: '🚐 Fleet Roster Hub Help',
       cards: [HELP_ARTICLES.fleet[0], HELP_ARTICLES.fleet[3]]
     },
-    'van-add': { category: 'fleet', title: '➕ Add New Van Help', cards: [HELP_ARTICLES.fleet[1]] },
+    'van-add': {
+      category: 'fleet',
+      title: '➕ Add New Van Help',
+      cards: [HELP_ARTICLES.fleet[1], HELP_ARTICLES.quickstart[4]]
+    },
     'van-edit': {
       category: 'fleet',
       title: '✏️ Edit Vehicle Specs Help',
       cards: [HELP_ARTICLES.fleet[1], HELP_ARTICLES.fleet[2]]
     },
-    'retire-van': { category: 'fleet', title: '🛑 Retire Vehicle Help', cards: [HELP_ARTICLES.fleet[6]] },
+    'retire-van': {
+      category: 'fleet',
+      title: '🛑 Retire Vehicle Help',
+      cards: [HELP_ARTICLES.fleet[6], HELP_ARTICLES.quickstart[5]]
+    },
     'log-service': {
       category: 'fleet',
       title: '📝 Log Maintenance Help',
@@ -258,20 +387,21 @@
     'tech-edit': {
       category: 'roster',
       title: '⚙️ Add / Edit Tech Profile Help',
-      cards: [HELP_ARTICLES.roster[2], HELP_ARTICLES.roster[4]]
+      cards: [HELP_ARTICLES.roster[2], HELP_ARTICLES.roster[4], HELP_ARTICLES.quickstart[6]]
     },
     'shift-history': {
       category: 'reports',
       title: '📊 Reports, Exports & Audit Log Help',
-      cards: [HELP_ARTICLES.reports[0], HELP_ARTICLES.reports[1], HELP_ARTICLES.reports[2], HELP_ARTICLES.reports[5]]
+      cards: [HELP_ARTICLES.reports[0], HELP_ARTICLES.reports[1], HELP_ARTICLES.reports[2], HELP_ARTICLES.reports[6]]
     },
-    'audit-log': { category: 'reports', title: '📜 Audit Log Help', cards: [HELP_ARTICLES.reports[5]] },
+    'audit-log': { category: 'reports', title: '📜 Audit Log Help', cards: [HELP_ARTICLES.reports[6]] },
     settings: {
       category: 'settings',
       title: '⚙️ Enterprise Settings Help',
       cards: [
         HELP_ARTICLES.settings[0],
         HELP_ARTICLES.settings[1],
+        HELP_ARTICLES.settings[2],
         HELP_ARTICLES.settings[3],
         HELP_ARTICLES.settings[4]
       ]
@@ -335,7 +465,7 @@
 
       if (countEl) countEl.innerText = `${matches.length} match${matches.length === 1 ? '' : 'es'}`;
       if (matches.length === 0) {
-        bodyEl.innerHTML = `<div style="padding:28px; text-align:center; color:var(--text-muted); font-style:italic;">No help articles matched "${q}". Try searching for "EV", "Oppenheimer", "open positions", "MTTR", or "audit".</div>`;
+        bodyEl.innerHTML = `<div style="padding:28px; text-align:center; color:var(--text-muted); font-style:italic;">No help articles matched "${q}". Try searching for "dispatch", "rebalance", "Oppenheimer", "retire", or "audit".</div>`;
         return;
       }
       bodyEl.innerHTML = matches

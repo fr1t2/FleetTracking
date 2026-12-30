@@ -70,6 +70,17 @@
         <button type="button" id="sh-tab-assets" class="sh-mode-btn" onclick="setShiftHistoryMode('assets')">
           📋 Assets &amp; Leases
         </button>
+        <button
+          type="button"
+          id="sh-tab-active_service"
+          class="sh-mode-btn"
+          onclick="setShiftHistoryMode('active_service')"
+        >
+          🔧 Active Service
+        </button>
+        <button type="button" id="sh-tab-all_service" class="sh-mode-btn" onclick="setShiftHistoryMode('all_service')">
+          📋 Service Audit
+        </button>
         <button type="button" id="sh-tab-audit" class="sh-mode-btn" onclick="setShiftHistoryMode('audit')">
           📜 Audit Log
         </button>
@@ -93,6 +104,15 @@
           title="Export Active Dispatch For Oppenheimer"
         >
           🧩 Copy JSON
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline"
+          style="padding: 6px 12px; font-size: 12px"
+          onclick="downloadActiveDispatchCSV()"
+          title="Download Oppenheimer CSV File"
+        >
+          ⬇️ Download CSV
         </button>
       </div>
 
@@ -145,6 +165,45 @@
           class="btn btn-outline"
           style="padding: 6px 10px; font-size: 12px"
           onclick="fetchAuditLogData()"
+        >
+          🔄
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-primary"
+          style="padding: 6px 10px; font-size: 12px"
+          onclick="openRecoverShiftModal()"
+          title="Recover a permanently deleted shift from Audit Log JSON"
+        >
+          ♻️ Recover Shift
+        </button>
+      </div>
+
+      <div id="sh-service-controls" class="sh-filters" style="display: none">
+        <select id="svc-status-filter" class="form-control" onchange="fetchServiceAuditData()">
+          <option value="all">All Records (Open + Resolved)</option>
+          <option value="active">Open / Active Only</option>
+          <option value="resolved">Resolved Only</option>
+        </select>
+        <label
+          style="
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--text-muted);
+            cursor: pointer;
+          "
+        >
+          <input type="checkbox" id="svc-include-retired" onchange="fetchServiceAuditData()" /> Include Retired
+        </label>
+        <button
+          type="button"
+          class="btn btn-outline"
+          style="padding: 6px 10px; font-size: 12px"
+          onclick="fetchServiceAuditData()"
         >
           🔄
         </button>
@@ -482,6 +541,24 @@
           </div>
         </div>
       </div>
+
+      <div class="settings-section" style="margin-bottom: 0; border-color: rgba(255, 59, 48, 0.35)">
+        <div class="settings-section-title" style="color: var(--oos)">Bulk Shift Reset</div>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap">
+          <div style="font-size: 12px; color: var(--text-muted); flex: 1; min-width: 220px">
+            Check in all currently dispatched vans, match Batteries In to Batteries Out (net 0), mark checklists
+            complete, and return all vans to Warehouse (Ready).
+          </div>
+          <button
+            type="button"
+            class="btn btn-danger"
+            style="padding: 7px 12px; font-size: 12px; white-space: nowrap"
+            onclick="promptEndAllActiveShifts()"
+          >
+            🛑 End All Active Shifts
+          </button>
+        </div>
+      </div>
     </div>
 
     <div id="set-pane-notify" style="display: none">
@@ -555,9 +632,79 @@
             />
           </div>
         </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Technician Alerts Mode (Sick/NCNS, Vio, Restrict)</label>
+            <select id="cfg-n-tech-mode" class="form-control">
+              <option>Off</option>
+              <option>Immediate</option>
+              <option>Digest</option>
+              <option>Both</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Technician Alert Recipients</label>
+            <input
+              type="text"
+              id="cfg-n-tech-emails"
+              class="form-control"
+              placeholder="hr@company.com, ops@company.com"
+            />
+          </div>
+        </div>
         <div class="form-group" style="max-width: 220px; margin-bottom: 0">
           <label style="font-size: 11px; font-weight: 700">Daily Digest Hour (0–23)</label>
           <input type="number" id="cfg-n-digest-hr" class="form-control" min="0" max="23" style="margin-bottom: 0" />
+        </div>
+      </div>
+
+      <div class="settings-section" style="margin-top: 12px; margin-bottom: 0">
+        <div class="settings-section-title">Email Branding, Language &amp; Deep Links</div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Custom Header Title (Optional)</label>
+            <input
+              type="text"
+              id="cfg-n-header-title"
+              class="form-control"
+              placeholder="e.g. VEO Denver Fleet Operations"
+            />
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Logo Image URL (Optional)</label>
+            <input type="text" id="cfg-n-logo-url" class="form-control" placeholder="https://example.com/logo.png" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label style="font-size: 11px; font-weight: 700">Dashboard Web App URL Override (Optional)</label>
+          <input
+            type="text"
+            id="cfg-n-dash-url"
+            class="form-control"
+            placeholder="Leave blank to auto-detect Apps Script /exec URL"
+          />
+        </div>
+        <div class="form-grid-2" style="margin-bottom: 0">
+          <div class="form-group" style="margin-bottom: 0">
+            <label style="font-size: 11px; font-weight: 700">Custom Intro / Language Text</label>
+            <textarea
+              id="cfg-n-intro-text"
+              class="form-control"
+              rows="2"
+              placeholder="Optional greeting or custom alert wording..."
+              style="margin-bottom: 0"
+            ></textarea>
+          </div>
+          <div class="form-group" style="margin-bottom: 0">
+            <label style="font-size: 11px; font-weight: 700">Custom Footer Text</label>
+            <textarea
+              id="cfg-n-footer-text"
+              class="form-control"
+              rows="2"
+              placeholder="Optional sign-off or instructions..."
+              style="margin-bottom: 0"
+            ></textarea>
+          </div>
         </div>
       </div>
     </div>
@@ -695,7 +842,7 @@
             ><input type="text" id="cfg-sc-exp-emails" class="form-control" placeholder="ops@company.com" />
           </div>
         </div>
-        <div class="form-grid-3" style="margin-bottom: 0">
+        <div class="form-grid-3">
           <div class="form-group">
             <label style="font-size: 11px; font-weight: 700">💸 Idle Rentals &amp; Repeat</label
             ><select id="cfg-sc-idl-cad" class="form-control">
@@ -719,6 +866,32 @@
           <div class="form-group">
             <label style="font-size: 11px; font-weight: 700">Recipients</label
             ><input type="text" id="cfg-sc-idl-emails" class="form-control" placeholder="hq-fleet@company.com" />
+          </div>
+        </div>
+        <div class="form-grid-3" style="margin-bottom: 0">
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">👤 Tech Attendance &amp; Compliance</label
+            ><select id="cfg-sc-tech-cad" class="form-control">
+              <option>Off</option>
+              <option>Daily</option>
+              <option>Weekly</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Weekly Day</label
+            ><select id="cfg-sc-tech-day" class="form-control">
+              <option>Monday</option>
+              <option>Tuesday</option>
+              <option>Wednesday</option>
+              <option>Thursday</option>
+              <option>Friday</option>
+              <option>Saturday</option>
+              <option>Sunday</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label style="font-size: 11px; font-weight: 700">Recipients</label
+            ><input type="text" id="cfg-sc-tech-emails" class="form-control" placeholder="hr@company.com" />
           </div>
         </div>
       </div>
@@ -830,6 +1003,17 @@
   </div>
 
   <div class="dlg-footer">
+    <a
+      id="cfg-open-sheet-link"
+      href="#"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="btn btn-outline"
+      style="margin-right: auto; text-decoration: none; display: none; align-items: center; gap: 5px"
+      title="Open the underlying Google Sheet to view or manually edit raw data"
+    >
+      📊 Open Sheet Data
+    </a>
     <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
     <button class="btn btn-primary" type="button" onclick="submitEnterpriseSettings()">💾 Save Settings</button>
   </div>
@@ -931,6 +1115,42 @@
     <div class="dlg-footer" style="padding: 18px 0 0 0; background: transparent; border-top: none">
       <button id="ad-cancel-btn" class="btn btn-outline" type="button" onclick="closeAppDialog()">Cancel</button>
       <button id="ad-ok-btn" class="btn btn-primary" type="button" onclick="confirmAppDialog()">OK</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- RECOVER DELETED SHIFT MODAL -->
+<dialog id="recover-shift-modal" style="max-width: 580px; z-index: 1038">
+  <div class="modal-head">
+    <span>♻️ Recover Deleted Shift</span>
+    <button
+      type="button"
+      onclick="closeCurrentModal()"
+      style="border: none; background: none; font-size: 24px; color: var(--text-muted); cursor: pointer"
+    >
+      &times;
+    </button>
+  </div>
+  <div style="padding: 20px 24px">
+    <p style="margin-top: 0; font-size: 13px; color: var(--text-muted)">
+      Paste the <code>RECOVERY_JSON:{...}</code> snippet or full Audit Log message from a deleted shift to restore it
+      into <code>Deployments</code> (and re-dispatch the van if it is currently Warehouse Ready).
+    </p>
+    <div class="form-group">
+      <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px"
+        >Deleted Shift Recovery Data (JSON or Audit Log Details) *</label
+      >
+      <textarea
+        id="rec-shift-json"
+        class="form-control"
+        rows="7"
+        placeholder='Paste {"id":"DEP-...", "rentalId":"...", ...} or full RECOVERY_JSON:{...} log text'
+        style="font-family: monospace; font-size: 12px"
+      ></textarea>
+    </div>
+    <div class="dlg-footer" style="padding: 12px 0 0 0; background: transparent; border-top: none">
+      <button class="btn btn-outline" type="button" onclick="closeCurrentModal()">Cancel</button>
+      <button class="btn btn-primary" type="button" onclick="submitRecoverShift()">♻️ Recover Shift</button>
     </div>
   </div>
 </dialog>
