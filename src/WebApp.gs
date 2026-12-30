@@ -837,8 +837,22 @@ function getDashboardState(authToken) {
       }
     }
 
+    const rawBranch = typeof BUILD_BRANCH !== 'undefined' ? String(BUILD_BRANCH).trim() : '';
+    const rawEnv = typeof BUILD_ENV !== 'undefined' ? String(BUILD_ENV).trim().toLowerCase() : '';
+    const resolvedEnv = rawEnv === 'production' || rawBranch.toLowerCase() === 'main' ? 'production' : 'staging';
+    const resolvedBranch = rawBranch || (resolvedEnv === 'production' ? 'main' : 'dev');
+    const buildInfo = {
+      version: typeof BUILD_VERSION !== 'undefined' ? String(BUILD_VERSION).trim() : 'v14',
+      branch: resolvedBranch,
+      env: resolvedEnv,
+      commit: typeof BUILD_COMMIT !== 'undefined' ? String(BUILD_COMMIT).trim() : '',
+      timestamp: typeof BUILD_TIMESTAMP !== 'undefined' ? String(BUILD_TIMESTAMP).trim() : '',
+      schemaVersion: typeof CURRENT_SCHEMA_VERSION !== 'undefined' ? CURRENT_SCHEMA_VERSION : 14
+    };
+
     return JSON.stringify({
       stateVersion: getStateVersion(),
+      buildInfo,
       vehicles,
       techs,
       incidents,

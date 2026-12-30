@@ -175,4 +175,15 @@ describe('Client UI Logic (JS_Core & JS_Dispatch)', () => {
     expect(ctx.matchesGlobalSearch_(v, dep, 'rover')).toBe(true);
     expect(ctx.matchesGlobalSearch_(v, dep, 'nonexistent')).toBe(false);
   });
+
+  test('renderBuildBadge_ renders unobtrusive staging vs prod version pill', () => {
+    const { ctx, elements } = createUiContext();
+    ctx.renderBuildBadge_({ version: 'v14', branch: 'dev', env: 'staging', schemaVersion: 14, commit: 'abc1234' });
+    expect(elements['build-env-badge'].innerText).toBe('v14 · STAGING');
+    expect(elements['build-env-badge'].className).toContain('env-staging');
+
+    ctx.renderBuildBadge_({ version: 'v14', branch: 'main', env: 'production', schemaVersion: 14 });
+    expect(elements['build-env-badge'].innerText).toBe('v14 · PROD');
+    expect(elements['build-env-badge'].className).toContain('env-prod');
+  });
 });

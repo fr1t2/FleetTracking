@@ -233,6 +233,29 @@
     if (brandEl && globalState?.config?.marketName) {
       brandEl.title = `${globalState.config.marketName} (${globalState.config.marketId || ''}) — ${info.timezone}`;
     }
+    renderBuildBadge_();
+  }
+
+  function renderBuildBadge_(buildInfoOverride) {
+    const el = document.getElementById('build-env-badge');
+    if (!el) return;
+    const b = buildInfoOverride || (globalState && globalState.buildInfo);
+    if (!b) return;
+    const isProd =
+      String(b.env || '')
+        .trim()
+        .toLowerCase() === 'production' ||
+      String(b.branch || '')
+        .trim()
+        .toLowerCase() === 'main';
+    const envLabel = isProd ? 'PROD' : 'STAGING';
+    const verLabel = b.version || 'v' + (b.schemaVersion || 14);
+    el.className = 'build-env-badge ' + (isProd ? 'env-prod' : 'env-staging');
+    el.innerText = `${verLabel} · ${envLabel}`;
+    const commitPart = b.commit && b.commit !== 'local' ? ` • Commit ${b.commit}` : '';
+    const timePart = b.timestamp ? ` • Built ${b.timestamp}` : '';
+    el.title = `Version ${verLabel} (Schema v${b.schemaVersion || 14}) • Branch: ${b.branch || (isProd ? 'main' : 'dev')} (${isProd ? 'Production' : 'Staging'})${commitPart}${timePart}`;
+    el.style.display = 'inline-flex';
   }
 
   // --- UNIVERSAL DIALOG ENGINE ---

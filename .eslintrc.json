@@ -52,7 +52,12 @@
         "checkSettingsAuth_": "readonly",
         "getMarketFleetMetrics": "readonly",
         "writeHqSnapshot_": "readonly",
-        "notifyTechEvent": "readonly"
+        "notifyTechEvent": "readonly",
+        "BUILD_VERSION": "readonly",
+        "BUILD_BRANCH": "readonly",
+        "BUILD_ENV": "readonly",
+        "BUILD_COMMIT": "readonly",
+        "BUILD_TIMESTAMP": "readonly"
       },
       "rules": {
         "no-undef": "error"
@@ -101,7 +106,12 @@
         "checkSettingsAuth_": "readonly",
         "getMarketFleetMetrics": "readonly",
         "writeHqSnapshot_": "readonly",
-        "notifyTechEvent": "readonly"
+        "notifyTechEvent": "readonly",
+        "BUILD_VERSION": "readonly",
+        "BUILD_BRANCH": "readonly",
+        "BUILD_ENV": "readonly",
+        "BUILD_COMMIT": "readonly",
+        "BUILD_TIMESTAMP": "readonly"
       },
       "rules": {
         "no-undef": "error"

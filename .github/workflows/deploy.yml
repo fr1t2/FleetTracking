@@ -81,6 +81,9 @@ jobs:
                 rootDir: "src"
               }, null, 2));
 
+
+              const branchName = process.env.GITHUB\_REF\_NAME || (m.env === 'production' ? 'main' : 'dev'); const shortSha = (process.env.GITHUB\_SHA || '').slice(0, 7) || 'ci'; const buildTs = new Date().toISOString(); fs.writeFileSync('src/BuildInfo.gs', [ \`const BUILD\_VERSION = 'v14';\`, \`const BUILD\_BRANCH = '${branchName}';\`, \`const BUILD\_ENV = '${m.env === 'production' ? 'production' : 'staging'}';\`, \`const BUILD\_COMMIT = '${shortSha}';\`, \`const BUILD\_TIMESTAMP = '${buildTs}';\`, \`/\* istanbul ignore next \*/\`, \`if (typeof module !== 'undefined') { module.exports = { BUILD\_VERSION, BUILD\_BRANCH, BUILD\_ENV, BUILD\_COMMIT, BUILD\_TIMESTAMP }; }\` ].join('\\n') + '\\n');
+
               execSync("clasp push --force", { stdio: "inherit" });
               if (m.deploymentId) {
                 execSync(`clasp deploy -i "${m.deploymentId}" -d "${note}"`, { stdio: "inherit" });

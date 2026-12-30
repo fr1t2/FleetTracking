@@ -584,6 +584,40 @@
     align-items: center;
     gap: 12px;
   }
+  .build-env-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+    background: rgba(148, 163, 184, 0.1);
+    white-space: nowrap;
+    user-select: none;
+    opacity: 0.85;
+  }
+  .build-env-badge.env-staging {
+    color: #b45309;
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.35);
+  }
+  .build-env-badge.env-prod {
+    color: #15803d;
+    background: rgba(34, 197, 94, 0.1);
+    border-color: rgba(34, 197, 94, 0.3);
+  }
+  [data-theme='dark'] .build-env-badge.env-staging,
+  [data-theme='neon'] .build-env-badge.env-staging {
+    color: #fbbf24;
+  }
+  [data-theme='dark'] .build-env-badge.env-prod,
+  [data-theme='neon'] .build-env-badge.env-prod {
+    color: #4ade80;
+  }
   .topbar-brand {
     font-size: 20px;
     font-weight: 900;
