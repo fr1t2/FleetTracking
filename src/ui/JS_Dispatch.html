@@ -618,7 +618,7 @@
         .map((r) => {
           const isAll = r.zone.toLowerCase() === 'all zones';
           const isRover = r.role.toLowerCase() === 'rover';
-          const safeId = (r.rentalId || '').replace(/'/g, "\\'");
+          const safeId = escapeJsAttr(r.rentalId || '');
           const subTag = r.focus
             ? `<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">🎯 ${r.focus}</div>`
             : '';
@@ -1162,11 +1162,11 @@
           : '';
       const progressionHtml =
         dep && dep.changeLog
-          ? `<div class="spec-item spec-item-full"><div class="spec-label">Shift Progression</div><div class="spec-val" style="font-weight:normal; font-size:11.5px; line-height:1.45; white-space:pre-line; max-height:110px; overflow-y:auto; margin-top:2px;">${dep.changeLog}</div></div>`
+          ? `<div class="spec-item spec-item-full"><div class="spec-label">Shift Progression</div><div class="spec-val" style="font-weight:normal; font-size:11.5px; line-height:1.45; white-space:pre-line; max-height:110px; overflow-y:auto; margin-top:2px;">${escapeHtml(dep.changeLog)}</div></div>`
           : '';
       const notesHtml =
         dep && dep.dispatchNotes
-          ? `<div class="spec-item spec-item-full"><div class="spec-label">Dispatch Notes</div><div class="spec-val" style="font-weight:normal; font-size:12.5px;">${dep.dispatchNotes}</div></div>`
+          ? `<div class="spec-item spec-item-full"><div class="spec-label">Dispatch Notes</div><div class="spec-val" style="font-weight:normal; font-size:12.5px;">${escapeHtml(dep.dispatchNotes)}</div></div>`
           : '';
 
       const roleVal = dep && dep.role ? dep.role : 'Technician';
@@ -1204,7 +1204,7 @@
     if (tech) {
       const cleanStart = formatTechTime(tech.start);
       const cleanEnd = formatTechTime(tech.end);
-      const safeTechName = (tech.name || '').replace(/'/g, "\\'");
+      const safeTechName = escapeJsAttr(tech.name || '');
       document.getElementById('driver-view').innerHTML = `
           <div class="vm-section-head" style="flex-wrap:wrap; gap:6px;">
             <div>
@@ -1289,7 +1289,7 @@
     let allIncidents = (globalState.incidents || []).filter((i) => i.rentalId === rentalId);
     let openIncidents = allIncidents.filter((i) => !i.dateResolved);
     let closedIncidents = allIncidents.filter((i) => i.dateResolved);
-    const safeVanName = (v.cleanName || '').replace(/'/g, "\\'");
+    const safeVanName = escapeJsAttr(v.cleanName || '');
 
     let incHtml = openIncidents
       .map(
@@ -1299,8 +1299,8 @@
             <strong style="font-size:13px; color:${i.severity === 'OOS' ? 'var(--oos)' : 'var(--warning)'};">${i.severity}: ${i.category || 'Maintenance'}${i.impact ? ' — ' + i.impact : ''}</strong>
             <span style="font-size:10.5px; color:var(--text-muted); font-weight:700;">Weight: -${i.impactWeight !== undefined ? i.impactWeight : 10} pts • ${i.dateReported}</span>
           </div>
-          <div style="font-size:12.5px; margin:5px 0 8px 0;">${i.desc || i.issue || ''}</div>
-          ${i.progressNotes ? `<div style="background:var(--bg-panel); border:1px solid var(--border-color); border-radius:6px; padding:7px 9px; margin-bottom:8px; font-size:11px; color:var(--text-muted); white-space:pre-line; max-height:95px; overflow-y:auto;"><strong style="color:var(--text-main); display:block; margin-bottom:2px;">Progress Notes</strong>${i.progressNotes}</div>` : ''}
+          <div style="font-size:12.5px; margin:5px 0 8px 0;">${escapeHtml(i.desc || i.issue || '')}</div>
+          ${i.progressNotes ? `<div style="background:var(--bg-panel); border:1px solid var(--border-color); border-radius:6px; padding:7px 9px; margin-bottom:8px; font-size:11px; color:var(--text-muted); white-space:pre-line; max-height:95px; overflow-y:auto;"><strong style="color:var(--text-main); display:block; margin-bottom:2px;">Progress Notes</strong>${escapeHtml(i.progressNotes)}</div>` : ''}
           <div style="display:flex; gap:6px; margin-bottom:8px;">
             <input type="text" id="pnote-${i.id}" class="form-control" placeholder="Add progress update (e.g. Shop appt Tuesday)..." style="padding:6px 8px; font-size:11.5px; margin-bottom:0; flex:1;">
             <button class="btn btn-outline" type="button" style="padding:5px 10px; font-size:11px; white-space:nowrap;" onclick="addServiceNote('${i.id}', '${rentalId}')">💬 Add Note</button>
@@ -1320,7 +1320,7 @@
         (i) => `
         <div style="font-size:12px; color:var(--text-muted); border-bottom:1px solid var(--border-color); padding:6px 0;">
           <strong>${i.dateReported}</strong> (${i.category || 'Service'}${i.impact ? ' - ' + i.impact : ''}): ${i.desc || i.issue} <br>
-          ${i.progressNotes ? `<div style="font-size:11px; white-space:pre-line; margin:3px 0; padding-left:8px; border-left:2px solid var(--border-color);">${i.progressNotes}</div>` : ''}
+          ${i.progressNotes ? `<div style="font-size:11px; white-space:pre-line; margin:3px 0; padding-left:8px; border-left:2px solid var(--border-color);">${escapeHtml(i.progressNotes)}</div>` : ''}
           <em style="color:var(--ready);">Resolved: ${i.resolution}</em>
         </div>
       `
@@ -1471,9 +1471,9 @@
     if (q.length > 0) {
       const walkInName = rawValue + ' (Walk-In)';
       html += `
-            <div class="driver-card" onmousedown="selectDriver('${walkInName}', '${type}')" style="margin:6px 0 6px 0; border:1px dashed var(--warning); background:rgba(255, 204, 0, 0.1); box-shadow:none;">
+            <div class="driver-card" onmousedown="selectDriver('${escapeJsAttr(walkInName)}', '${escapeJsAttr(type)}')" style="margin:6px 0 6px 0; border:1px dashed var(--warning); background:rgba(255, 204, 0, 0.1); box-shadow:none;">
               <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong>➕ Dispatch "${rawValue}"</strong>
+                <strong>➕ Dispatch "${escapeHtml(rawValue)}"</strong>
                 <span class="d-badge" style="background:var(--warning); color:#000; font-weight:900;">WALK-IN</span>
               </div>
             </div>
@@ -1707,7 +1707,7 @@
     }
     if (q.length > 0) {
       const walkInName = rawValue + ' (Walk-In)';
-      h += `<div class="driver-card" onmousedown="selectDriverEdit('${walkInName}', '${type}')" style="margin:6px 0 6px 0; border:1px dashed var(--warning); background:rgba(255, 204, 0, 0.1); box-shadow:none;"><div style="display:flex; justify-content:space-between; align-items:center;"><strong>➕ Assign "${rawValue}"</strong><span class="d-badge" style="background:var(--warning); color:#000; font-weight:900;">WALK-IN</span></div></div>`;
+      h += `<div class="driver-card" onmousedown="selectDriverEdit('${escapeJsAttr(walkInName)}', '${escapeJsAttr(type)}')" style="margin:6px 0 6px 0; border:1px dashed var(--warning); background:rgba(255, 204, 0, 0.1); box-shadow:none;"><div style="display:flex; justify-content:space-between; align-items:center;"><strong>➕ Assign "${escapeHtml(rawValue)}"</strong><span class="d-badge" style="background:var(--warning); color:#000; font-weight:900;">WALK-IN</span></div></div>`;
     }
     if (type === 'codriver')
       h =
@@ -2184,7 +2184,7 @@
     const firstName = getDispatcherFirstName();
     const prefix = firstName ? `${firstName}, please` : 'Please';
     document.getElementById('esc-msg').innerHTML =
-      `${prefix} confirm safe operation and loading for <strong>${v ? v.cleanName : rentalId}</strong> (${dep ? dep.tech : 'Driver'}).`;
+      `${escapeHtml(prefix)} confirm safe operation and loading for <strong>${escapeHtml(v ? v.cleanName : rentalId)}</strong> (${escapeHtml(dep ? dep.tech : 'Driver')}).`;
     openStackModal('end-shift-confirm-modal');
   }
 
@@ -2471,7 +2471,7 @@
       detailsEl.innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-muted); margin-bottom:4px;">
                     <span>Shift: <strong>${t.shift || '—'}</strong> (${formatTechTime(t.start)} - ${formatTechTime(t.end)})</span>
-                    <button type="button" class="btn btn-outline" style="padding:3px 8px; font-size:10px;" onclick="closeCurrentModal(); openEditTechModal('${t.name.replace(/'/g, "\\'")}')">⚙️ Profile</button>
+                    <button type="button" class="btn btn-outline" style="padding:3px 8px; font-size:10px;" onclick="closeCurrentModal(); openEditTechModal('${escapeJsAttr(t.name)}')">⚙️ Profile</button>
                 </div>
                 ${getTechBadgesHTML(t)}${rstReasonHtml}
             `;
