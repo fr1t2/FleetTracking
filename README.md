@@ -1,94 +1,73 @@
-# VEO Dispatch — Multi-Market Fleet Tracking & Dispatch Platform
+# FleetTracking (`v1.0.0`)
 
-A zero-license-fee, multi-market fleet operations, employee scheduling, and dispatch web application built on **Google Apps Script + Google Sheets**, managed via **GitHub Actions + `clasp`**, and guarded by automated **ESLint, CSpell, Prettier, and Jest** quality gates.
+**Zero-License-Fee, Multi-Market Fleet Operations & Dispatch Platform**
 
-> **Full Documentation Portal:** Browse the searchable documentation in [`docs/`](./docs/README.md) or view it live on **GitHub Pages** (`https://fr1t2.github.io/FleetTracking/`). The same user workflows are also built directly into the app's **📘 Help Center** (`?` button).
+FleetTracking is an enterprise-ready, white-label fleet tracking, shift dispatch, preventive maintenance, and workforce compliance web application built on **Google Apps Script + Google Sheets**. Designed for regional operations teams and multi-market organizations, it turns a standard Google Sheet into a real-time operations control center—without per-seat SaaS fees, external servers, or database hosting costs.
+
+> **Live Operator Documentation:** Browse the end-user operations portal in [`docs/README.md`](./docs/README.md) (or via your GitHub Pages site at `https://<your-org-or-user>.github.io/FleetTracking/#/`).  
+> **For Admins, Managers, Integrators & DevOps:** See the [Internal Administration & Engineering Guides](#documentation-by-role) below.
+
+---
+
+## Why FleetTracking?
+
+- **Zero Infrastructure & Per-Seat Costs:** Runs natively on your Google Workspace or Google Drive account using Google Sheets as the live datastore.
+- **White-Label & Multi-Market Ready:** Configure your **App Brand Name**, **Brand Accent Color**, **Logo URL**, **Timezone**, **Shift Windows**, and **Email Templates** directly in **Enterprise Settings**—zero code edits required per market.
+- **Built for Real-World Dispatch Speed:** Split-screen Staging Bullpen with desktop and mobile touch drag-and-drop, live Solo vs. Double-Up van pairing math, mid-shift progression timelines, and 2-step Safety Check-In.
+- **Powertrain-Aware Maintenance (EV, Hybrid & ICE):** Automatically hides oil changes on EVs, enforces tighter EV tire rotation schedules, tracks fleet health scores, and flags idle rentals, repeat-issue units, and expiring plates/leases.
+- **Enterprise Guardrails:** Hybrid Google Workspace SSO + 6-digit email OTP access gate, `LockService` concurrency protection against double-booking, immutable `Audit_Log` change deltas, and automated `SchemaManager` migrations.
+- **Automated Multi-Market CI/CD:** Push updates from one GitHub repository to Staging (`dev`) and all Production markets (`main`) simultaneously via GitHub Actions and `clasp`, guarded by ESLint, CSpell, Prettier, and Jest coverage gates.
 
 ---
 
 ## Core Capabilities
 
-- **Live Dispatch & Staging Bullpen:** Visual fleet board, split-screen Staging Bullpen with desktop & touch drag-and-drop, live Solo vs. Double-Up van math, mid-shift progression logging, and 2-step Safe Operation & Loading check-in.
-- **Fleet Command View:** Full-screen asset health and utilization workspace with multi-axis filtering (Status, Powertrain, Ownership, PM Status), visual Health & Utilization bars, and automatic alerts for **Idle Rentals (`< 30%`)**, **Repeat-Issue Units (`≥ 3` tickets / 90d)**, and **Expiring Plates/Leases (`≤ 30d`)**.
-- **Powertrain-Aware Preventive Maintenance (EV vs. ICE):** Tracks `ICE`, `EV`, and `Hybrid` vehicles separately—hiding oil changes on EVs, applying tighter EV tire rotation intervals, and offering 1-click Oil, Tire Rotation, Tire Replacement, and Cleaning/Detailing logs.
-- **Employee Roster, Weekly Schedule & Open Positions:** Full-screen Sun–Sat schedule matrix with green `ON` / red `X` cells, configurable active shifts (1–3) & shift time presets, **Show Open Positions** toggle with `+ Fill`, Full-Time/Part-Time tracking, restored `⚠️ Needs Training` flag, and **Employee 360** performance & compliance metrics.
-- **Unified Reports & Structured Audit Log Viewer:** One modal for **Active Dispatch (Oppenheimer CSV/JSON)**, **Day/Shift History**, **Driver History**, 4 runnable fleet reports (**Utilization**, **Downtime & MTTR by Agency**, **PM & Cleaning Compliance**, **Assets & Leases**), and the **📜 Audit Log** viewer with On-Desk actor attribution and visual Before → After diff chips.
-- **Event-Driven & Scheduled Alerts:** Immediate email alerts for Service/OOS, Fleet changes, and Accidents, plus configurable Daily/Weekly scheduled digests for PM Due, Cleaning Schedules, Expiring Plates/Leases, and Idle Rentals.
-- **HQ-Ready Multi-Market Architecture:** Every market runs on an isolated Google Sheet and automatically writes a standardized daily `_HQ_Snapshot` (Contract `v1.0`, Schema `v8`) for future company-wide **VEO Command HQ** rollups.
-- **In-App Help Center & 3-Way Theme Toggle:** Dedicated 6-pillar searchable Help Center (`JS_Help_Docs.html`) plus Light, Dark, and **90s Neon UFO** themes persisted per browser.
+| Pillar                      | What You Get                                                                                                                                                                                                                           |
+| :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Live Dispatch & Bullpen** | Visual fleet grid, Bullpen shift staging, pre-assigned zones, Rebalance Target Drop-Off Zones, Incoming/Late shift timers, custom shift start/end overrides, and Shift Recovery from audit logs.                                       |
+| **Fleet Command & PM**      | Full-screen Fleet Command View with multi-axis filtering, 1-click Oil / Tire Rotation / Tire Replacement / Cleaning logs, Service Tickets with progress notes, Accident reporting, and Retire / Reactivate checklists.                 |
+| **Roster & Compliance**     | Weekly Sun–Sat schedule matrix, Open Positions headcount, Employee 360, Drive Test / Fuel / EV charging badges, Driving Restrictions ledger, Samsara violation coaching, daily Sick/NCNS tracking, and offboarding.                    |
+| **Reports & Alerts**        | Active Dispatch CSV/JSON export, Day/Shift & Driver History, 4 runnable Fleet Analytics reports (Utilization, Downtime & MTTR, PM & Cleaning, Assets & Leases), branded HTML alerts, Daily Digest, and scheduled weekly/daily reports. |
+| **Themes & UX**             | Light, Dark, and 90s Neon themes persisted per browser, 15-second silent multi-tab sync, contextual in-app Help Center, and live `v1.0.0 · STAGING` / `PROD` environment badge.                                                        |
 
 ---
 
-## Repository Structure
+## Documentation by Role
 
-```text
-FleetTracking/
-├── .github/workflows/deploy.yml   # CI/CD: Lint -> Spell -> Format -> Jest -> clasp deploy
-├── docs/                          # Searchable Docsify documentation portal (GitHub Pages)
-│   ├── index.html                 # Docsify shell (search, Mermaid diagrams, copy-code)
-│   ├── _sidebar.md                # Portal navigation
-│   ├── README.md                  # Docs home
-│   ├── user-dispatch.md           # SOP-OPS-002: Shift Staging, Dispatch & Check-In
-│   ├── user-fleet.md              # SOP-FLT-001: Fleet View, EV/ICE PM, Service & Lifecycle
-│   ├── user-roster.md             # SOP-HR-003: Weekly Schedule, Open Positions & Employee 360
-│   ├── admin-guide.md             # Enterprise Settings, Shifts/Presets, Alerts & Audit Log
-│   ├── architecture-schema.md     # Low-level process flows & full Sheet Schema v8 reference
-│   ├── deployment.md              # Initial setup, CI/CD, Schema migrations & New Market rollout
-│   ├── github-pages-setup.md      # How to serve docs/ via GitHub Pages
-│   └── executive-brief.md         # ROI model & company-wide HQ expansion plan
-├── src/                           # Apps Script source pushed via clasp
-│   ├── appsscript.json            # Manifest & OAuth scopes
-│   ├── Dashboard_App.html         # Modular shell using include('ui/...')
-│   ├── WebApp.gs                  # Router, include(), state compiler, sync, structured Audit Log
-│   ├── DispatchManager.gs         # Checkout (LockService), mid-shift edits, end-shift, history
-│   ├── FleetManager.gs            # Vehicles, PM logs, service tickets, accidents, tech profiles
-│   ├── AnalyticsManager.gs        # Utilization, MTTR, PM compliance, Employee 360 & _HQ_Snapshot
-│   ├── NotificationManager.gs     # Immediate alerts, daily digest & scheduled fleet reports
-│   ├── SettingsManager.gs         # Workspace/PIN auth & _Config editor
-│   ├── SchemaManager.gs           # Automatic idempotent Schema v1 -> v8 migrations
-│   └── ui/                        # Modular HTML/CSS/JS partials
-│       ├── Styles.html
-│       ├── Layout.html
-│       ├── Modals_Dispatch.html
-│       ├── Modals_Fleet_Roster.html
-│       ├── Modals_Admin_Reports.html
-│       ├── JS_Core.html
-│       ├── JS_Dispatch.html
-│       ├── JS_Fleet_Roster.html
-│       ├── JS_Reports_Admin.html
-│       └── JS_Help_Docs.html      # Dedicated 6-pillar searchable In-App Help Center
-├── tests/                         # Offline Jest integration test suite + GAS mocks
-├── markets.json                   # Registry of Staging & Production market IDs
-├── package.json                   # Scripts & dev dependencies
-├── jest.config.js                 # Coverage thresholds (Lines 98%, Funcs 98%, Stmts 97%, Branches 75%)
-├── .eslintrc.json                 # ESLint rules for .gs, .js, and HTML <script> blocks
-├── .prettierrc.json               # Code formatting rules
-└── cspell.json                    # Domain spellcheck dictionary
-```
+End-user guides live in [`docs/`](./docs/) (published via GitHub Pages). Upper-level administration, architecture, integration, and deployment docs live in [`internal-docs/`](./internal-docs/) so operators are not distracted by backend setup.
+
+### End-User & Shift Operations (`docs/`)
+
+- **[Quick Start & Beginner FAQs](./docs/quickstart.md)** — First-shift walkthroughs for dispatchers and leads
+- **[Dispatch & Staging](./docs/dispatch.md)** — Bullpen pairing, zones, rebalance targets, and 2-step check-in
+- **[Fleet & EV/ICE Maintenance](./docs/fleet.md)** — Fleet Command View, PM logs, service tickets, accidents, and retirement
+- **[Employee Roster & Schedule](./docs/roster.md)** — Weekly schedule, restrictions, Samsara coaching, and offboarding
+- **[Reports & Audit Log](./docs/reports.md)** — Operational exports, utilization baselines, MTTR, and shift recovery
+
+### Administration, Managers, Integrators & Deployment (`internal-docs/`)
+
+| Audience                   | Guide                                                                    | Covers                                                                                                                                                                  |
+| :------------------------- | :----------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Admins & Ops Managers**  | **[Admin & Manager Operations](./internal-docs/admin-operations.md)**    | 4-tab Enterprise Settings, White-Label Branding, Hybrid SSO + 6-digit OTP Gate, Admin PIN, Utilization Baselines, Bulk Shift Reset, Unified Notifications & Test Emails |
+| **DevOps & Market Leads**  | **[Deployment, CI/CD & Rollout](./internal-docs/deployment.md)**         | GitHub Secrets (`CLASP_CREDENTIALS`, `MARKETS_JSON`), `dev` → `main` SemVer workflow, 10-minute New Market spin-up, banner-free iframe embedding, and system gotchas    |
+| **Engineers & Architects** | **[Architecture & Schema v14](./internal-docs/architecture-schema.md)**  | Runtime sequence flows, `LockService` concurrency, 15s sync, complete Google Sheets Schema `v14` column dictionary, and `_HQ_Snapshot` contract                         |
+| **Integrators & HQ Teams** | **[Integrator & HQ Sync Guide](./internal-docs/integrator-hq-guide.md)** | Multi-market spoke-and-hub sync (`HQPushBridge.gs`), remote `HQ_Locked_Fields` governance, GitHub Pages docs hosting, and SemVer release management                     |
 
 ---
 
-## Local Development & Quality Gate
+## Quick Start (Local Development)
 
-```powershell
+```bash
 # 1. Install dev dependencies (Jest, ESLint, Prettier, CSpell)
 npm install
 
-# 2. Auto-format all code, HTML partials, JSON & Markdown
-npm run format
-
-# 3. Run the full quality gate (ESLint + CSpell + Prettier Check + Jest Coverage)
+# 2. Run the full quality gate (Lint + Spellcheck + Format Check + Jest Coverage)
 npm run check
 
-# 4. Run tests and open the interactive HTML coverage report
-npm run test:open
+# 3. Auto-format code, HTML partials, JSON & Markdown
+npm run format
 ```
 
-## Branch & Release Flow
+## License
 
-| Branch     | Target Environment | Automation                                                                                  |
-| :--------- | :----------------- | :------------------------------------------------------------------------------------------ |
-| **`dev`**  | `staging`          | Runs full quality gate → pushes & redeploys all `env: "staging"` markets in `markets.json`. |
-| **`main`** | `production`       | Runs full quality gate → pushes & redeploys all `env: "production"` markets simultaneously. |
-
-See [`docs/deployment.md`](./docs/deployment.md) for complete setup and new-market onboarding instructions.
+Licensed under the **Apache-2.0 License**. See `LICENSE` in the repository for details.
