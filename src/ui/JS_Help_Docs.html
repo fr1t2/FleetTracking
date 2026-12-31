@@ -465,7 +465,7 @@
 
       if (countEl) countEl.innerText = `${matches.length} match${matches.length === 1 ? '' : 'es'}`;
       if (matches.length === 0) {
-        bodyEl.innerHTML = `<div style="padding:28px; text-align:center; color:var(--text-muted); font-style:italic;">No help articles matched "${q}". Try searching for "dispatch", "rebalance", "Oppenheimer", "retire", or "audit".</div>`;
+        bodyEl.innerHTML = `<div style="padding:28px; text-align:center; color:var(--text-muted); font-style:italic;">No help articles matched "${escapeHtml(q)}". Try searching for "dispatch", "rebalance", "Oppenheimer", "retire", or "audit".</div>`;
         return;
       }
       bodyEl.innerHTML = matches

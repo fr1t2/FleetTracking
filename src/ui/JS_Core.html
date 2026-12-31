@@ -11,6 +11,27 @@
   let isLoadingData = false;
   let isPollInFlight = false;
 
+  function escapeHtml(val) {
+    return String(val === null || val === undefined ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function escapeJsAttr(val) {
+    return String(val === null || val === undefined ? '' : val)
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'")
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\r/g, '\\r')
+      .replace(/\n/g, '\\n');
+  }
+
   function setWorking(active, label = 'Working...') {
     const bar = document.getElementById('global-loader');
     const pill = document.getElementById('working-pill');

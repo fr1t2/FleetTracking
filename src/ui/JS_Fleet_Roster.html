@@ -113,7 +113,7 @@
         ? `<span class="d-badge" style="background:rgba(255,204,0,0.25); color:var(--text-main);" title="Flagged: Needs Training">⚠️ NEEDS TRAINING</span>`
         : '';
       html += `
-            <div class="driver-card ${isMuted}" onclick="openEditTechModal('${t.name.replace(/'/g, "\\'")}')">
+            <div class="driver-card ${isMuted}" onclick="openEditTechModal('${escapeJsAttr(t.name)}')">
                <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
                  <strong style="font-size:16px; color:var(--text-main);">${t.name}</strong>
                  <span style="font-size:12px; font-weight:bold; color:var(--text-muted);">${t.status}</span>
@@ -994,7 +994,7 @@
         const isRetired = v.status === 'Decommissioned';
         const statusDot =
           v.status === 'Dispatched' ? '🔵' : v.status === 'Out of Service' ? '🔴' : isRetired ? '⚪' : '🟢';
-        const safeId = (v.rentalId || '').replace(/'/g, "\\'");
+        const safeId = escapeJsAttr(v.rentalId || '');
         return `
             <td onclick="openFleetVanAction('${safeId}')"
                 title="${v.cleanName} (${v.rentalId}) — Status: ${v.status}"
@@ -2075,7 +2075,7 @@
       `;
 
     rows.forEach((v) => {
-      const safeId = (v.rentalId || '').replace(/'/g, "\\'");
+      const safeId = escapeJsAttr(v.rentalId || '');
       const dot =
         v.status === 'Dispatched'
           ? '🔵'
@@ -2336,7 +2336,7 @@
       let html = '';
 
       groupArr.forEach((t) => {
-        const safeName = (t.name || '').replace(/'/g, "\\'");
+        const safeName = escapeJsAttr(t.name || '');
         const sName = normalizeShiftName(t.shift);
         const empType = t.employmentType || 'Full-Time';
         const isPt = empType.toLowerCase().includes('part');
@@ -2420,7 +2420,7 @@
         shiftsToShow.forEach((sName) => {
           const openCount = Math.max(0, (targets[sName] || 0) - (shiftFilled[sName] || 0));
           for (let k = 1; k <= openCount; k++) {
-            const safeShift = sName.replace(/'/g, "\\'");
+            const safeShift = escapeJsAttr(sName);
             html += `
                 <tr class="rv-open-row">
                   <td><strong style="color:var(--brand-accent-dark);">⬜ OPEN POSITION #${k}</strong><div style="font-size:10.5px;">Unfilled Tech headcount slot</div></td>

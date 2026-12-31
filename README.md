@@ -4,7 +4,7 @@
 
 FleetTracking is an enterprise-ready, white-label fleet tracking, shift dispatch, preventive maintenance, and workforce compliance web application built on **Google Apps Script + Google Sheets**. Designed for regional operations teams and multi-market organizations, it turns a standard Google Sheet into a real-time operations control center—without per-seat SaaS fees, external servers, or database hosting costs.
 
-> **Live Operator Documentation:** Browse the end-user operations portal in [`docs/README.md`](./docs/README.md) (or via your GitHub Pages site at `https://<your-org-or-user>.github.io/FleetTracking/#/`).  
+> **Live Operator Documentation:** Browse the end-user operations portal in [`docs/README.md`](./docs/README.md) (or via your GitHub Pages site at `https://docs.fleettracker.fyi`).  
 > **For Admins, Managers, Integrators & DevOps:** See the [Internal Administration & Engineering Guides](#documentation-by-role) below.
 
 ---
