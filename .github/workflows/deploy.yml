@@ -1,0 +1,111 @@
+name: FleetTracking CI/CD
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+    inputs:
+      target_env:
+        description: 'Target environment to deploy'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+          - all
+      release_note:
+        description: 'Deployment description'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  quality:
+    name: Lint, Spellcheck, Format & Jest Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci
+      - run: npm run check
+
+  deploy:
+    name: Push & Redeploy Target Markets
+    needs: quality
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Push & Redeploy via clasp
+        env:
+          CLASP_CREDENTIALS: ${{ secrets.CLASP_CREDENTIALS || secrets.CLASPRC_JSON }}
+          MARKETS_JSON: ${{ secrets.MARKETS_JSON }}
+          TARGET_ENV: ${{ github.event.inputs.target_env || (github.ref == 'refs/heads/main' && 'production' || 'staging') }}
+          RELEASE_NOTE: ${{ github.event.inputs.release_note || github.event.head_commit.message || 'Automated FleetTracking deploy' }}
+        run: |
+          if [ -z "$CLASP_CREDENTIALS" ] || [ -z "$MARKETS_JSON" ]; then
+            echo "Skipping deploy: CLASP_CREDENTIALS or MARKETS_JSON secret not set."
+            exit 0
+          fi
+          npm install -g @google/clasp
+          printf '%s' "$CLASP_CREDENTIALS" > ~/.clasprc.json
+
+          node -e '
+            const fs = require("fs");
+            const { execSync } = require("child_process");
+
+            const markets = JSON.parse(process.env.MARKETS_JSON);
+            const targetEnv = process.env.TARGET_ENV;
+            const note = String(process.env.RELEASE_NOTE || "Automated deploy")
+              .split(/\r?\n/)[0]
+              .replace(/"/g, "");
+
+            const selected = markets.filter(m => targetEnv === "all" || m.env === targetEnv);
+            if (selected.length === 0) {
+              console.log("No markets matched environment:", targetEnv);
+              process.exit(0);
+            }
+
+            for (const m of selected) {
+              console.log(`\n=== Deploying to ${m.name} (${m.env}) ===`);
+              fs.writeFileSync(".clasp.json", JSON.stringify({
+                scriptId: m.scriptId,
+                rootDir: "src"
+              }, null, 2));
+
+              require("./scripts/stamp-build-info")(m);
+
+              execSync("clasp push --force", { stdio: "inherit" });
+              if (m.deploymentId) {
+                execSync(`clasp deploy -i "${m.deploymentId}" -d "${note}"`, { stdio: "inherit" });
+              }
+            }
+          '
+
+      - name: Auto-Tag Semantic Version Release (main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v${VERSION}"
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "Tag ${TAG} already exists; skipping release creation."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" -m "Release ${TAG}"
+            git push origin "$TAG"
+            gh release create "$TAG" --title "FleetTracking ${TAG}" --generate-notes || true
+          fi

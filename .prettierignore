@@ -1,0 +1,5 @@
+node_modules/
+coverage/
+package-lock.json
+src/Dashboard_App.html
+*.zip
