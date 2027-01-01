@@ -429,29 +429,39 @@
     const btn = document.getElementById('gate-btn-send');
     if (btn) {
       btn.disabled = true;
-      btn.innerText = 'Sending...';
+      btn.innerText = 'Signing in...';
     }
     google.script.run
       .withSuccessHandler((res) => {
         if (btn) {
           btn.disabled = false;
-          btn.innerText = 'Send 6-Digit Verification Code';
+          btn.innerText = 'Continue';
         }
         if (res && res.success) {
+          if (res.bypass2fa && res.token) {
+            window.AUTH_TOKEN = res.token;
+            window.AUTH_REQUIRED = false;
+            try {
+              sessionStorage.setItem('ft_auth_token', res.token);
+            } catch (e) {}
+            hideAuthGateOverlay_();
+            loadData();
+            return;
+          }
           setGateAuthStatus_('Verification code sent to ' + email + '. Check your inbox.', false);
           document.getElementById('gate-step-email').style.display = 'none';
           document.getElementById('gate-step-code').style.display = 'block';
           setTimeout(() => document.getElementById('gate-otp-code')?.focus(), 50);
         } else {
-          setGateAuthStatus_((res && res.message) || 'Could not send verification code.', true);
+          setGateAuthStatus_((res && res.message) || 'Could not sign in.', true);
         }
       })
       .withFailureHandler((err) => {
         if (btn) {
           btn.disabled = false;
-          btn.innerText = 'Send 6-Digit Verification Code';
+          btn.innerText = 'Continue';
         }
-        setGateAuthStatus_((err && err.message) || 'Verification request failed.', true);
+        setGateAuthStatus_((err && err.message) || 'Sign-in request failed.', true);
       })
       .requestDashboardOtp(email);
   }

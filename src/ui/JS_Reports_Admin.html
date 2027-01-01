@@ -1457,6 +1457,7 @@
     document.getElementById('cfg-timezone').value = cfg.timezone || '';
     document.getElementById('cfg-req-batt').checked = !!cfg.requireBatteryMatch;
     document.getElementById('cfg-new-pin').value = '';
+    document.getElementById('cfg-skip-2fa-emails').value = cfg.skip2faEmails || '';
 
     document.getElementById('cfg-s1-enabled').checked = shifts[0]?.enabled !== false;
     document.getElementById('cfg-s1-name').value = shifts[0]?.name || 'First Shift';
@@ -1656,6 +1657,7 @@
         Timezone: document.getElementById('cfg-timezone').value.trim(),
         Require_Battery_Match: document.getElementById('cfg-req-batt').checked ? 'TRUE' : 'FALSE',
         Settings_Admin_PIN: document.getElementById('cfg-new-pin').value.trim(),
+        Auth_Skip_2FA_Emails: document.getElementById('cfg-skip-2fa-emails').value.trim(),
         Shift_1_Enabled: document.getElementById('cfg-s1-enabled').checked ? 'TRUE' : 'FALSE',
         Shift_1_Name: document.getElementById('cfg-s1-name').value.trim(),
         Shift_1_Start: document.getElementById('cfg-s1-start').value,

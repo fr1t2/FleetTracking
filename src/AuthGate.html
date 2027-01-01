@@ -162,9 +162,7 @@
       <div id="step-email" style="display: none">
         <label for="otp-email">Your Google Account Email</label>
         <input type="email" id="otp-email" placeholder="name@gmail.com" autocomplete="email" />
-        <button type="button" id="btn-send-otp" class="btn" onclick="sendOtpCode()">
-          Send 6-Digit Verification Code
-        </button>
+        <button type="button" id="btn-send-otp" class="btn" onclick="sendOtpCode()">Continue</button>
       </div>
 
       <div id="step-code" style="display: none">
@@ -245,24 +243,31 @@
         }
         const btn = document.getElementById('btn-send-otp');
         btn.disabled = true;
-        btn.innerText = 'Sending...';
+        btn.innerText = 'Signing in...';
         google.script.run
           .withSuccessHandler((res) => {
             btn.disabled = false;
-            btn.innerText = 'Send 6-Digit Verification Code';
+            btn.innerText = 'Continue';
             if (res && res.success) {
+              if (res.bypass2fa && res.token) {
+                try {
+                  sessionStorage.setItem('ft_auth_token', res.token);
+                } catch (e) {}
+                redirectWithToken(res.token);
+                return;
+              }
               setAuthStatus('Verification code sent to ' + email + '. Check your inbox.', false);
               document.getElementById('step-email').style.display = 'none';
               document.getElementById('step-code').style.display = 'block';
               setTimeout(() => document.getElementById('otp-code')?.focus(), 50);
             } else {
-              setAuthStatus((res && res.message) || 'Could not send verification code.', true);
+              setAuthStatus((res && res.message) || 'Could not sign in.', true);
             }
           })
           .withFailureHandler((err) => {
             btn.disabled = false;
-            btn.innerText = 'Send 6-Digit Verification Code';
-            setAuthStatus(err.message || 'Verification request failed.', true);
+            btn.innerText = 'Continue';
+            setAuthStatus(err.message || 'Sign-in request failed.', true);
           })
           .requestDashboardOtp(email);
       }

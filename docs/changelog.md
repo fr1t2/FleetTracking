@@ -1,4 +1,4 @@
-# Release Notes & Semantic Versioning (v1.0.0)
+# Release Notes & Semantic Versioning (v1.1.0)
 
 FleetTracking follows **Semantic Versioning (`MAJOR.MINOR.PATCH`)**, synchronized across `package.json`, the live dashboard version badge, GitHub Releases, and this documentation portal.
 
@@ -7,6 +7,11 @@ FleetTracking follows **Semantic Versioning (`MAJOR.MINOR.PATCH`)**, synchronize
 * **Patch (`1.0.X`):** Bug fixes, test/lint updates, and documentation clarifications.
 
 ---
+
+## v1.1.0 — Direct Sign-In Allowlist & Security Hardening
+* **Direct Sign-In Allowlist (Skip 2FA / OTP):** Added **`Auth_Skip_2FA_Emails`** (Schema `v15`) in **Enterprise Settings → Market & Operations** so allowlisted Google accounts shared on the Sheet can sign straight in without waiting for a 6-digit OTP email, while all other cross-domain or personal accounts continue using the standard OTP flow.
+* **Security & Escaping Hardening:** Added shared `escapeHtml()` and `escapeJsAttr()` helpers in `JS_Core.html` and sanitized inline event attributes and DOM-rendered text across `JS_Dispatch.html`, `JS_Fleet_Roster.html`, and `JS_Help_Docs.html` to resolve CodeQL alerts.
+* **CI/CD & Custom Docs Domain:** Updated `.github/workflows/deploy.yml` to check remote tags via `git ls-remote`, added `docs/CNAME` for `docs.fleettracker.fyi`, and pointed in-app Help Center and `README.md` links to the custom docs portal.
 
 ## v1.0.0 — Initial Portable Release
 * **White-Label & Configurable Branding:** Removed hardcoded branding across the UI, emails, and documentation; added **App Brand Name** (`App_Brand_Name`) and **Brand Accent Color** (`App_Accent_Color`) in **Enterprise Settings → Market & Shifts** and initial sheet setup.

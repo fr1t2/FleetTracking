@@ -1,6 +1,6 @@
 {
   "name": "fleet-tracking",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "FleetTracking Dispatch & Fleet Operations Web App (Google Apps Script) with Jest, ESLint, Prettier & CSpell",
   "scripts": {
