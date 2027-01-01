@@ -22,7 +22,7 @@
  * ============================================================================
  */
 
-const CURRENT_SCHEMA_VERSION = 14;
+const CURRENT_SCHEMA_VERSION = 15;
 
 /**
  * Called automatically at the start of getDashboardState() in WebApp.gs.
@@ -298,6 +298,13 @@ function ensureSchemaUpToDate_() {
       ensureConfigKey_(ss, 'Sched_Tech_Cadence', 'Off');
       ensureConfigKey_(ss, 'Sched_Tech_Day', 'Monday');
       ensureConfigKey_(ss, 'Sched_Tech_Emails', '');
+    }
+
+    // ------------------------------------------------------------------------
+    // STANZA v15: 2FA Bypass Allowlist (Direct Sign-In without Email OTP)
+    // ------------------------------------------------------------------------
+    if (lockedCurrent < 15) {
+      ensureConfigKey_(ss, 'Auth_Skip_2FA_Emails', '');
     }
 
     SpreadsheetApp.flush();

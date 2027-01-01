@@ -2,6 +2,28 @@
  * @fileoverview Web App Router & Dashboard State Compiler
  */
 
+function getSkip2faEmails_(ss) {
+  const skip = new Set();
+  try {
+    const cSheet = ss.getSheetByName('_Config');
+    if (cSheet && cSheet.getLastRow() > 1) {
+      const rows = cSheet.getDataRange().getValues();
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0] || '').trim() === 'Auth_Skip_2FA_Emails') {
+          String(rows[i][1] || '')
+            .split(/[,;\n\r]+/)
+            .forEach((raw) => {
+              const clean = raw.trim().toLowerCase();
+              if (clean && clean.includes('@')) skip.add(clean);
+            });
+          break;
+        }
+      }
+    }
+  } catch (e) {}
+  return skip;
+}
+
 function getAuthorizedSheetUsers_(ss) {
   const allowed = new Set();
   const addEmail = (val) => {
@@ -110,6 +132,12 @@ function requestDashboardOtp(email) {
       message: 'Access Denied — Contact Administrator.'
     };
   }
+  const skip2fa = getSkip2faEmails_(ss);
+  if (skip2fa.has(cleanEmail)) {
+    const token = Utilities.getUuid();
+    CacheService.getScriptCache().put('AUTH_SESSION_' + token, JSON.stringify({ email: cleanEmail }), 21600);
+    return { success: true, bypass2fa: true, token: token, email: cleanEmail };
+  }
   const code = String(Math.floor(100000 + Math.random() * 900000));
   const brandCfg = getBrandConfig_(ss);
   const marketName = brandCfg.marketName;
@@ -134,7 +162,7 @@ function requestDashboardOtp(email) {
   };
   if (otpHtml) emailMsg.htmlBody = otpHtml;
   MailApp.sendEmail(emailMsg);
-  return { success: true };
+  return { success: true, bypass2fa: false };
 }
 
 function verifyDashboardOtp(email, code) {
@@ -407,6 +435,7 @@ function getDashboardState(authToken) {
         : '#00b8cc',
       timezone: cfgStr('Timezone', tz),
       requireBatteryMatch: rawBattMatch === 'true' || rawBattMatch === 'yes',
+      skip2faEmails: cfgStr('Auth_Skip_2FA_Emails', ''),
       shifts: [
         {
           name: cfgStr('Shift_1_Name', 'First Shift'),

@@ -25,7 +25,7 @@ describe('Schema v9 — HQ_Locked_Fields Governance Enforcement', () => {
     );
 
     schema.ensureSchemaUpToDate_();
-    expect(propsStore.SCHEMA_VERSION).toBe('14');
+    expect(propsStore.SCHEMA_VERSION).toBe('15');
 
     const lockRow = sheets._Config.data.find((r) => r[0] === 'HQ_Locked_Fields');
     expect(lockRow).toBeDefined();

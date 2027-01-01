@@ -736,4 +736,35 @@ describe('WebApp.gs Integration Tests', () => {
     const expiredRes = webApp.doGet({ parameter: { auth: 'missing-tok' } });
     expect(expiredRes).toBeTruthy();
   });
+
+  test('Auth_Skip_2FA_Emails allows direct sign-in for shared users without sending OTP email', () => {
+    const { sentEmails } = setupGasMocks(
+      {
+        _Config: [
+          ['Key', 'Value'],
+          ['Market_Name', 'Denver Ops'],
+          ['Auth_Skip_2FA_Emails', 'fast@gmail.com, unshared@gmail.com']
+        ]
+      },
+      { activeUserEmail: '', editorEmails: ['fast@gmail.com', 'standard@gmail.com'] }
+    );
+
+    const bypassRes = webApp.requestDashboardOtp('fast@gmail.com');
+    expect(bypassRes.success).toBe(true);
+    expect(bypassRes.bypass2fa).toBe(true);
+    expect(bypassRes.token).toBeTruthy();
+    expect(sentEmails).toHaveLength(0);
+
+    const state = JSON.parse(webApp.getDashboardState(bypassRes.token));
+    expect(state.config.skip2faEmails).toContain('fast@gmail.com');
+
+    const unsharedRes = webApp.requestDashboardOtp('unshared@gmail.com');
+    expect(unsharedRes.success).toBe(false);
+    expect(sentEmails).toHaveLength(0);
+
+    const stdRes = webApp.requestDashboardOtp('standard@gmail.com');
+    expect(stdRes.success).toBe(true);
+    expect(stdRes.bypass2fa).toBe(false);
+    expect(sentEmails).toHaveLength(1);
+  });
 });
